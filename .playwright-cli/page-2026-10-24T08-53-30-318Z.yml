@@ -1,0 +1,47 @@
+- generic [ref=f2e107]:
+  - generic [ref=f2e108]:
+    - generic [ref=f2e109]: ليلة العقارب • تحضير البطاقات
+    - generic [ref=f2e110]: الغرفة 5AW2B • الجولة 1
+    - generic [ref=f2e113] [cursor=pointer]: العودة للوبي
+  - generic [ref=f2e115]:
+    - generic [ref=f2e116]:
+      - generic [ref=f2e117]:
+        - generic [ref=f2e118]: اختاروا بطاقات ليلة العقارب
+        - generic [ref=f2e119]: اضغط على أي بطاقة لتختارها، واضغط عليها مرة ثانية لتشيلها.
+      - generic [ref=f2e120]:
+        - generic [ref=f2e121]: 7 / 7
+        - generic [ref=f2e122]: اللاعبون 4 + ٣ بطاقات للوسط • من أصل 16 بطاقة
+    - generic [ref=f2e124]:
+      - button "المقلّد" [disabled]
+      - button "العقرب" [disabled]
+      - button "العقربة" [ref=f2e141] [cursor=pointer]:
+        - generic [ref=f2e259]: ✓
+      - button "المساعد" [disabled]:
+        - generic "المساعد" [ref=f2e150]:
+          - generic [ref=f2e155]:
+            - generic [ref=f2e156]: المساعد
+            - generic [ref=f2e157]: الرسم مفقود
+      - button "الصحاب" [disabled]
+      - button "الصحاب" [disabled]
+      - button "العرّافة" [ref=f2e174] [cursor=pointer]:
+        - generic [ref=f2e261]: ✓
+      - button "الحرامي" [ref=f2e182] [cursor=pointer]:
+        - generic [ref=f2e263]: ✓
+      - button "القلّاب" [ref=f2e190] [cursor=pointer]:
+        - generic [ref=f2e265]: ✓
+      - button "السكران" [ref=f2e198] [cursor=pointer]:
+        - generic [ref=f2e267]: ✓
+      - button "بنت الليل" [disabled]
+      - button "المواطن" [disabled]
+      - button "المواطن" [disabled]
+      - button "المواطن" [disabled]
+      - button "الفزّاع" [ref=f2e238] [cursor=pointer]:
+        - generic [ref=f2e269]: ✓
+      - button "كبش الفدا" [ref=f2e246] [cursor=pointer]:
+        - generic [ref=f2e271]: ✓
+    - generic [ref=f2e254]:
+      - generic [ref=f2e255]: ✓ التشكيلة جاهزة!
+      - button "اعتمد البطاقات ووزّعها" [ref=f2e273] [cursor=pointer]:
+        - generic [ref=f2e256]:
+          - generic [ref=f2e274]: 
+          - generic [ref=f2e275]: اعتمد البطاقات ووزّعها

@@ -1,0 +1,40 @@
+- generic [ref=f2e439]:
+  - generic [ref=f2e440]:
+    - generic [ref=f2e441]: ليلة العقارب • تحضير البطاقات
+    - generic [ref=f2e442]: الغرفة 5AW2B • الجولة 2
+    - generic [ref=f2e443] [cursor=pointer]: العودة للوبي
+  - generic [ref=f2e445]:
+    - generic [ref=f2e446]:
+      - generic [ref=f2e447]:
+        - generic [ref=f2e448]: اختاروا بطاقات ليلة العقارب
+        - generic [ref=f2e449]: اضغط على أي بطاقة لتختارها، واضغط عليها مرة ثانية لتشيلها.
+      - generic [ref=f2e450]:
+        - generic [ref=f2e451]: 0 / 7
+        - generic [ref=f2e452]: اللاعبون 4 + ٣ بطاقات للوسط • من أصل 16 بطاقة
+    - generic [ref=f2e454]:
+      - button "المقلّد" [ref=f2e455] [cursor=pointer]
+      - button "العقرب" [ref=f2e463] [cursor=pointer]
+      - button "العقربة" [ref=f2e471] [cursor=pointer]
+      - button "المساعد" [ref=f2e479] [cursor=pointer]:
+        - generic "المساعد" [ref=f2e480]:
+          - generic [ref=f2e485]:
+            - generic [ref=f2e486]: المساعد
+            - generic [ref=f2e487]: الرسم مفقود
+      - button "الصحاب" [ref=f2e488] [cursor=pointer]
+      - button "الصحاب" [ref=f2e496] [cursor=pointer]
+      - button "العرّافة" [ref=f2e504] [cursor=pointer]
+      - button "الحرامي" [ref=f2e512] [cursor=pointer]
+      - button "القلّاب" [ref=f2e520] [cursor=pointer]
+      - button "السكران" [ref=f2e528] [cursor=pointer]
+      - button "بنت الليل" [ref=f2e536] [cursor=pointer]
+      - button "المواطن" [ref=f2e544] [cursor=pointer]
+      - button "المواطن" [ref=f2e552] [cursor=pointer]
+      - button "المواطن" [ref=f2e560] [cursor=pointer]
+      - button "الفزّاع" [ref=f2e568] [cursor=pointer]
+      - button "كبش الفدا" [ref=f2e576] [cursor=pointer]
+    - generic [ref=f2e584]:
+      - generic [ref=f2e585]: اختار 7 بطاقات إضافية
+      - button "اعتمد البطاقات ووزّعها" [disabled]:
+        - generic [ref=f2e586]:
+          - generic [ref=f2e587]: 
+          - generic [ref=f2e588]: اعتمد البطاقات ووزّعها

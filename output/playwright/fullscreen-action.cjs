@@ -1,0 +1,1 @@
+﻿async(page)=>{await page.getByRole('button',{name:'بطاقة الوسط 1',exact:true}).click();await page.getByRole('button',{name:'بطاقة الوسط 2',exact:true}).click();await page.getByRole('button',{name:'تأكيد',exact:true}).click();await page.screenshot({path:'output/playwright/fullscreen-seer.png',fullPage:true});}

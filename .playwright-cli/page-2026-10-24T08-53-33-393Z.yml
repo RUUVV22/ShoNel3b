@@ -1,0 +1,39 @@
+- generic [ref=f2e280]:
+  - generic [ref=f2e281]:
+    - button "العودة للوبي" [ref=f2e282] [cursor=pointer]:
+      - generic [ref=f2e283]: 
+    - button "كتم الصوت" [ref=f2e284] [cursor=pointer]:
+      - generic [ref=f2e285]: 
+  - generic:
+    - generic: ليلة العقارب
+    - generic: تعرّف على دورك
+    - generic: 00:20
+  - generic [ref=f2e286]:
+    - generic [ref=f2e287]:
+      - generic [ref=f2e288]: 
+      - generic [ref=f2e289]: 4 / 16
+    - button "أحداث الليل" [ref=f2e290] [cursor=pointer]:
+      - generic [ref=f2e292]: 
+  - button "Islam" [disabled]:
+    - generic "بطاقة مقلوبة" [ref=f2e294]
+    - generic [ref=f2e299]: 
+  - button "Sami" [disabled]:
+    - generic "بطاقة مقلوبة" [ref=f2e302]
+  - button "Lina" [disabled]:
+    - generic "بطاقة مقلوبة" [ref=f2e308]
+  - button "Omar" [disabled]:
+    - generic "بطاقة مقلوبة" [ref=f2e314]
+  - generic [ref=f2e319]:
+    - button "بطاقة الوسط 1" [disabled]:
+      - generic "بطاقة مقلوبة" [ref=f2e321]
+      - generic [ref=f2e325]: "1"
+    - button "بطاقة الوسط 2" [disabled]:
+      - generic "بطاقة مقلوبة" [ref=f2e327]
+      - generic [ref=f2e331]: "2"
+    - button "بطاقة الوسط 3" [disabled]:
+      - generic "بطاقة مقلوبة" [ref=f2e333]
+      - generic [ref=f2e337]: "3"
+  - generic: ✦ الأوراق بتنخلط… ✦
+  - generic [ref=f2e338]:
+    - generic [ref=f2e339]: شوف بطاقتك بسرّية
+    - button "شوف بطاقتك" [ref=f2e341] [cursor=pointer]

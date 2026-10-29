@@ -1,0 +1,41 @@
+- generic [ref=f2e107]:
+  - generic [ref=f2e108]:
+    - generic [ref=f2e109]: ليلة العقارب • تحضير البطاقات
+    - generic [ref=f2e110]: الغرفة 5AW2B • الجولة 1
+    - button "🔊 تفعيل الصوت" [ref=f2e111] [cursor=pointer]
+    - generic [ref=f2e113] [cursor=pointer]: العودة للوبي
+  - generic [ref=f2e115]:
+    - generic [ref=f2e116]:
+      - generic [ref=f2e117]:
+        - generic [ref=f2e118]: اختاروا بطاقات ليلة العقارب
+        - generic [ref=f2e119]: اضغط على أي بطاقة لتختارها، واضغط عليها مرة ثانية لتشيلها.
+      - generic [ref=f2e120]:
+        - generic [ref=f2e121]: 0 / 7
+        - generic [ref=f2e122]: اللاعبون 4 + ٣ بطاقات للوسط • من أصل 16 بطاقة
+    - generic [ref=f2e124]:
+      - button "المقلّد" [ref=f2e125] [cursor=pointer]
+      - button "العقرب" [ref=f2e133] [cursor=pointer]
+      - button "العقربة" [ref=f2e141] [cursor=pointer]
+      - button "المساعد" [ref=f2e149] [cursor=pointer]:
+        - generic "المساعد" [ref=f2e150]:
+          - generic [ref=f2e155]:
+            - generic [ref=f2e156]: المساعد
+            - generic [ref=f2e157]: الرسم مفقود
+      - button "الصحاب" [ref=f2e158] [cursor=pointer]
+      - button "الصحاب" [ref=f2e166] [cursor=pointer]
+      - button "العرّافة" [ref=f2e174] [cursor=pointer]
+      - button "الحرامي" [ref=f2e182] [cursor=pointer]
+      - button "القلّاب" [ref=f2e190] [cursor=pointer]
+      - button "السكران" [ref=f2e198] [cursor=pointer]
+      - button "بنت الليل" [ref=f2e206] [cursor=pointer]
+      - button "المواطن" [ref=f2e214] [cursor=pointer]
+      - button "المواطن" [ref=f2e222] [cursor=pointer]
+      - button "المواطن" [ref=f2e230] [cursor=pointer]
+      - button "الفزّاع" [ref=f2e238] [cursor=pointer]
+      - button "كبش الفدا" [ref=f2e246] [cursor=pointer]
+    - generic [ref=f2e254]:
+      - generic [ref=f2e255]: اختار 7 بطاقات إضافية
+      - button "اعتمد البطاقات ووزّعها" [disabled]:
+        - generic [ref=f2e256]:
+          - generic [ref=f2e257]: 
+          - generic [ref=f2e258]: اعتمد البطاقات ووزّعها
