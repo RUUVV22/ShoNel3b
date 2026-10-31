@@ -13,8 +13,12 @@ function getExpoDevelopmentHost() {
 }
 
 const developmentHost = getExpoDevelopmentHost();
+// A phone opening the dev site over Wi-Fi must contact the computer hosting
+// that site; localhost on the phone refers to the phone itself.
+const browserHost = Platform.OS === 'web' && typeof window !== 'undefined'
+  ? window.location.hostname : null;
 const platformDefault = Platform.OS === 'web'
-  ? 'http://localhost:3001'
+  ? `http://${browserHost || 'localhost'}:3001`
   : developmentHost
     ? `http://${developmentHost}:3001`
     : Platform.OS === 'android'
@@ -29,7 +33,7 @@ export function getInitialServerUrl(storedServerUrl) {
   const storedUsesLoopback = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?\/?$/i.test(storedServerUrl);
   const defaultUsesLoopback = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?\/?$/i.test(DEFAULT_SERVER_URL);
 
-  if (Platform.OS !== 'web' && storedUsesLoopback && !defaultUsesLoopback) {
+  if (storedUsesLoopback && !defaultUsesLoopback) {
     return DEFAULT_SERVER_URL;
   }
 

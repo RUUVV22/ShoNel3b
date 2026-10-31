@@ -3,6 +3,8 @@
 const players = new Map();
 const factories = new Map();
 const played = new Set();
+// Native audio has no browser gesture gate.
+export function unlockScorpionNarration() {}
 import CUE_DURATIONS from '../../server/src/games/scorpionCueDurations.json';
 import {setScorpionNarrationDucking,clearScorpionNarrationDucking} from './scorpionSfxPlayer';
 

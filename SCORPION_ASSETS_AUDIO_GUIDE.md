@@ -3,10 +3,25 @@
 ## Card artwork
 - Poker card ratio: 5:7. Production artwork 750 × 1050 px.
 - Updated card fronts and the common back are in `assets/scurbion nights assets/`.
-- The missing-art warning for `04-musaed.png` remains until that artwork is supplied.
+- The helper uses the supplied `04-helper.png` artwork; all role artwork is mapped.
 
 ## Arabic voice-over — integrated
 The audio package was generated with ElevenLabs on 20 October 2026.
+
+### 29 October 2026 character update
+
+Checked the names printed on every current role card. The changed names are
+**بنت الليل → السهران** and **الفزّاع → الصياد**. The other card names match.
+Six replacement MP3s were generated with the existing Bilal Jordanian narrator:
+`night_girl_open`, `night_girl_close`, `copied_night_girl_open`,
+`copied_night_girl_close`, `copied_insomniac_open`, and `copied_hunter_open`.
+The legacy cue IDs and artwork filenames remain stable for multiplayer compatibility.
+Their scripts, role labels, artwork mappings and measured server durations are updated.
+
+Web narration reuses one media element activated from a sound-button tap, including
+across setup/table remounts. Mobile browsers use visual viewport dimensions; if
+orientation/fullscreen is unavailable, **افتح الطاولة** opens a rotated landscape table.
+PWA orientation is unrestricted, and each exported build gets a content-based cache ID.
 
 - **Voice:** Bilal — male Jordanian/Levantine baritone, deep theatrical suspense.
 - **Recorded files:** `assets/scorpion-narration/*.mp3` (43 unique narrated cues).

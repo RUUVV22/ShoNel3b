@@ -1,4 +1,4 @@
-// Centralized ElevenLabs-ready metadata; audio files are intentionally NOT integrated.
+// Recorded Arabic cue metadata. Cue IDs remain stable for existing rooms.
 // All cue text is metadata, never displayed as a substitute for missing playback.
 const scripts = {
  reveal_role:['يا أهل الحارة، كل واحد يشوف بطاقته ويحفظ دوره… وخليها سر بينك وبين حالك.','REVEAL'],
@@ -19,8 +19,8 @@ const scripts = {
  troublemaker_close:['يا قلّاب، سكّر عيونك.','TROUBLEMAKER'],
  drunk_open:['يا سكران، افتح عيونك… بدّل بطاقتك مع بطاقة من النص، بدون ما تشوفها.','DRUNK'],
  drunk_close:['يا سكران، سكّر عيونك.','DRUNK'],
- night_girl_open:['يا بنت الليل، افتحي عيونك… شوفي بطاقتك هسا، ضلّت نفسها ولا تغيّرت؟','INSOMNIAC'],
- night_girl_close:['يا بنت الليل، سكّري عيونك.','INSOMNIAC'],
+ night_girl_open:['يا سَهْران، افتح عيونك… شوف بطاقتك هسّا، ضلّت نفسها ولا تغيّرت؟','INSOMNIAC'],
+ night_girl_close:['يا سَهْران، سكّر عيونك.','INSOMNIAC'],
  dawn:['يا أهل الحارة، افتحوا عيونكم! كل واحد يلمس بطاقته ويحرّكها شوي، بدون ما يقلبها. معكم خمس دقايق تحكوا وتكشفوا العقارب.','DISCUSSION'],
  one_minute_left:['ضلّت دقيقة واحدة… ركّزوا، مين حكايته مش راكبة؟','DISCUSSION'],
  thirty_seconds_left:['ضلّ ثلاثين ثانية… جهّزوا قراركم!','DISCUSSION'],
@@ -29,14 +29,14 @@ const scripts = {
  reveal_results:['خلص التصويت… خلّينا نكشف البطاقات ونعرف الحقيقة!','RESULT'],
  copied_helper_open:['يا مقلّد المساعد، افتح عيونك وشوف مين العقارب.','COPIED_HELPER'],
  copied_helper_close:['يا مقلّد المساعد، سكّر عيونك.','COPIED_HELPER'],
- copied_night_girl_open:['يا مقلّد بنت الليل، افتح عيونك وشوف إذا بطاقتك تغيّرت.','COPIED_NIGHT_GIRL'],
- copied_night_girl_close:['يا مقلّد بنت الليل، سكّر عيونك.','COPIED_NIGHT_GIRL'],
+ copied_night_girl_open:['يا مقلّد السهران، افتح عيونك وشوف إذا بطاقتك تغيّرت.','COPIED_NIGHT_GIRL'],
+ copied_night_girl_close:['يا مقلّد السهران، سكّر عيونك.','COPIED_NIGHT_GIRL'],
 };
 const extra = {
  MIMIC:'المقلّد',MINION:'المساعد',MASON:'الصحاب',SEER:'العرّافة',ROBBER:'الحرامي',
- TROUBLEMAKER:'القلّاب',DRUNK:'السكران',INSOMNIAC:'بنت الليل',
+ TROUBLEMAKER:'القلّاب',DRUNK:'السكران',INSOMNIAC:'السهران',
  SCORPION:'العقرب',SCORPIONESS:'العقربة',VILLAGER:'المواطن',
- HUNTER:'الفزّاع',TANNER:'كبش الفدا',
+ HUNTER:'الصياد',TANNER:'كبش الفدا',
 };
 // Private copied-role audio never broadcasts the role copied to the shared room.
 for (const [id,name] of Object.entries(extra)) {

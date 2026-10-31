@@ -1,5 +1,5 @@
 import React,{useEffect,useRef,useState} from 'react';
-import {Animated,Alert,ImageBackground,Platform,Pressable,ScrollView,StyleSheet,View,useWindowDimensions} from 'react-native';
+import {Animated,Alert,ImageBackground,Platform,Pressable,ScrollView,StyleSheet,View} from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import * as ScreenOrientation from 'expo-screen-orientation';
 import {Ionicons} from '@expo/vector-icons';
@@ -15,13 +15,14 @@ import {SCORPION_CARD_HEIGHT_PER_WIDTH} from '../constants/scorpionCards';
 import {playScorpionSfx,stopScorpionSfx} from '../services/scorpionSfxPlayer';
 import {SCORPION_AUDIO_MODES,SCORPION_NARRATION} from '../constants/scorpionNarration';
 import SCORPION_CUE_DURATIONS from '../../server/src/games/scorpionCueDurations.json';
-import {playScorpionCue,stopAllScorpionNarration} from '../services/scorpionAudio';
+import {playScorpionCue,stopAllScorpionNarration,unlockScorpionNarration} from '../services/scorpionAudio';
+import {useGameViewport} from '../hooks/useGameViewport';
 import {colors} from '../theme/colors';
 
 const EMPTY_SELECTION=Object.freeze({type:null,ids:[]});
 const NIGHT_LABELS={MIMIC:'المقلّد',COPIED_HELPER:'معلومات المساعد',SCORPIONS:'العقارب',
  MINION:'المساعد',MASON:'الصحاب',SEER:'العرّافة',ROBBER:'الحرامي',TROUBLEMAKER:'القلّاب',
- DRUNK:'السكران',INSOMNIAC:'بنت الليل',COPIED_NIGHT_GIRL:'بنت الليل المقلّدة'};
+ DRUNK:'السكران',INSOMNIAC:'السهران',COPIED_NIGHT_GIRL:'السهران المقلّد'};
 const WINNER_LABELS={VILLAGE:'🏆 أهل الحارة فازوا!',SCORPIONS:'🏆 العقارب فازوا!',
  TANNER:'🏆 كبش الفدا فاز وحده!',TANNER_AND_VILLAGE:'🏆 أهل الحارة وكبش الفدا فازوا!',NONE:'ما في فائز هالجولة'};
 function roleTitle(id){return getScorpionRole(id)?.name||'بطاقة مخفية';}
@@ -34,8 +35,11 @@ const SIXTEEN_POSITIONS=[
 ];
 function seatPosition(index,count) {
  if(count===16)return SIXTEEN_POSITIONS[index];
+ if(count===4)return [[.15,.31],[.85,.31],[.85,.80],[.15,.80]][index];
  const angle=-Math.PI/2+Math.PI/count+2*Math.PI*index/count;
- return [.5+Math.cos(angle)*.385,.525+Math.sin(angle)*.32];
+ const x=.5+Math.cos(angle)*.385,y=.525+Math.sin(angle)*.32;
+ // Keep the central instruction/actions area free of lower player seats.
+ return [x,x>.20&&x<.80&&y>.65?.91:y];
 }
 function Seat({player,index,count,size,onPress,selected,disabled,eligible,ownSeat,faceRole,faceVariant,eliminated,moving}){
  const [nx,ny]=seatPosition(index,count);
@@ -62,7 +66,7 @@ function Memory({observations,players}){
  const describe=value=>{
   if(Array.isArray(value))return value.length?value.map(v=>playerName(v)||roleTitle(v)).join('، '):'ما في حدا';
   if(typeof value==='object'&&value)return (value.changed?'تغيّرت':'ما تغيّرت')+' — '+roleTitle(value.role);
-  return playerName(value)||roleTitle(value)||String(value);
+  return playerName(value)||getScorpionRole(value)?.name||String(value);
  };
  return <View style={st.memory}>{observations.map((entry,i)=>
   <View key={i} style={st.memoryLine}>
@@ -72,7 +76,9 @@ function Memory({observations,players}){
 }
 export function WerewolfScreen({navigation}){
  const {gameState:s,actions,busyAction,muted,toggleMute}=useGame();
- const {width,height}=useWindowDimensions();
+ const {width,height}=useGameViewport();
+ const [allowRotatedTable,setAllowRotatedTable]=useState(false);
+ const [tableSize,setTableSize]=useState(null);
  const game=s?.werewolf;
  const [now,setNow]=useState(Date.now());
  const [reveal,setReveal]=useState(false);
@@ -107,8 +113,9 @@ export function WerewolfScreen({navigation}){
  const isSoloScorpioness=game?.phase==='NIGHT'&&game?.currentRole==='SCORPIONS'&&
   (game?.role==='SCORPIONESS'||game?.role==='MIMIC'&&game?.copiedRole==='SCORPIONESS')&&!isPairedScorpion;
  const observations=game?.privateObservation||[];
- const boardWidth=width;
- const boardHeight=height;
+ const rotatedTable=isPortrait&&allowRotatedTable;
+ const boardWidth=tableSize?.width||(rotatedTable?height:width);
+ const boardHeight=tableSize?.height||(rotatedTable?width:height);
  const centerCardWidth=Math.max(25,Math.min(72,boardWidth*.065,boardHeight*.16/SCORPION_CARD_HEIGHT_PER_WIDTH));
  const centerCardHeight=centerCardWidth*SCORPION_CARD_HEIGHT_PER_WIDTH;
  const centerGap=Math.max(5,boardWidth*.012);
@@ -148,7 +155,8 @@ export function WerewolfScreen({navigation}){
   if(audioAttempted===token)return;
   setAudioAttempted(token);
   // Future recordings can be registered in the audio service by cue ID.
-  playScorpionCue(cue,SCORPION_NARRATION[cue.id],serverOffsetRef.current).catch(()=>{});
+  playScorpionCue(cue,SCORPION_NARRATION[cue.id],serverOffsetRef.current)
+   .then(ok=>{if(!ok)setAudioAttempted('');}).catch(()=>setAudioAttempted(''));
  },[game?.cue?.id,game?.cue?.sequence,audioMode,isHost,muted,audioUnlocked]);
  useEffect(()=>{
   const cue=game?.cue;
@@ -328,11 +336,17 @@ export function WerewolfScreen({navigation}){
    game.voted?'تم تسجيل صوتك':'اختار لاعب للتصويت':'انتهت الليلة';
  const selectedName=players.find(p=>p.id===chosen[0])?.name||'';
  const canEnableVoice=!muted&&!audioUnlocked;
- const startLandscape=async()=>{
+ const enableAudio=async()=>{
+  // Keep browser media activation in the tap handler, before any await.
+  await unlockScorpionNarration();
   setAudioUnlocked(true);
+ };
+ const startLandscape=async()=>{
+  enableAudio();
+  setAllowRotatedTable(true);
   if(Platform.OS==='web') {
    try{await document.documentElement.requestFullscreen?.();}catch{}
-   try{await window.screen.orientation.lock('landscape');}catch{}
+   try{await window.screen.orientation?.lock?.('landscape');}catch{}
   }
  };
  const backToLobby=()=>{
@@ -344,18 +358,20 @@ export function WerewolfScreen({navigation}){
     {text:'إلغاء',style:'cancel'},{text:'العودة',onPress:go}
   ]);
  };
- if(isPortrait)return <ScreenContainer scroll={false} contentStyle={st.rotateScreen}>
+ if(isPortrait&&!allowRotatedTable&&game.phase!=='SETUP')return <ScreenContainer scroll={false} contentStyle={st.rotateScreen}>
   <Ionicons name="phone-landscape-outline" size={72} color={colors.mustard}/>
   <ArabicText weight="extraBold" style={st.rotateTitle}>لفّ جهازك بالعرض</ArabicText>
   <ArabicText style={st.rotateText}>ليلة العقارب لعبة بطاولة أفقية؛ رح تشوف كل اللاعبين لما تلف الجهاز.</ArabicText>
-  <PrimaryButton title="جرّب العرض الكامل" onPress={startLandscape}/>
+  <PrimaryButton title="افتح الطاولة" onPress={startLandscape}/>
+  <ArabicText style={st.rotateText}>إذا المتصفح ما بيلف، بنعرض الطاولة بالعرض هون. لفّ جهازك لتلعب.</ArabicText>
+  <PrimaryButton title="العودة للوبي" onPress={backToLobby}/>
  </ScreenContainer>;
  if(game.phase==='SETUP')return <ScreenContainer scroll={false} contentStyle={st.setupScreen}>
   <ScorpionAudioLayer/>
   <View style={st.setupHeader}>
    <ArabicText weight="extraBold" style={st.gameTitle}>ليلة العقارب • تحضير البطاقات</ArabicText>
    <ArabicText style={st.room}>الغرفة {s.roomId} • الجولة {game.round}</ArabicText>
-   {!audioUnlocked?<Pressable accessibilityRole="button" onPress={()=>setAudioUnlocked(true)} style={st.audioButton}>
+   {!audioUnlocked?<Pressable accessibilityRole="button" onPress={enableAudio} style={st.audioButton}>
     <ArabicText style={st.audioText}>🔊 تفعيل الصوت</ArabicText></Pressable>:null}
    {isHost?<Pressable onPress={backToLobby} style={st.audioButton}>
     <ArabicText style={st.audioText}>العودة للوبي</ArabicText></Pressable>:null}
@@ -367,12 +383,20 @@ export function WerewolfScreen({navigation}){
    }}
    onConfirm={()=>{localSfx('button_click');actions.gameAction({action:'confirm-cards'});}}/>
  </ScreenContainer>;
- return <View style={st.fullScreen}>
+ return <View style={[st.fullScreen,Platform.OS==='web'&&{height,flex:'none'}]}>
   <ScorpionAudioLayer/>
   <ImageBackground source={SCORPION_COURTYARD} resizeMode="cover"
-   imageStyle={st.backgroundImage} style={st.fullScreen}>
+   imageStyle={st.backgroundImage} style={[st.fullScreen,rotatedTable&&{
+    flex:0,position:'absolute',width:height,height:width,
+    left:(width-height)/2,top:(height-width)/2,transform:[{rotate:'90deg'}]
+   }]}>
    {game.phase==='NIGHT'?<View pointerEvents="none" style={st.nightShade}/>:null}
    <SafeAreaView style={st.safeLayer} edges={['top','left','right','bottom']}>
+    <View style={st.safeLayer} onLayout={({nativeEvent:{layout}})=>{
+     if(layout.width>0&&layout.height>0)setTableSize(previous=>
+      previous?.width===layout.width&&previous?.height===layout.height?previous:
+      {width:layout.width,height:layout.height});
+    }}>
     <View style={st.headerLeft}>
      <Pressable accessibilityRole="button" accessibilityLabel="العودة للوبي"
       onPress={backToLobby} style={st.roundIcon}>
@@ -381,8 +405,8 @@ export function WerewolfScreen({navigation}){
      <Pressable accessibilityRole="button"
       accessibilityLabel={canEnableVoice?'تفعيل الصوت':muted?'إلغاء الكتم':'كتم الصوت'}
       onPress={()=>{
-       if(!audioUnlocked){setAudioUnlocked(true);if(muted)toggleMute();}
-       else toggleMute();
+       if(!audioUnlocked){enableAudio();if(muted)toggleMute();}
+       else {if(muted)unlockScorpionNarration();toggleMute();}
       }} style={st.roundIcon}>
       <Ionicons name={muted||!audioUnlocked?'volume-mute':'volume-high'} size={19} color={colors.cream}/>
      </Pressable>
@@ -466,8 +490,10 @@ export function WerewolfScreen({navigation}){
     {game.phase==='REVEAL'&&!shuffled?<View pointerEvents="none" style={st.dealOverlay}>
       <ArabicText weight="extraBold" style={st.dealText}>✦ الأوراق بتنخلط… ✦</ArabicText>
      </View>:null}
-    {game.phase!=='RESULT'?<View style={[st.helper,{top:boardHeight*.615,
-      width:Math.min(500,Math.max(245,boardWidth*.56)),left:(boardWidth-Math.min(500,Math.max(245,boardWidth*.56)))/2}]}>
+    {game.phase!=='RESULT'?<ScrollView style={[st.helper,{top:boardHeight*.615,
+      maxHeight:boardHeight*.20,
+      width:Math.min(500,Math.max(245,boardWidth*.44)),left:(boardWidth-Math.min(500,Math.max(245,boardWidth*.44)))/2}]}
+      contentContainerStyle={st.helperContent}>
      <ArabicText weight="extraBold" style={st.helperTitle}>{instruction}</ArabicText>
      {game.phase==='NIGHT'&&game.isActor&&canChoose&&
        (canTargetPlayer||selectableMiddle)&&!game.acted?<ArabicText style={st.helperHint}>
@@ -479,15 +505,15 @@ export function WerewolfScreen({navigation}){
       </ArabicText>:null}
      {game.phase==='REVEAL'&&!game.revealReady?<View style={st.helperButtons}>
       {!reveal?<SmallAction title="شوف بطاقتك" onPress={()=>{
-       setAudioUnlocked(true);setReveal(true);setRevealPressedAt(Date.now());
+       enableAudio();setReveal(true);setRevealPressedAt(Date.now());
        if(!muted)playScorpionSfx('flip_card');
       }}/>:<SmallAction title="حفظت دوري • جاهز" disabled={serverNow-revealPressedAt<5000||isBusy}
        onPress={async()=>{const reply=await send({action:'ready'});if(reply?.ok){setReveal(false);localSfx('button_click');}}}/>}
      </View>:null}
      {game.phase==='NIGHT'&&game.isActor?<>
       {game.acted?<ArabicText style={st.helperHint}>تم حفظ حركتك بسرية.</ArabicText>:null}
-      {canChoose&&selectionValid?<View style={st.helperButtons}>
-       <SmallAction title="تأكيد" onPress={confirmAction} disabled={isBusy}/>
+      {canChoose&&(canTargetPlayer||selectableMiddle)?<View style={st.helperButtons}>
+       <SmallAction title="تأكيد" onPress={confirmAction} disabled={isBusy||!selectionValid}/>
        <SmallAction title="تغيير الاختيار" secondary onPress={()=>setSelection(EMPTY_SELECTION)}/>
       </View>:null}
       {canAcknowledge?<SmallAction title="تمام، سكّرت عيوني" onPress={acknowledge}/>:null}
@@ -516,7 +542,7 @@ export function WerewolfScreen({navigation}){
        onPress={()=>setMemoryOpen(x=>!x)}/>
       {memoryOpen?<Memory observations={game.nightMemory} players={players}/>:null}
      </View>:null}
-    </View>:null}
+    </ScrollView>:null}
     {game.phase==='RESULT'?<View style={[st.resultPanel,{maxHeight:Math.min(215,boardHeight*.36)}]}>
      <ArabicText weight="extraBold" style={st.winner}>{WINNER_LABELS[game.winner]||'انتهت الليلة'}</ArabicText>
      <ArabicText style={st.resultText}>المقصيّون: {game.eliminated?.map(id=>players.find(p=>p.id===id)?.name).join('، ')||'لا أحد'}</ArabicText>
@@ -539,6 +565,7 @@ export function WerewolfScreen({navigation}){
       <SmallAction title="العودة للطاولة" onPress={()=>setLobbyPanel(false)}/>
      </View>
     </View>:null}
+    </View>
    </SafeAreaView>
   </ImageBackground>
  </View>;
@@ -610,8 +637,9 @@ const st=StyleSheet.create({
  helper:{position:'absolute',alignSelf:'center',left:'20%',zIndex:10,
   paddingVertical:7,paddingHorizontal:12,backgroundColor:'rgba(53,19,38,.93)',
   borderWidth:1.5,borderColor:colors.cream,borderRadius:16,
-  alignItems:'center',gap:4,maxHeight:230,
+  maxHeight:230,
   shadowColor:colors.plum,shadowOffset:{width:3,height:4},shadowOpacity:.8,elevation:4},
+ helperContent:{alignItems:'center',gap:4,paddingBottom:3},
  helperTitle:{fontSize:15,color:colors.mustard,textAlign:'center'},
  helperHint:{fontSize:10,color:colors.cream,textAlign:'center'},
  helperButtons:{flexDirection:'row-reverse',gap:5,flexWrap:'wrap',

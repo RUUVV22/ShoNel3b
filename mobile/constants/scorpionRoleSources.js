@@ -3,6 +3,7 @@ export const SCORPION_IMAGE_SOURCES = Object.freeze({
   MIMIC: require('../../assets/scurbion nights assets/01-muqallid.png'),
   SCORPION: require('../../assets/scurbion nights assets/02-aqrab.png'),
   SCORPIONESS: require('../../assets/scurbion nights assets/03-aqraba.png'),
+  MINION: require('../../assets/scurbion nights assets/04-helper.png'),
   MASON: require('../../assets/scurbion nights assets/05-sahab-1.png'),
   MASON_2: require('../../assets/scurbion nights assets/06-sahab-2.png'),
   SEER: require('../../assets/scurbion nights assets/07-arrafa.png'),
@@ -14,4 +15,4 @@ export const SCORPION_IMAGE_SOURCES = Object.freeze({
   HUNTER: require('../../assets/scurbion nights assets/15-fazza.png'),
   TANNER: require('../../assets/scurbion nights assets/16-kabsh-alfida.png'),
 });
-export const MISSING_SCORPION_CARD_ART = Object.freeze(["04-musaed.png"]);
+export const MISSING_SCORPION_CARD_ART = Object.freeze([]);

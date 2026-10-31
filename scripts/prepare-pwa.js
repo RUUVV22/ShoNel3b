@@ -1,12 +1,13 @@
 const fs = require('node:fs');
 const path = require('node:path');
-const pkg = require('../package.json');
+const crypto = require('node:crypto');
 
 const projectRoot = path.join(__dirname, '..');
 const outputDir = path.join(projectRoot, 'dist');
 const basePath = String(process.env.EXPO_PUBLIC_BASE_URL || '').trim().replace(/^\/*|\/*$/g, '');
 const rootUrl = basePath ? `/${basePath}/` : '/';
-const buildId = String(process.env.GITHUB_SHA || pkg.version).slice(0, 12);
+// Local builds also need a fresh cache when bundled code or recordings change.
+const buildHash = crypto.createHash('sha256');
 
 function walk(directory) {
   return fs.readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
@@ -31,7 +32,7 @@ const manifest = {
   start_url: '.',
   scope: './',
   display: 'standalone',
-  orientation: 'portrait',
+  orientation: 'any',
   theme_color: '#351326',
   background_color: '#FFF0CF',
   icons: [
@@ -59,6 +60,11 @@ fs.writeFileSync(path.join(outputDir, '404.html'), html);
 const precache = [rootUrl, ...walk(outputDir)
   .filter((file) => !file.endsWith('sw.js') && !file.endsWith('metadata.json'))
   .map((file) => `${rootUrl}${path.relative(outputDir, file).split(path.sep).join('/')}`)];
+for (const file of walk(outputDir).filter(file => !file.endsWith('sw.js')).sort()) {
+  buildHash.update(path.relative(outputDir, file));
+  buildHash.update(fs.readFileSync(file));
+}
+const buildId = buildHash.digest('hex').slice(0, 12);
 const serviceWorker = `const CACHE_NAME = 'sho-nel3b-${buildId}';
 const ROOT_URL = ${JSON.stringify(rootUrl)};
 const PRECACHE = ${JSON.stringify(precache, null, 2)};

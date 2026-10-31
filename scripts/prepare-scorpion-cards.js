@@ -10,7 +10,7 @@ const entries = {
   MIMIC:'01-muqallid.png',
   SCORPION:'02-aqrab.png',
   SCORPIONESS:'03-aqraba.png',
-  MINION:'04-musaed.png',
+  MINION:'04-helper.png',
   MASON:'05-sahab-1.png',
   MASON_2:'06-sahab-2.png',
   SEER:'07-arrafa.png',
