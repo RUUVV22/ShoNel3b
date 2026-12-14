@@ -1,13 +1,12 @@
 import React,{useEffect,useRef,useState} from 'react';
-import {Animated,Alert,ImageBackground,Platform,Pressable,ScrollView,StyleSheet,View} from 'react-native';
-import {SafeAreaView} from 'react-native-safe-area-context';
+import {Animated,Alert,Image,Platform,Pressable,ScrollView,StyleSheet,View} from 'react-native';
+import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import * as ScreenOrientation from 'expo-screen-orientation';
 import {Ionicons} from '@expo/vector-icons';
-import {ScreenContainer} from '../components/ScreenContainer';
 import {ArabicText} from '../components/ArabicText';
-import {PrimaryButton} from '../components/PrimaryButton';
 import {useGame} from '../context/GameContext';
-import {SCORPION_COURTYARD,getScorpionRole} from '../constants/scorpionAssets';
+import {Tabletop} from '../components/Tabletop';
+import {getScorpionRole} from '../constants/scorpionAssets';
 import {ScorpionPokerCard} from '../components/ScorpionPokerCard';
 import {ScorpionAudioLayer} from '../components/ScorpionAudioLayer';
 import {WerewolfRoleSetup} from '../components/WerewolfRoleSetup';
@@ -23,31 +22,35 @@ const EMPTY_SELECTION=Object.freeze({type:null,ids:[]});
 const NIGHT_LABELS={MIMIC:'المقلّد',COPIED_HELPER:'معلومات المساعد',SCORPIONS:'العقارب',
  MINION:'المساعد',MASON:'الصحاب',SEER:'العرّافة',ROBBER:'الحرامي',TROUBLEMAKER:'القلّاب',
  DRUNK:'السكران',INSOMNIAC:'السهران',COPIED_NIGHT_GIRL:'السهران المقلّد'};
-const WINNER_LABELS={VILLAGE:'🏆 أهل الحارة فازوا!',SCORPIONS:'🏆 العقارب فازوا!',
- TANNER:'🏆 كبش الفدا فاز وحده!',TANNER_AND_VILLAGE:'🏆 أهل الحارة وكبش الفدا فازوا!',NONE:'ما في فائز هالجولة'};
+const WINNER_LABELS={VILLAGE:'أهل الحارة فازوا!',SCORPIONS:'العقارب فازوا!',
+ TANNER:'كبش الفدا فاز وحده!',TANNER_AND_VILLAGE:'أهل الحارة وكبش الفدا فازوا!',NONE:'ما في فائز هالجولة'};
 function roleTitle(id){return getScorpionRole(id)?.name||'بطاقة مخفية';}
 
-const SIXTEEN_POSITIONS=[
- [.21,.31],[.326,.31],[.442,.31],[.558,.31],[.674,.31],[.79,.31],
- [.105,.33],[.105,.53],[.105,.73],
- [.895,.33],[.895,.53],[.895,.73],
- [.325,.86],[.443,.86],[.557,.86],[.675,.86]
-];
+// Keep the three central cards and the action bar reachable even at 16 seats.
+// Each side has up to three rows, centered independently for odd rosters.
 function seatPosition(index,count) {
- if(count===16)return SIXTEEN_POSITIONS[index];
- if(count===4)return [[.15,.31],[.85,.31],[.85,.80],[.15,.80]][index];
- const angle=-Math.PI/2+Math.PI/count+2*Math.PI*index/count;
- const x=.5+Math.cos(angle)*.385,y=.525+Math.sin(angle)*.32;
- // Keep the central instruction/actions area free of lower player seats.
- return [x,x>.20&&x<.80&&y>.65?.91:y];
+ const right=index%2===1;
+ const total=right?Math.floor(count/2):Math.ceil(count/2);
+ const rows=Math.min(3,total);
+ const slot=Math.floor(index/2);
+ const row=slot%rows;
+ const columns=Math.ceil((total-row)/rows);
+ const nx=.14+(Math.floor(slot/rows)-(columns-1)/2)*(columns===3?.085:.116);
+ return [right?1-nx:nx,rows===2?.31+row*.49:.30+row*.266];
+}
+function seatCardWidth({width,height},count) {
+ const columns=Math.ceil(count/6);
+ const spacing=columns===3?.085:columns===2?.116:.21;
+ const availableHeight=height*(count===4?.35:.258)-26;
+ return Math.max(22, Math.min(82,width*spacing-14,availableHeight/SCORPION_CARD_HEIGHT_PER_WIDTH));
 }
 function Seat({player,index,count,size,onPress,selected,disabled,eligible,ownSeat,faceRole,faceVariant,eliminated,moving}){
  const [nx,ny]=seatPosition(index,count);
- const cardWidth=Math.max(26,Math.min(82,size.width/(count>=14?19:count>=10?15:count>=7?13:10),size.height/(count>=14?11:count>=10?9:7.5)));
+ const cardWidth=seatCardWidth(size,count);
  const nameSize=Math.max(9,Math.min(15,cardWidth*.22));
  const seatW=cardWidth+10,seatH=cardWidth*SCORPION_CARD_HEIGHT_PER_WIDTH+nameSize+13;
  return <Pressable accessibilityRole="button"
-   accessibilityLabel={player.name+(selected?'، محدد':'')}
+   testID={'seat-'+index} accessibilityLabel={player.name+(selected?'، محدد':'')}
    accessibilityState={{disabled,selected}}
    hitSlop={4} onPress={onPress} disabled={disabled}
    style={[st.seat,{width:seatW,left:nx*size.width-seatW/2,top:ny*size.height-seatH/2},
@@ -77,7 +80,7 @@ function Memory({observations,players}){
 export function WerewolfScreen({navigation}){
  const {gameState:s,actions,busyAction,muted,toggleMute}=useGame();
  const {width,height}=useGameViewport();
- const [allowRotatedTable,setAllowRotatedTable]=useState(false);
+ const insets=useSafeAreaInsets();
  const [tableSize,setTableSize]=useState(null);
  const game=s?.werewolf;
  const [now,setNow]=useState(Date.now());
@@ -104,7 +107,7 @@ export function WerewolfScreen({navigation}){
  const isHost=Boolean(me?.isHost);
  const sharedSfxAllowed=audioUnlocked&&!muted&&
   (audioMode===SCORPION_AUDIO_MODES.REMOTE||isHost);
- const isPortrait=height>width && width<900;
+ const isPortrait=height>width;
  const isBusy=busyAction==='game:action';
  const currentPhase=game?.currentRole;
  const activeRole=currentPhase==='MIMIC'&&game?.copiedRole?game.copiedRole:
@@ -113,7 +116,7 @@ export function WerewolfScreen({navigation}){
  const isSoloScorpioness=game?.phase==='NIGHT'&&game?.currentRole==='SCORPIONS'&&
   (game?.role==='SCORPIONESS'||game?.role==='MIMIC'&&game?.copiedRole==='SCORPIONESS')&&!isPairedScorpion;
  const observations=game?.privateObservation||[];
- const rotatedTable=isPortrait&&allowRotatedTable;
+ const rotatedTable=isPortrait;
  const boardWidth=tableSize?.width||(rotatedTable?height:width);
  const boardHeight=tableSize?.height||(rotatedTable?width:height);
  const centerCardWidth=Math.max(25,Math.min(72,boardWidth*.065,boardHeight*.16/SCORPION_CARD_HEIGHT_PER_WIDTH));
@@ -341,14 +344,6 @@ export function WerewolfScreen({navigation}){
   await unlockScorpionNarration();
   setAudioUnlocked(true);
  };
- const startLandscape=async()=>{
-  enableAudio();
-  setAllowRotatedTable(true);
-  if(Platform.OS==='web') {
-   try{await document.documentElement.requestFullscreen?.();}catch{}
-   try{await window.screen.orientation?.lock?.('landscape');}catch{}
-  }
- };
  const backToLobby=()=>{
   if(!isHost){setLobbyPanel(true);return;}
   const go=()=>actions.returnToLobby();
@@ -358,48 +353,50 @@ export function WerewolfScreen({navigation}){
     {text:'إلغاء',style:'cancel'},{text:'العودة',onPress:go}
   ]);
  };
- if(isPortrait&&!allowRotatedTable&&game.phase!=='SETUP')return <ScreenContainer scroll={false} contentStyle={st.rotateScreen}>
-  <Ionicons name="phone-landscape-outline" size={72} color={colors.mustard}/>
-  <ArabicText weight="extraBold" style={st.rotateTitle}>لفّ جهازك بالعرض</ArabicText>
-  <ArabicText style={st.rotateText}>ليلة العقارب لعبة بطاولة أفقية؛ رح تشوف كل اللاعبين لما تلف الجهاز.</ArabicText>
-  <PrimaryButton title="افتح الطاولة" onPress={startLandscape}/>
-  <ArabicText style={st.rotateText}>إذا المتصفح ما بيلف، بنعرض الطاولة بالعرض هون. لفّ جهازك لتلعب.</ArabicText>
-  <PrimaryButton title="العودة للوبي" onPress={backToLobby}/>
- </ScreenContainer>;
- if(game.phase==='SETUP')return <ScreenContainer scroll={false} contentStyle={st.setupScreen}>
+ const safePadding=rotatedTable
+   ? {paddingLeft:insets.top,paddingRight:insets.bottom,paddingTop:insets.right,paddingBottom:insets.left}
+   : {paddingLeft:insets.left,paddingRight:insets.right,paddingTop:insets.top,paddingBottom:insets.bottom};
+ const landscape=[st.fullScreen,rotatedTable&&{
+    flex:0,position:'absolute',width:height,height:width,
+    left:(width-height)/2,top:(height-width)/2,transform:[{rotate:'90deg'}]
+ }];
+ const outer=[st.fullScreen,Platform.OS==='web'&&{height,flex:'none'}];
+ if(game.phase==='SETUP')return <View style={outer}><View style={landscape}>
+  <View style={[st.safeLayer,safePadding]}><View style={[st.safeLayer,st.setupScreen]}>
   <ScorpionAudioLayer/>
   <View style={st.setupHeader}>
-   <ArabicText weight="extraBold" style={st.gameTitle}>ليلة العقارب • تحضير البطاقات</ArabicText>
-   <ArabicText style={st.room}>الغرفة {s.roomId} • الجولة {game.round}</ArabicText>
+   <Pressable accessibilityRole="button" onPress={navigation.goBack} accessibilityLabel="الرئيسية" style={st.roundIcon}>
+    <Ionicons name="home-outline" size={19} color={colors.cream}/>
+   </Pressable>
+   <ArabicText weight="extraBold" style={st.gameTitle}>ليلة العقارب</ArabicText>
+   {boardWidth>650&&<ArabicText style={st.room}>الغرفة {s.roomId} • الجولة {game.round}</ArabicText>}
    {!audioUnlocked?<Pressable accessibilityRole="button" onPress={enableAudio} style={st.audioButton}>
-    <ArabicText style={st.audioText}>🔊 تفعيل الصوت</ArabicText></Pressable>:null}
-   {isHost?<Pressable onPress={backToLobby} style={st.audioButton}>
+    <ArabicText style={st.audioText}>تفعيل الصوت</ArabicText></Pressable>:null}
+   {isHost?<Pressable accessibilityRole="button" onPress={backToLobby} style={st.audioButton}>
     <ArabicText style={st.audioText}>العودة للوبي</ArabicText></Pressable>:null}
   </View>
-  <WerewolfRoleSetup game={game} editable={isHost} busy={isBusy}
+  <WerewolfRoleSetup viewportWidth={rotatedTable?height:width} compactHeight={Math.min(height,width)<460} game={game} editable={isHost} busy={isBusy}
    onToggle={cardKey=>{
     localSfx(game.selectedCards?.includes(cardKey)?'deselect_card':'select_card');
     actions.gameAction({action:'toggle-card',cardKey});
    }}
    onConfirm={()=>{localSfx('button_click');actions.gameAction({action:'confirm-cards'});}}/>
- </ScreenContainer>;
- return <View style={[st.fullScreen,Platform.OS==='web'&&{height,flex:'none'}]}>
+  </View></View></View></View>;
+ return <View style={outer}>
   <ScorpionAudioLayer/>
-  <ImageBackground source={SCORPION_COURTYARD} resizeMode="cover"
-   imageStyle={st.backgroundImage} style={[st.fullScreen,rotatedTable&&{
-    flex:0,position:'absolute',width:height,height:width,
-    left:(width-height)/2,top:(height-width)/2,transform:[{rotate:'90deg'}]
-   }]}>
+  <View style={landscape}>
+   <Tabletop board="village" night={game.phase==='NIGHT'}
+    fallback={<Image source={require('../../assets/tabletops/village.jpg')} style={StyleSheet.absoluteFill} resizeMode="stretch"/>}/>
    {game.phase==='NIGHT'?<View pointerEvents="none" style={st.nightShade}/>:null}
-   <SafeAreaView style={st.safeLayer} edges={['top','left','right','bottom']}>
+   <View style={[st.safeLayer,safePadding]}>
     <View style={st.safeLayer} onLayout={({nativeEvent:{layout}})=>{
      if(layout.width>0&&layout.height>0)setTableSize(previous=>
       previous?.width===layout.width&&previous?.height===layout.height?previous:
       {width:layout.width,height:layout.height});
     }}>
     <View style={st.headerLeft}>
-     <Pressable accessibilityRole="button" accessibilityLabel="العودة للوبي"
-      onPress={backToLobby} style={st.roundIcon}>
+     <Pressable accessibilityRole="button" accessibilityLabel="خيارات الغرفة"
+      onPress={()=>setLobbyPanel(true)} style={st.roundIcon}>
       <Ionicons name="arrow-back" size={19} color={colors.cream}/>
      </Pressable>
      <Pressable accessibilityRole="button"
@@ -421,7 +418,7 @@ export function WerewolfScreen({navigation}){
     <View style={st.headerRight}>
      <View style={st.playersCount}>
       <Ionicons name="people" size={15} color={colors.mustard}/>
-      <ArabicText weight="bold" style={st.countText}>{players.length} / 16</ArabicText>
+      <ArabicText weight="bold" style={st.countText}>{players.length} من 16</ArabicText>
      </View>
      <Pressable accessibilityRole="button" accessibilityLabel="أحداث الليل"
       onPress={()=>setEventsOpen(open=>!open)} style={st.eventsButton}>
@@ -477,9 +474,7 @@ export function WerewolfScreen({navigation}){
       const from=swapAt(location),to=swapAt(i===0?swap.b:swap.a);
       const motionX=swapProgress.interpolate({inputRange:[0,1],outputRange:[0,to[0]-from[0]]});
       const motionY=swapProgress.interpolate({inputRange:[0,1],outputRange:[0,to[1]-from[1]]});
-      const cardWidth=location.type==='center'?centerCardWidth:
-       Math.max(26,Math.min(82,boardWidth/(players.length>=14?19:players.length>=10?15:players.length>=7?13:10),
-        boardHeight/(players.length>=14?11:players.length>=10?9:7.5)));
+      const cardWidth=location.type==='center'?centerCardWidth:seatCardWidth(seatSize,players.length);
       return <Animated.View key={i} style={{position:'absolute',left:from[0]-cardWidth/2,
        top:from[1]-cardWidth*SCORPION_CARD_HEIGHT_PER_WIDTH/2,
        transform:[{translateX:motionX},{translateY:motionY}]}}>
@@ -488,10 +483,10 @@ export function WerewolfScreen({navigation}){
      })}
     </View>:null}
     {game.phase==='REVEAL'&&!shuffled?<View pointerEvents="none" style={st.dealOverlay}>
-      <ArabicText weight="extraBold" style={st.dealText}>✦ الأوراق بتنخلط… ✦</ArabicText>
+      <ArabicText weight="extraBold" style={st.dealText}>الأوراق بتنخلط…</ArabicText>
      </View>:null}
     {game.phase!=='RESULT'?<ScrollView style={[st.helper,{top:boardHeight*.615,
-      maxHeight:boardHeight*.20,
+      maxHeight:Math.max(78,boardHeight*.21),
       width:Math.min(500,Math.max(245,boardWidth*.44)),left:(boardWidth-Math.min(500,Math.max(245,boardWidth*.44)))/2}]}
       contentContainerStyle={st.helperContent}>
      <ArabicText weight="extraBold" style={st.helperTitle}>{instruction}</ArabicText>
@@ -543,7 +538,7 @@ export function WerewolfScreen({navigation}){
       {memoryOpen?<Memory observations={game.nightMemory} players={players}/>:null}
      </View>:null}
     </ScrollView>:null}
-    {game.phase==='RESULT'?<View style={[st.resultPanel,{maxHeight:Math.min(215,boardHeight*.36)}]}>
+    {game.phase==='RESULT'?<View style={[st.resultPanel,{maxHeight:Math.min(315,boardHeight*.68)}]}>
      <ArabicText weight="extraBold" style={st.winner}>{WINNER_LABELS[game.winner]||'انتهت الليلة'}</ArabicText>
      <ArabicText style={st.resultText}>المقصيّون: {game.eliminated?.map(id=>players.find(p=>p.id===id)?.name).join('، ')||'لا أحد'}</ArabicText>
      <ScrollView contentContainerStyle={st.resultDetails}>
@@ -558,16 +553,18 @@ export function WerewolfScreen({navigation}){
      </View>:null}
     </View>:null}
     {lobbyPanel?<View style={st.lobbyOverlay}>
-     <View style={st.lobbyContent}>
+     <ScrollView style={{maxHeight:'100%'}} contentContainerStyle={st.lobbyContent}>
       <ArabicText weight="extraBold" style={st.winner}>غرفة الشلّة • {s.roomId}</ArabicText>
       <ArabicText style={st.eventsLine}>{players.map(p=>p.name).join(' • ')}</ArabicText>
       <ArabicText style={st.eventsLine}>اللعبة لسه شغالة. المضيف بقدر يرجع الكل للّوبي بدون ما حد يطلع من الغرفة.</ArabicText>
-      <SmallAction title="العودة للطاولة" onPress={()=>setLobbyPanel(false)}/>
-     </View>
+      <SmallAction title="الرئيسية وحفظ مقعدي" onPress={navigation.goBack}/>
+      {isHost?<SmallAction title="إرجاع الكل للّمة" onPress={backToLobby}/>:null}
+      <SmallAction title="العودة للطاولة"  onPress={()=>setLobbyPanel(false)}/>
+     </ScrollView>
     </View>:null}
     </View>
-   </SafeAreaView>
-  </ImageBackground>
+   </View>
+  </View>
  </View>;
 }
 function SmallAction({title,onPress,secondary=false,disabled=false}){
@@ -585,7 +582,7 @@ const st=StyleSheet.create({
  safeLayer:{flex:1,position:'relative'},
  nightShade:{...StyleSheet.absoluteFillObject,backgroundColor:'rgba(20,9,29,0.2)'},
  headerLeft:{position:'absolute',top:8,left:9,zIndex:25,flexDirection:'row',gap:7},
- roundIcon:{height:37,width:37,borderRadius:22,backgroundColor:'#351326',
+ roundIcon:{height:42,width:42,borderRadius:22,backgroundColor:'#351326',
   borderWidth:2,borderColor:colors.cream,alignItems:'center',justifyContent:'center',
   shadowColor:colors.plum,shadowOffset:{width:2,height:3},shadowOpacity:.75,shadowRadius:1,
   elevation:4},
@@ -644,11 +641,11 @@ const st=StyleSheet.create({
  helperHint:{fontSize:10,color:colors.cream,textAlign:'center'},
  helperButtons:{flexDirection:'row-reverse',gap:5,flexWrap:'wrap',
   alignItems:'center',justifyContent:'center'},
- smallButton:{minHeight:28,minWidth:62,paddingHorizontal:11,paddingVertical:5,
+ smallButton:{minHeight:36,minWidth:62,paddingHorizontal:11,paddingVertical:5,
   borderRadius:10,backgroundColor:colors.coral,borderWidth:1.5,borderColor:colors.cream,
   alignItems:'center',justifyContent:'center'},
  smallSecondary:{backgroundColor:colors.cream,borderColor:colors.mustard},
- smallButtonText:{fontSize:11,color:colors.cream,textAlign:'center'},
+ smallButtonText:{fontSize:12,color:colors.plum,textAlign:'center'},
  privateToggle:{color:colors.cream,fontSize:11,textDecorationLine:'underline'},
  memory:{maxWidth:410,flexDirection:'row-reverse',flexWrap:'wrap',gap:5,justifyContent:'center'},
  memoryLine:{borderRadius:7,padding:5,backgroundColor:colors.cream,gap:2},
@@ -658,7 +655,7 @@ const st=StyleSheet.create({
  dealOverlay:{position:'absolute',left:'35%',top:'38%',width:'30%',padding:12,
   borderWidth:2,borderRadius:12,borderColor:colors.mustard,backgroundColor:colors.plum},
  dealText:{color:colors.mustard,fontSize:16,textAlign:'center'},
- resultPanel:{position:'absolute',left:'31%',top:'62%',width:'38%',borderRadius:14,
+ resultPanel:{position:'absolute',left:'24%',top:'26%',width:'52%',borderRadius:14,
   padding:8,gap:4,alignItems:'center',borderWidth:2,borderColor:colors.mustard,
   backgroundColor:'rgba(53,19,38,.96)',zIndex:15},
  resultDetails:{gap:3,alignItems:'center'},
@@ -673,9 +670,7 @@ const st=StyleSheet.create({
   justifyContent:'space-between',flexWrap:'wrap',marginBottom:7},
  gameTitle:{fontSize:19,color:colors.mustard},
  room:{color:colors.cream,fontSize:11},
- audioButton:{borderRadius:9,backgroundColor:'#5B263F',paddingHorizontal:7,paddingVertical:4},
- audioText:{fontSize:10,color:colors.cream},
- rotateScreen:{backgroundColor:colors.plum,justifyContent:'center',alignItems:'center',gap:18,padding:22},
- rotateTitle:{color:colors.mustard,fontSize:27,textAlign:'center'},
- rotateText:{color:colors.cream,fontSize:16,textAlign:'center'}
+ audioButton:{minHeight:40,justifyContent:"center",borderRadius:9,backgroundColor:'#5B263F',paddingHorizontal:7,paddingVertical:4},
+ audioText:{fontSize:12,color:colors.cream},
+
 });

@@ -1,5 +1,7 @@
 import React from 'react';
-import { Share, StyleSheet, View } from 'react-native';
+import * as Clipboard from 'expo-clipboard';
+import {useGame} from '../context/GameContext';
+import { Platform, Share, StyleSheet, View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 import { ArabicText } from './ArabicText';
 import { PrimaryButton } from './PrimaryButton';
@@ -9,11 +11,21 @@ import { radius, spacing } from '../theme/layout';
 
 export function QRCodeDisplay({ roomCode, compact = false }) {
   const link = roomJoinUrl(roomCode);
-  const share = () => Share.share({
-    title: 'انضم إلى غرفة شو نلعب',
-    message: `انضم إلى غرفة شو نلعب برمز ${roomCode}\n${link}`,
-    url: link,
-  });
+  const {showNotice} = useGame();
+  const share = async () => {
+    const title = 'انضم إلى غرفة شو نلعب';
+    try {
+      if (Platform.OS === 'web') {
+        if (navigator.share) await navigator.share({title,url:link});
+        else {
+          await Clipboard.setStringAsync(link);
+          showNotice('تم نسخ رابط الدعوة', 'success');
+        }
+      } else await Share.share({title,message:title+' • '+roomCode+'\n'+link});
+    } catch (error) {
+      if (error.name !== 'AbortError') showNotice('تعذرت المشاركة، انسخ رمز الغرفة');
+    }
+  };
 
   return (
     <View style={[styles.panel, compact && styles.compactPanel]}>
@@ -42,7 +54,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.line,
   },
-  compactPanel: { flex: 1, padding: spacing.sm, borderWidth: 1.5, borderColor: colors.cream },
+  compactPanel: { minWidth:158, flex: 1, padding: spacing.sm, borderWidth: 1.5, borderColor: colors.cream },
   qrShell: { padding: spacing.sm, backgroundColor: colors.white, borderRadius: radius.md },
   help: { color: colors.muted, fontSize: 13, textAlign: 'center' },
 });

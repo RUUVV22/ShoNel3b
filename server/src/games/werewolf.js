@@ -3,7 +3,7 @@ const { GameError } = require('../game/errors');
 const { roles,byId,validateDeck,DEFAULT_PHASES,selectionCards } = require('./scorpionRoles');
 const audioDurations = require('./scorpionCueDurations.json');
 
-const metadata={id:'WEREWOLF',title:'ليلة العقارب',englishTitle:'Scorpion Night',subtitle:'حكايات الحارة',description:'بطاقات سرّية حول طاولة الحارة، ليلة ونقاش وتصويت',minPlayers:4,maxPlayers:16};
+const metadata={id:'WEREWOLF',title:'ليلة العقارب',englishTitle:'Scorpion Night',subtitle:'حكايات الحارة',englishDescription:'Hidden identities, night actions and a village vote.',description:'بطاقات سرّية حول طاولة الحارة، ليلة ونقاش وتصويت',minPlayers:4,maxPlayers:16};
 const REVEAL_MIN_MS=5000, REVEAL_TIMEOUT_MS=20000, NIGHT_STEP_MS=17000, DISCUSSION_MS=300000, VOTE_MS=65000;
 const AUDIO_MARGIN_MS=350;
 const cueDuration=(id,fallback=3500)=>id?(audioDurations[id]||fallback):0;

@@ -1,7 +1,7 @@
 import React,{useState,useEffect} from 'react';
-import {Image,Pressable,ScrollView,StyleSheet,View,useWindowDimensions} from 'react-native';
-import Svg,{Polygon,Circle,Line,Text as SvgText} from 'react-native-svg';
-import {Ionicons} from '@expo/vector-icons';
+import {Image,Pressable,StyleSheet,View} from 'react-native';
+import {Tabletop} from './Tabletop';
+import {PORTRAITS} from './MysteryLobbyPicker';
 import {ArabicText} from './ArabicText';
 import {PrimaryButton} from './PrimaryButton';
 import {colors} from '../theme/colors';
@@ -22,113 +22,126 @@ export const DICE_IMAGES=[
  require('../../assets/mystery/die_3.png'),require('../../assets/mystery/die_4.png'),
  require('../../assets/mystery/die_5.png'),require('../../assets/mystery/die_6.png'),
 ];
-const tiles=Array.from({length:169},(_,i)=>String(i%13)+','+String(Math.floor(i/13)));
-export const point=tile=>{
+// Same orthographic projection as the Blender overview (eye at 0,-15,20).
+const scaleX = 1.12;
+const world=tile=>{
  const [x,y]=tile.split(',').map(Number);
- return {x:366+(x-y)*23,y:53+(x+y)*12};
+ return {x:(x-7.25)*scaleX,y:5.48-y};
 };
-const diamond=pt=>String(pt.x)+','+String(pt.y-10)+' '+String(pt.x+21)+','+String(pt.y)+' '+String(pt.x)+','+String(pt.y+10)+' '+String(pt.x-21)+','+String(pt.y);
-export function MysteryBoard({game,viewerId,zoom=1,onPreview,disabled}){
+export function MysteryBoard({game,viewerId,onPreview,disabled}){
  const {t}=useLanguage();
- const street=new Set(game.streets),entrances=new Map(game.entrances.map(e=>[e.tile,e.id]));
- const reachable=new Set(game.reachable);
- const route=new Set(game.preview?.path||[]);
+ const [focus,setFocus]=useState(null);
+ const [width,setWidth]=useState(0);
  const [pieceTile,setPieceTile]=useState(null);
+ const pathKey=game.lastMove?.join('|');
  useEffect(()=>{
-  const path=game.lastMove;
-  if(!path||path.length<2){setPieceTile(null);return undefined;}
-  setPieceTile(path[0]);let i=0;
-  const timer=setInterval(()=>{
-   i+=1;setPieceTile(path[Math.min(i,path.length-1)]);
-   if(i>=path.length-1)clearInterval(timer);
-  },125);
-  return ()=>clearInterval(timer);
- },[game.lastMove?.join('|')]);
- const {width}=useWindowDimensions();
- return <View style={st.panel}>
-  <View style={st.header}>
-   <ArabicText weight="extraBold" style={st.title}>{t('🕌 خريطة الحارة','🕌 The Neighborhood')}</ArabicText>
-   <ArabicText style={st.hint}>{t('اضغط مربّع أو مدخل للمعاينة','Tap a street square or entrance to preview')}</ArabicText>
-  </View>
-  <ScrollView horizontal showsHorizontalScrollIndicator contentContainerStyle={{minWidth:Math.round(735*zoom)}}>
-   <View style={{width:735*zoom,height:394*zoom,overflow:'hidden'}}>
-    <View style={{width:735,height:394,transform:[{scale:zoom}],transformOrigin:'top left'}}>
-      <Svg width={735} height={394}>
-       {tiles.map(tile=>{
-        const p=point(tile),walkable=street.has(tile)||entrances.has(tile);
-        const fill=!walkable?'#CBA780':entrances.has(tile)?'#E8B55C':route.has(tile)?'#EF775C':reachable.has(tile)?'#94C9AB':'#F8E6C4';
-        return <Polygon key={tile} points={diamond(p)} fill={fill} stroke="#A78963" strokeWidth={walkable?1.5:.7}
-          onPress={walkable&&!disabled&&tile!==game.positions[viewerId]?()=>onPreview(tile):undefined}/>;
-       })}
-       {game.preview?.path?.slice(1).map((tile,i)=>{
-        const a=point(game.preview.path[i]),b=point(tile);
-        return <Line key={'r'+i} x1={a.x} y1={a.y} x2={b.x} y2={b.y}
-         stroke={i<game.allowance?'#E75A3C':'#604D63'} strokeWidth="3.5"
-         strokeDasharray={i<game.allowance?'0':'4 4'}/>;
-       })}
-       {game.entrances.map((entry,i)=>{
-         const p=point(entry.tile);
-         return <React.Fragment key={entry.id}>
-           <Circle cx={p.x} cy={p.y} r={9} fill={colors.plum} stroke={colors.mustard} strokeWidth="2"/>
-           <SvgText x={p.x} y={p.y+3.5} fill={colors.cream} fontSize="10" textAnchor="middle">{i+1}</SvgText>
-         </React.Fragment>;
-       })}
-       {Object.entries(game.positions).map(([id,tile])=>{
-        const p=point(id===game.activePlayerId&&pieceTile?pieceTile:tile);
-        const number=game.players.indexOf(id);
-        const fill=game.suspects.find(s=>s.id===game.characters[id])?.color||['#E75A3C','#64438C','#2F8E83','#C58A2F','#A44C79','#738341'][number%6];
-        return <React.Fragment key={id}>
-         <Circle cx={p.x} cy={p.y-7} r={11} fill={fill} stroke={colors.plum} strokeWidth="3"/>
-         {id===viewerId?<Circle cx={p.x} cy={p.y-7} r={15} fill="none" stroke={colors.mustard} strokeWidth="2"/>:null}
-         <Circle cx={p.x-4} cy={p.y-11} r={3} fill={colors.cream}/>
-        </React.Fragment>;
-       })}
-      </Svg>
-      {game.locations.map(l=>{
-       const p=point(String(l.x)+','+String(l.y));
-       return <Image key={l.id} pointerEvents="none" source={PLACE_ART[l.id]} resizeMode="cover"
-        style={{position:'absolute',left:p.x-42,top:p.y-80,width:84,height:56,borderRadius:8,borderColor:colors.plum,borderWidth:2}}/>;
-      })}
-    </View>
+   setFocus(null);
+   const path=game.lastMove;
+   if(!path?.length){setPieceTile(null);return;}
+   let index=0;
+   setPieceTile(path[0]);
+   const timer=setInterval(()=>{
+     setPieceTile(path[++index]);
+     if(index>=path.length-1)clearInterval(timer);
+   },110);
+   return ()=>clearInterval(timer);
+ },[pathKey,game.turnsTaken]);
+ const ratio=16/11, height=width/ratio;
+ const zoom=focus?2.55:1;
+ const focusX=focus?.x||0,focusY=focus?.y||0;
+ const unit=width/16.6*zoom;
+ const at=({x,y},w,h)=>({position:'absolute',left:width/2+(x-focusX)*unit-w/2,
+   top:height/2-(y-focusY)*unit*.8-h/2,width:w,height:h});
+ const roomPoint=l=>world((l.x+1)+','+(l.y-1.13));
+ const tokens=game.players.map(id=>{
+   const tile=id===game.activePlayerId&&pieceTile?pieceTile:game.positions[id];
+   const others=game.players.filter(p=>game.positions[p]===tile);
+   const spot=world(tile);
+   if(others.length>1 && others.includes(id))spot.x+=(others.indexOf(id)-(others.length-1)/2)*.41;
+   const suspect=game.suspects.find(s=>s.id===game.characters[id]);
+   return {...spot,id,color:suspect.color,active:id===game.activePlayerId};
+ });
+ const route=game.preview?.path||[];
+ const destination=game.preview?.target;
+ const goal=game.entrances.find(e=>e.tile===destination)?.id;
+ const room=game.locations.find(l=>l.id===focus?.id);
+ const current=game.positions[game.activePlayerId];
+ const choose=l=>{
+   if(!disabled && current!==l.x+','+l.y)onPreview(l.x+','+l.y);
+   setFocus({...roomPoint(l),id:l.id});
+ };
+ const edges=game.streets.filter(k=>game.reachable.includes(k));
+ const preview=game.preview;
+ return <View style={{gap:8}}>
+   <View style={st.header}>
+     <ArabicText weight="extraBold" style={st.title}>{room?t(room.name,room.englishName):t('قصر المختار','The manor')}</ArabicText>
+     <PrimaryButton compact icon={focus?'map-outline':'search-outline'} title={focus?t('الخريطة','Map'):t('موقعي','My position')}
+       onPress={()=>setFocus(focus?null:world(game.positions[viewerId]||current))}/>
    </View>
-  </ScrollView>
-  <View style={st.legend}>
-   <ArabicText style={st.legendText}>{t('🟩 ضمن الرمية','🟩 Reachable')}</ArabicText>
-   <ArabicText style={st.legendText}>{t('🟥 المسار','🟥 Route')}</ArabicText>
-   <ArabicText style={st.legendText}>{t('🟨 مدخل المكان','🟨 Entrance')}</ArabicText>
-  </View>
-  {game.preview?<View style={st.preview}>
-    <ArabicText weight="extraBold" style={st.previewText}>{t('المسار','Route')}: {game.preview.cost} / {t('المسموح','Allowance')}: {game.allowance}</ArabicText>
-    <ArabicText style={st.previewText}>{game.preview.reachable?t('✓ تقدر توصل! أكّد مكانك','✓ Reachable! Confirm the move.'):t('✕ أبعد من رميتك؛ اختار مربع أخضر وسيب الباقي للدور الجاي.','✕ Too far. Select a green square on the route and continue next turn.')}</ArabicText>
-    {game.preview.reachable&&!disabled?<PrimaryButton compact title={t('تأكيد الحركة','Confirm move')} onPress={()=>onPreview(null,true)}/>:null}
-  </View>:null}
-  <ArabicText weight="extraBold" style={st.title}>{t('🏘️ مداخل الحارة (١–٩)','🏘️ Nine neighborhood entrances')}</ArabicText>
-  <View style={st.grid}>{game.locations.map(l=>
-   <Pressable key={l.id} disabled={disabled} onPress={()=>onPreview(String(l.x)+','+String(l.y))}
-     accessibilityRole="button" accessibilityLabel={t('معاينة '+l.name,'Preview '+l.englishName)} style={st.place}>
-     <Image source={PLACE_ART[l.id]} style={st.placeImage} resizeMode="cover"/>
-     <ArabicText style={st.placeName} weight="bold">{t(l.name,l.englishName)}</ArabicText>
-   </Pressable>
-  )}</View>
+   <View onLayout={e=>setWidth(e.nativeEvent.layout.width)} testID="manor-board"
+     style={{width:'100%',aspectRatio:ratio,overflow:'hidden',borderRadius:14,backgroundColor:colors.plum}}>
+     <Tabletop board="manor" zoom={zoom} focusX={focusX} focusY={focusY} tokens={tokens}
+       fallback={<Image source={require('../../assets/tabletops/manor.jpg')} resizeMode="stretch"
+        style={at({x:0,y:0},width*zoom,height*zoom)}/>}/>
+     {width>0&&game.locations.map(l=>{
+       const tile=l.x+','+l.y;
+       const selected=goal===l.id||focus?.id===l.id;
+       return <Pressable key={l.id} accessibilityRole="button" accessibilityLabel={t(l.name,l.englishName)}
+         onPress={()=>choose(l)} style={[at(roomPoint(l),unit*3.75,unit*2.34),st.room,
+           selected&&st.highlight,game.reachable.includes(tile)&&!selected&&{borderColor:colors.cream}]}>
+         <ArabicText numberOfLines={1} weight="bold" style={[st.pin,{fontSize:width<420&&!focus?10:13}]}>{t(l.name,l.englishName)}</ArabicText>
+       </Pressable>;
+     })}
+     {width>0&&game.streets.map(k=>{
+       const next=edges.includes(k);
+       return <Pressable key={k} accessibilityRole="button" accessibilityLabel={'مربع '+k}
+        disabled={disabled||current===k} onPress={()=>onPreview(k)}
+        style={[at(world(k),unit*.975,unit*.78),st.square]}>
+         {(next||route.includes(k))&&<View style={[st.dot,{backgroundColor:route.includes(k)?colors.coral:colors.mustard}]}/>}
+       </Pressable>;
+     })}
+     {width>0&&tokens.map(token=>{
+       const size=Math.min(34,Math.max(16,unit*.52));
+       return <Image key={token.id} pointerEvents="none" source={PORTRAITS[game.characters[token.id]]}
+        style={[at({...token,y:token.y+.65},size,size),{borderWidth:2,borderRadius:size/2,borderColor:token.active?colors.mustard:token.color}]}/>;
+     })}
+   </View>
+   {room && [...Object.values(game.itemRooms||{}),...Object.values(game.suspectRooms||{})].includes(room.id) && <ArabicText style={st.hint}>{[
+     ...Object.keys(game.itemRooms||{}), ...Object.keys(game.suspectRooms||{})
+   ].filter(k=>(game.itemRooms[k]||game.suspectRooms[k])===room.id).map(k=>{
+     const card=game.cards.find(c=>c.id===k);return t(card.name,card.englishName);
+   }).join(' • ')}</ArabicText>}
+   {preview && <View style={st.preview}>
+     <ArabicText style={st.previewText}>{preview.cost} {t('من','of')} {game.allowance} {t('خطوات','steps')}</ArabicText>
+     {preview.reachable?<PrimaryButton compact title={t('تأكيد الحركة','Confirm move')} disabled={disabled} onPress={()=>onPreview(null,true)}/>:
+       <PrimaryButton compact title={t('قرّبني ضمن الرمية','Preview closest step')} disabled={disabled} onPress={()=>{setFocus(null);onPreview(route[game.allowance]);}}/>}
+   </View>}
+   {game.phase==='MOVE'&&viewerId===game.activePlayerId&&!preview&&<ArabicText style={st.hint}>
+     {t('اختار غرفة أو مربع ذهبي لمعاينة المسار.','Tap a room or gold square to preview your route.')}
+   </ArabicText>}
  </View>;
 }
-export function MysteryNotebook({game,send,busy=false,onClose}){
+export function MysteryNotebook({game,send,busy=false}){
  const {t}=useLanguage();
  const known=new Set([...game.hand,...game.revealedTo.map(r=>r.card)]);
- const labels={excluded:'✕ مستبعد',possible:'؟ محتمل',seen:'✓ معروف'};
+ const [category,setCategory]=useState('suspect');
  return <View style={st.book}>
-  <View style={st.bookTitle}><ArabicText weight="extraBold" style={st.title}>{t('📖 دفتر المحقق السري','📖 Private Detective Notebook')}</ArabicText>
-   {onClose?<Pressable onPress={onClose} accessibilityRole="button" style={st.close}><Ionicons name="close" size={23} color={colors.cream}/></Pressable>:null}
+  <View style={st.bookTitle}><ArabicText weight="extraBold" style={st.title}>{t('دفتر المحقق السري','Private Detective Notebook')}</ArabicText>
   </View>
   <ArabicText style={st.bookHint}>{t('علاماتك محفوظة عند السيرفر ومش ظاهرة لأي لاعب غيرك. انقر لتغيير العلامة.','Your private markings are saved on the server. Tap a card to change its mark.')}</ArabicText>
-  {[[t('الأشخاص','Suspects'),'suspect'],[t('الأماكن','Locations'),'location'],[t('الأغراض','Items'),'item']].map(([title,kind])=>
+  <View style={st.header}>{[['suspect',t('الأشخاص','People')],['location',t('الأماكن','Rooms')],['item',t('الأغراض','Items')]].map(([id,name])=>
+    <Pressable key={id} accessibilityRole="tab" accessibilityState={{selected:category===id}}
+      style={{flex:1,paddingVertical:12,borderRadius:8,backgroundColor:category===id?colors.mustard:'#efd8ae'}} onPress={()=>setCategory(id)}>
+      <ArabicText weight="bold" style={{textAlign:'center',color:colors.plum}}>{name}</ArabicText>
+    </Pressable>)}</View>
+  {[[t('الأشخاص','Suspects'),'suspect'],[t('الأماكن','Locations'),'location'],[t('الأغراض','Items'),'item']].filter(([,id])=>id===category).map(([title,kind])=>
    <View key={kind} style={st.bookGroup}><ArabicText weight="extraBold" style={st.bookGroupTitle}>{title}</ArabicText>
     {game.cards.filter(c=>c.kind===kind).map(c=>{
      const mark=game.notebook[c.id],locked=known.has(c.id);
-     const value=game.hand.includes(c.id)?t('🗂 معي','🗂 In hand'):game.revealedTo.some(r=>r.card===c.id)?t('👁 شفته','👁 Shown to me'):mark==='excluded'?t('✕ مستبعد','✕ Excluded'):mark==='possible'?t('؟ محتمل','? Possible'):'—';
+     const value=game.hand.includes(c.id)?t('معي','In hand'):game.revealedTo.some(r=>r.card===c.id)?t('شفته','Shown to me'):mark==='excluded'?t('✕ مستبعد','✕ Excluded'):mark==='possible'?t('؟ محتمل','? Possible'):'—';
      const next=!mark?'excluded':mark==='excluded'?'possible':'unknown';
      return <Pressable key={c.id} disabled={locked||busy} onPress={()=>send({action:'note',card:c.id,mark:next})}
-      accessibilityRole="button" style={[st.bookEntry,locked&&{backgroundColor:'#CFE0BE'}]}>
+      accessibilityRole="button" style={[st.bookEntry,locked&&{backgroundColor:'#F6DFB0'}]}>
        <ArabicText style={st.bookLabel}>{t(c.name,c.englishName)}</ArabicText><ArabicText style={st.bookMark}>{value}</ArabicText>
      </Pressable>;
     })}
@@ -137,20 +150,19 @@ export function MysteryNotebook({game,send,busy=false,onClose}){
  </View>;
 }
 const st=StyleSheet.create({
- panel:{backgroundColor:'#F2DCAF',padding:10,borderRadius:18,borderColor:colors.plum,borderWidth:3,gap:9},
- header:{flexDirection:'row-reverse',alignItems:'center',justifyContent:'space-between',flexWrap:'wrap',gap:6},
- title:{fontSize:19,color:colors.plum},hint:{fontSize:12,color:colors.inkMuted},
- legend:{flexDirection:'row-reverse',gap:10,justifyContent:'center',flexWrap:'wrap'},
- legendText:{fontSize:11,color:colors.plum},
- preview:{backgroundColor:colors.plum,padding:12,borderRadius:13,gap:7},
- previewText:{color:colors.cream,fontSize:14},grid:{flexDirection:'row-reverse',flexWrap:'wrap',justifyContent:'space-between',gap:7},
- place:{width:'31%',minWidth:79,backgroundColor:colors.cream,borderWidth:2,borderRadius:10,borderColor:colors.plum,overflow:'hidden'},
- placeImage:{height:77,width:'100%'},placeName:{textAlign:'center',fontSize:11,color:colors.plum,padding:5},
+ header:{flexDirection:'row-reverse',alignItems:'center',justifyContent:'space-between',gap:6},
+ title:{fontSize:19,color:colors.plum},hint:{fontSize:14,color:colors.inkMuted},
+ room:{alignItems:'center',justifyContent:'flex-end',borderWidth:2,borderRadius:6,borderColor:'transparent'},
+ highlight:{borderWidth:3,borderColor:colors.mustard,backgroundColor:'rgba(242,181,41,.12)'},
+ pin:{backgroundColor:'#351326ec',color:colors.cream,borderRadius:5,paddingHorizontal:4,textAlign:'center'},
+ square:{alignItems:'center',justifyContent:'center'},
+ dot:{width:'67%',height:'82%',borderRadius:24,borderWidth:2,borderColor:colors.plum},
+ preview:{backgroundColor:colors.plum,padding:10,borderRadius:13,gap:7,flexDirection:'row-reverse',alignItems:'center',justifyContent:'space-between',flexWrap:'wrap'},
+ previewText:{color:colors.cream,fontSize:14},
  book:{padding:15,borderWidth:3,borderColor:colors.plum,backgroundColor:'#FFF1CF',borderRadius:17,gap:8},
  bookTitle:{flexDirection:'row-reverse',justifyContent:'space-between',alignItems:'center'},bookHint:{fontSize:12,color:'#654B42'},
  bookGroup:{gap:4,paddingTop:7,borderTopWidth:1,borderTopColor:'#CCAE88'},
  bookGroupTitle:{fontSize:16,color:colors.coral},
- bookEntry:{flexDirection:'row-reverse',justifyContent:'space-between',gap:5,borderRadius:6,padding:5},
+ bookEntry:{minHeight:44,alignItems:'center',flexDirection:'row-reverse',justifyContent:'space-between',gap:5,borderRadius:6,padding:5},
  bookLabel:{fontSize:13,color:colors.plum},bookMark:{fontSize:12,color:colors.inkMuted},
- close:{backgroundColor:colors.plum,padding:5,borderRadius:8},
 });

@@ -82,8 +82,9 @@ export const GameCard = memo(function GameCard({ card, width, disabled, selectin
   }, [card.revealed, flip, scale]);
 
   const fontSize = useMemo(() => {
-    const responsiveSize = Math.min(23, Math.max(10, width * 0.15));
-    return responsiveSize * (card.word.length >= 8 ? 0.82 : card.word.length >= 6 ? 0.9 : 1);
+    const responsiveSize = Math.min(23, Math.max(11, width * 0.215));
+    const fit = (width - 8) / (0.68 * card.word.length);
+    return Math.min(responsiveSize, fit);
   }, [card.word, width]);
 
   const rotate = rotation.interpolate({ inputRange: [-3, 3], outputRange: ['-3deg', '3deg'] });
@@ -107,7 +108,7 @@ export const GameCard = memo(function GameCard({ card, width, disabled, selectin
       >
         <ArabicText
           weight="bold"
-          numberOfLines={2}
+          numberOfLines={1}
           adjustsFontSizeToFit
           style={[styles.word, { fontSize, lineHeight: fontSize * 1.35 }]}
         >
@@ -121,10 +122,10 @@ export const GameCard = memo(function GameCard({ card, width, disabled, selectin
             { backgroundColor: identityColor, opacity: reveal, transform: [{ scale: identityScale }] },
           ]}
         >
-          {card.type === 'ASSASSIN' ? <ArabicText style={styles.assassin}>✦</ArabicText> : null}
+          {card.type === 'ASSASSIN' ? <Ionicons name="close-circle" style={styles.assassin}/> : null}
           <ArabicText
             weight="bold"
-            numberOfLines={2}
+            numberOfLines={1}
             adjustsFontSizeToFit
             style={[styles.identityWord, { color: identityTextColor, fontSize, lineHeight: fontSize * 1.35 }]}
           >
@@ -158,7 +159,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.paper,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 3,
+    paddingHorizontal: 1,
     shadowColor: colors.plum,
     shadowOffset: { width: 2, height: 3 },
     shadowOpacity: 0.16,
@@ -168,7 +169,7 @@ const styles = StyleSheet.create({
     ...StyleSheet.absoluteFillObject,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 3,
+    paddingHorizontal: 1,
   },
   word: { color: colors.ink, textAlign: 'center', writingDirection: 'rtl', lineHeight: 18 },
   identityWord: { textAlign: 'center', writingDirection: 'rtl', lineHeight: 18, textShadowColor: 'rgba(0,0,0,0.2)', textShadowRadius: 2, textShadowOffset: { width: 0, height: 1 } },

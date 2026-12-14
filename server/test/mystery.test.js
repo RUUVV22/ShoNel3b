@@ -189,3 +189,41 @@ test('host can recover disconnected evidence provider without publicly leaking c
   }
  }finally{manager.clear();}
 });
+
+test('corner passage is instead of rolling, invites move the suspect and enable a suggestion in place',()=>{
+ const {manager,room,session:s,ids}=setup();
+ try {
+  assert.throws(()=>manager.gameAction('s0',{action:'passage'}));
+  s.positions[ids[0]]='3,2';
+  assert.equal(manager.serializeFor(room.roomId,ids[0]).mystery.passage,'ROOFTOP');
+  manager.gameAction('s0',{action:'passage'});
+  assert.equal(s.positions[ids[0]],'11,10');
+  assert.equal(s.phase,'SUGGEST');
+  assert.throws(()=>manager.gameAction('s0',{action:'roll'}));
+  manager.gameAction('s0',{action:'suggest',suspect:'S:ZAINAB',item:'I:KEY'});
+  assert.equal(s.positions[ids[1]],'11,10');
+  assert.equal(s.itemRooms['I:KEY'],'ROOFTOP');
+  if(s.phase==='DISPROVE')mystery.recover(s,room,true);
+  manager.gameAction('s0',{action:'end'});
+  assert.equal(manager.serializeFor(room.roomId,ids[1]).mystery.mayStay,true);
+  manager.gameAction('s1',{action:'stay'});
+  assert.equal(s.phase,'SUGGEST');
+  assert.throws(()=>manager.gameAction('s1',{action:'stay'}));
+  assert.throws(()=>manager.returnToLobby('s1',true),{code:'NOT_HOST'});
+  manager.returnToLobby('s0',true);
+  assert.equal(room.status,'LOBBY');
+  assert.equal(manager.mysteryTimers.size,0);
+ } finally {manager.clear();}
+});
+test('occupied corridors block movement and a door still accepts multiple investigators',()=>{
+ const {manager,room,session:s,ids}=setup();
+ try {
+  s.positions[ids[1]]='2,3';
+  mystery.act(s,room.players[0],{action:'roll'},()=>.9);
+  assert.throws(()=>manager.gameAction('s0',{action:'preview',destination:'3,2'}));
+  s.positions[ids[1]]='3,2';
+  manager.gameAction('s0',{action:'preview',destination:'3,2'});
+  manager.gameAction('s0',{action:'move'});
+  assert.equal(s.positions[ids[0]],s.positions[ids[1]]);
+ }finally{manager.clear();}
+});

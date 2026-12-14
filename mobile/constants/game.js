@@ -9,7 +9,7 @@ export const CARD = Object.freeze({
 export const STATUS = Object.freeze({ LOBBY: 'LOBBY', ACTIVE: 'ACTIVE', FINISHED: 'FINISHED' });
 
 export const TEAM_LABEL = Object.freeze({
-  [TEAM.RED]: 'الفريق المرجاني',
+  [TEAM.RED]: 'الفريق البرتقالي',
   [TEAM.BLUE]: 'الفريق الذهبي',
 });
 

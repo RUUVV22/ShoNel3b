@@ -31,25 +31,28 @@ function registerSocketHandlers(io, roomManager) {
       });
     };
 
-    handle('room:create', ({ name }) => {
-      const result = roomManager.createRoom({ name, socketId: socket.id });
+    const enter = result => {
+      for (const id of socket.rooms) {
+        if (id !== socket.id && id !== result.roomCode) socket.leave(id);
+      }
       socket.join(result.roomCode);
       emitRoom(result.roomCode);
       return result;
+    };
+
+    handle('room:create', ({ name }) => {
+      const result = roomManager.createRoom({ name, socketId: socket.id });
+      return enter(result);
     });
 
     handle('room:join', ({ roomCode, name }) => {
       const result = roomManager.joinRoom({ roomCode, name, socketId: socket.id });
-      socket.join(result.roomCode);
-      emitRoom(result.roomCode);
-      return result;
+      return enter(result);
     });
 
     handle('room:reconnect', ({ roomCode, sessionToken }) => {
       const result = roomManager.reconnect({ roomCode, sessionToken, socketId: socket.id });
-      socket.join(result.roomCode);
-      emitRoom(result.roomCode);
-      return result;
+      return enter(result);
     });
 
     handle('room:leave', () => {
@@ -85,7 +88,7 @@ function registerSocketHandlers(io, roomManager) {
         io.to(removedPlayer.socketId).emit('room:removed', {
           message: 'قام المضيف بإزالتك من الغرفة',
         });
-        io.sockets.sockets.get(removedPlayer.socketId)?.disconnect(true);
+        io.sockets.sockets.get(removedPlayer.socketId)?.leave(room.roomId);
       }
       emitRoom(room.roomId);
       return {};
@@ -94,6 +97,16 @@ function registerSocketHandlers(io, roomManager) {
     handle('lobby:select-game', ({ gameId }) => {
       const room = roomManager.selectGame({ socketId: socket.id, gameId });
       emitRoom(room.roomId);
+      return {};
+    });
+
+    // Strokes are incremental. Joins and reconnects still get a complete canvas.
+    handle('drawing:stroke', payload => {
+      const {room, line} = roomManager.drawingStroke(socket.id, payload);
+      const {round, turn} = room.gameSession;
+      for (const p of room.players) {
+        if (p.connected) io.to(p.socketId).emit('drawing:line', {roomId: room.roomId, round, turn, line});
+      }
       return {};
     });
 
@@ -138,8 +151,8 @@ function registerSocketHandlers(io, roomManager) {
       return {};
     });
 
-    handle('game:return-lobby', () => {
-      const room = roomManager.returnToLobby(socket.id);
+    handle('game:return-lobby', ({confirmed}) => {
+      const room = roomManager.returnToLobby(socket.id, confirmed === true);
       emitRoom(room.roomId);
       return {};
     });

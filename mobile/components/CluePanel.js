@@ -55,7 +55,7 @@ export function CluePanel({ clue, clueHistory = [], showHistory, canGiveClue, wa
             value={word}
             onChangeText={value => setField('word', value)}
             placeholder="الكلمة الدالة"
-            placeholderTextColor={colors.muted}
+            placeholderTextColor={colors.inkMuted}
             maxLength={24}
             returnKeyType="done"
             style={[styles.input, styles.wordInput]}
@@ -133,11 +133,11 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     minHeight: 48,
     borderRadius: radius.md,
-    backgroundColor: 'rgba(255,255,255,0.05)',
+    backgroundColor: colors.plum,
   },
   waitingText: { color: colors.muted, fontSize: 13, textAlign: 'center' },
   history: { gap: 4 },
-  historyTitle: { color: colors.paperMuted, fontSize: 10 },
+  historyTitle: { color: colors.inkMuted, fontSize: 13 },
   historyList: { flexDirection: 'row-reverse', gap: spacing.xs },
   historyItem: { minHeight: 28, flexDirection: 'row-reverse', alignItems: 'center', gap: 5, paddingHorizontal: 8, borderWidth: 1, borderRadius: radius.pill, backgroundColor: colors.panel },
   historyDot: { width: 6, height: 6, borderRadius: 3 },

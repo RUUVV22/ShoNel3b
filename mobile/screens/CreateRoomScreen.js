@@ -16,10 +16,11 @@ export function CreateRoomScreen({ navigation }) {
   const { actions, busyAction, lastName } = useGame();
   const { t } = useLanguage();
   const [name, setName] = useState('');
-  useFocusEffect(useCallback(() => { setName(''); }, []));
+  useFocusEffect(useCallback(() => { setName(lastName); }, [lastName]));
   const submit = async () => {
+    if (busyAction || name.trim().length < 2) return;
     const response = await actions.createRoom(name);
-    if (response.ok) navigation.replace('Lobby');
+    if (response.ok && navigation.isFocused()) navigation.replace('Lobby');
   };
   return (
     <ScreenContainer keyboard contentStyle={styles.content}>
@@ -33,12 +34,11 @@ export function CreateRoomScreen({ navigation }) {
         </View>
       </View>
       <View style={styles.formCard}>
-        <View style={styles.cardDecoration}><ArabicText style={styles.cardDecorationText}>✳</ArabicText></View>
         <ArabicText weight="extraBold" style={styles.formTitle}>{t('حضّر بطاقة دخولك', 'YOUR PARTY PASS')}</ArabicText>
         <FormField label={t('اسمك باللعبة', 'Your player name')} icon="person-outline" value={name}
           onChangeText={setName} placeholder={t('مثال: أحمد', 'e.g. Alex')} maxLength={20} autoCorrect={false}
           returnKeyType="done" onSubmitEditing={submit} />
-        <PrimaryButton title={t('أنشئ الغرفة!', 'CREATE ROOM!')} icon="sparkles-outline" variant="red"
+        <PrimaryButton title={t('أنشئ الغرفة!', 'CREATE ROOM!')} icon="add-circle-outline" variant="red"
           loading={busyAction === 'room:create'} disabled={name.trim().length < 2} onPress={submit} />
       </View>
       <ArabicText style={styles.note}>{t('ما بدها تسجيل! بس اسم ورمز للغرفة.', 'No account needed, just a name and room code.')}</ArabicText>
@@ -55,7 +55,5 @@ const styles = StyleSheet.create({
     borderBottomWidth: 8, borderColor: colors.plum, borderRadius: radius.lg, backgroundColor: colors.plum,
     shadowColor: colors.plum, shadowOpacity: 0.23, shadowOffset: { width: 5, height: 6 }, shadowRadius: 0 },
   formTitle: { color: colors.mustard, fontSize: 21 },
-  cardDecoration: { position: 'absolute', left: 10, top: 0 },
-  cardDecorationText: { color: colors.coral, fontSize: 60 },
   note: { color: colors.inkMuted, fontSize: 12, textAlign: 'center', marginTop: spacing.xl },
 });

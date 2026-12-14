@@ -12,10 +12,11 @@ const { GameError } = require('./errors');
 const ROOM_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
 class RoomManager {
-  constructor({ random = Math.random, reconnectWindowMs = 120_000, mysteryTimeoutMs = 150_000, onAsyncChange = () => {} } = {}) {
+  constructor({ random = Math.random, reconnectWindowMs = 600_000, mysteryTimeoutMs = 150_000, onAsyncChange = () => {} } = {}) {
     this.rooms = new Map();
     this.socketIndex = new Map();
-    this.disconnectTimers = new Map();
+    this.emptyTimers = new Map();
+    this.drawingTimers = new Map();
     this.mysteryTimers = new Map();
     this.werewolfTimers = new Map();
     this.random = random;
@@ -73,7 +74,9 @@ class RoomManager {
       isHost: false,
     });
 
+    this.cancelExpiry(room);
     room.players.push(player);
+    if (!room.hostId) this.transferHost(room);
     this.touch(room);
     this.indexSocket(socketId, room.roomId, player.id);
     return this.sessionResult(room, player);
@@ -81,10 +84,13 @@ class RoomManager {
 
   reconnect({ roomCode, sessionToken, socketId }) {
     const room = this.requireRoom(roomCode);
-    const player = room.players.find((candidate) => candidate.sessionToken === sessionToken);
+    const player = room.players.find((candidate) => !candidate.left && candidate.sessionToken === sessionToken);
+    const previous = this.socketIndex.get(socketId);
+    if (previous?.roomCode === room.roomId && previous.playerId !== player?.id)
+      throw new GameError('INVALID_SESSION');
     if (!player) throw new GameError('INVALID_SESSION');
 
-    this.clearDisconnectTimer(room.roomId, player.id);
+    this.cancelExpiry(room);
     if (player.socketId) this.socketIndex.delete(player.socketId);
     player.socketId = socketId;
     player.connected = true;
@@ -97,6 +103,7 @@ class RoomManager {
     }
 
     this.indexSocket(socketId, room.roomId, player.id);
+    if (!this.mysteryTimers.has(room.roomId)) this.armMysteryTimeout(room);
     this.touch(room);
     return this.sessionResult(room, player);
   }
@@ -120,26 +127,7 @@ class RoomManager {
     if (wasHost) this.transferHost(room);
     this.touch(room);
 
-    const timerKey = this.timerKey(room.roomId, player.id);
-    const timer = setTimeout(() => {
-      this.disconnectTimers.delete(timerKey);
-      const currentRoom = this.rooms.get(room.roomId);
-      const currentPlayer = currentRoom?.players.find((candidate) => candidate.id === player.id);
-      if (!currentRoom || !currentPlayer || currentPlayer.connected) return;
-      // Live seats remain part of the frozen Scorpion Night round until its end.
-      if(currentRoom.status===STATUS.ACTIVE&&currentRoom.selectedGameId==='WEREWOLF')return;
-
-      currentRoom.players = currentRoom.players.filter((candidate) => candidate.id !== player.id);
-      if (currentRoom.players.length === 0) {
-        this.rooms.delete(currentRoom.roomId);
-      } else {
-        if (!currentRoom.players.some((candidate) => candidate.isHost)) this.transferHost(currentRoom);
-        this.touch(currentRoom);
-      }
-      this.onAsyncChange(currentRoom.roomId);
-    }, this.reconnectWindowMs);
-    timer.unref?.();
-    this.disconnectTimers.set(timerKey, timer);
+    this.expireIfEmpty(room);
     return { roomCode: room.roomId, playerId: player.id };
   }
 
@@ -194,7 +182,6 @@ class RoomManager {
     const target = room.players.find((candidate) => candidate.id === targetPlayerId);
     if (!target) throw new GameError('PLAYER_NOT_FOUND');
     if (target.socketId) this.socketIndex.delete(target.socketId);
-    this.clearDisconnectTimer(room.roomId, target.id);
     room.players = room.players.filter((candidate) => candidate.id !== target.id);
     this.touch(room);
     return { room, removedPlayer: target };
@@ -203,17 +190,21 @@ class RoomManager {
   leaveRoom(socketId) {
     const { room, player } = this.requireSocketPlayer(socketId);
     this.socketIndex.delete(socketId);
-    this.clearDisconnectTimer(room.roomId, player.id);
-    if(room.status===STATUS.ACTIVE&&room.selectedGameId==='WEREWOLF'){
-      player.socketId=null;
-      player.connected=false;
-      if(player.isHost)this.transferHost(room);
+    this.cancelExpiry(room);
+    if (room.status === STATUS.ACTIVE) {
+      player.left = true;
+      player.sessionToken = null;
+      player.connected = false;
+      player.socketId = null;
+      if (player.isHost) this.transferHost(room);
       this.touch(room);
-      return {roomCode:room.roomId,playerId:player.id};
+      this.expireIfEmpty(room);
+      return { roomCode: room.roomId, playerId: player.id };
     }
     room.players = room.players.filter((candidate) => candidate.id !== player.id);
 
     if (room.players.length === 0) {
+      this.stopTimers(room.roomId);
       this.rooms.delete(room.roomId);
     } else {
       if (player.isHost || !room.players.some((candidate) => candidate.isHost)) {
@@ -221,6 +212,7 @@ class RoomManager {
       }
       this.touch(room);
     }
+    if (room.players.length) this.expireIfEmpty(room);
     return { roomCode: room.roomId, playerId: player.id };
   }
 
@@ -278,6 +270,34 @@ class RoomManager {
     this.touch(room);
     this.armMysteryTimeout(room);
     this.armWerewolfTimeout(room);
+    this.armDrawingTimeout(room);
+  }
+
+  armDrawingTimeout(room) {
+    const id = room.roomId;
+    clearTimeout(this.drawingTimers.get(id));
+    this.drawingTimers.delete(id);
+    if (room.selectedGameId !== 'DRAWING' || room.status !== STATUS.ACTIVE) return;
+    const session = room.gameSession;
+    const timer = setTimeout(() => {
+      if (this.rooms.get(id)?.gameSession !== session) return;
+      if (getGame('DRAWING').tick(session, Date.now())) {
+        room.status = session.status;
+        this.touch(room);
+        this.onAsyncChange(id);
+      }
+      this.armDrawingTimeout(room);
+    }, Math.max(10, session.deadline - Date.now()));
+    timer.unref?.();
+    this.drawingTimers.set(id, timer);
+  }
+
+  drawingStroke(socketId, payload) {
+    const {room, player} = this.requireSocketPlayer(socketId);
+    if (room.selectedGameId !== 'DRAWING' || room.status !== STATUS.ACTIVE)
+      throw new GameError('GAME_NOT_ACTIVE');
+    const line = getGame('DRAWING').stroke(room.gameSession, player, payload);
+    return {room, line};
   }
 
   armWerewolfTimeout(room) {
@@ -336,23 +356,15 @@ class RoomManager {
     this.mysteryTimers.set(room.roomId,timer);
   }
 
-  returnToLobby(socketId) {
+  returnToLobby(socketId, confirmed = false) {
     const { room, player } = this.requireSocketPlayer(socketId);
     this.assertHost(room, player);
-    // Scorpion Night permits an explicitly confirmed host return to the
-    // shared lobby without ejecting anybody. Other games keep their guard.
-    if (room.status === STATUS.ACTIVE && room.gameSession?.phase!=='SETUP' &&
-        room.selectedGameId !== 'WEREWOLF')
+    if (room.status === STATUS.ACTIVE && room.selectedGameId === 'MEN_WARAHA' && !confirmed)
       throw new GameError('GAME_NOT_FINISHED');
     room.status = STATUS.LOBBY;
     room.gameSession = null;
-    if(room.selectedGameId==='WEREWOLF')room.players=room.players.filter(p=>p.connected);
-    const timer=this.mysteryTimers.get(room.roomId);
-    if(timer)clearTimeout(timer);
-    this.mysteryTimers.delete(room.roomId);
-    const wolfTimer=this.werewolfTimers.get(room.roomId);
-    if(wolfTimer)clearTimeout(wolfTimer);
-    this.werewolfTimers.delete(room.roomId);
+    room.players = room.players.filter(p => !p.left);
+    this.stopTimers(room.roomId);
     this.touch(room);
     return room;
   }
@@ -397,7 +409,7 @@ class RoomManager {
       hostId: room.hostId,
       selectedGameId: room.selectedGameId,
       availableGames: listGames(),
-      gameCatalogVersion: 5,
+      gameCatalogVersion: 6,
       players: room.players.map(player => ({
         id: player.id,
         name: player.name,
@@ -440,25 +452,19 @@ class RoomManager {
           game.advance(room.gameSession,connected,Date.now(),this.random);
         }else game.action(room.gameSession,player,payload,this.random,connected);
       }
-    }else if(room.selectedGameId==='KHASERNY'){
-      if(payload.action==='recover'){
-        this.assertHost(room,player);
-        game.recover(room.gameSession,room);
-      }else game.act(room.gameSession,player,payload,this.random);
+    }else if(room.selectedGameId==='DRAWING'){
+      game.act(room.gameSession,player,payload);
     }else if(room.selectedGameId==='MEN_WARAHA'){
       if(payload.action==='recover'){
         this.assertHost(room,player);
         game.recover(room.gameSession,room,false);
       }else game.act(room.gameSession,player,payload,this.random);
-    }else if(room.selectedGameId==='BOMB'){
-      if(payload.action==='next'||payload.action==='recover') this.assertHost(room,player);
-      if(payload.action==='recover') game.recover(room.gameSession,room);
-      else game.act(room.gameSession,player,payload,this.random);
     }else throw new GameError('INVALID_GAME_ACTION');
     room.status=room.gameSession.status;
     this.touch(room);
     if(!(room.selectedGameId==='MEN_WARAHA'&&payload.action==='note'))this.armMysteryTimeout(room);
     this.armWerewolfTimeout(room);
+    this.armDrawingTimeout(room);
     return room;
   }
 
@@ -491,12 +497,7 @@ class RoomManager {
   }
 
   clear() {
-    this.disconnectTimers.forEach((timer) => clearTimeout(timer));
-    this.disconnectTimers.clear();
-    this.mysteryTimers.forEach(timer=>clearTimeout(timer));
-    this.mysteryTimers.clear();
-    this.werewolfTimers.forEach(timer=>clearTimeout(timer));
-    this.werewolfTimers.clear();
+    for (const id of this.rooms.keys()) this.stopTimers(id);
     this.socketIndex.clear();
     this.rooms.clear();
   }
@@ -551,6 +552,12 @@ class RoomManager {
   }
 
   indexSocket(socketId, roomCode, playerId) {
+    // Commit a room switch only after all target-room validation has succeeded.
+    const previous = this.socketIndex.get(socketId);
+    if (previous && previous.roomCode !== roomCode) {
+      this.leaveRoom(socketId);
+      this.onAsyncChange(previous.roomCode);
+    }
     this.socketIndex.set(socketId, { roomCode, playerId });
   }
 
@@ -570,15 +577,29 @@ class RoomManager {
     room.stateVersion += 1;
   }
 
-  timerKey(roomCode, playerId) {
-    return `${roomCode}:${playerId}`;
+  cancelExpiry(room) {
+    clearTimeout(this.emptyTimers.get(room.roomId));
+    this.emptyTimers.delete(room.roomId);
   }
 
-  clearDisconnectTimer(roomCode, playerId) {
-    const key = this.timerKey(roomCode, playerId);
-    const timer = this.disconnectTimers.get(key);
-    if (timer) clearTimeout(timer);
-    this.disconnectTimers.delete(key);
+  stopTimers(id) {
+    for (const timers of [this.emptyTimers, this.drawingTimers, this.mysteryTimers, this.werewolfTimers]) {
+      clearTimeout(timers.get(id));
+      timers.delete(id);
+    }
+  }
+
+  expireIfEmpty(room) {
+    if (room.players.some(p => p.connected)) return;
+    const id = room.roomId;
+    this.cancelExpiry(room);
+    const timer = setTimeout(() => {
+      if (this.rooms.get(id) !== room || room.players.some(p => p.connected)) return;
+      this.stopTimers(id);
+      this.rooms.delete(id);
+    }, this.reconnectWindowMs);
+    timer.unref?.();
+    this.emptyTimers.set(id, timer);
   }
 }
 

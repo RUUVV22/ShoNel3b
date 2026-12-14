@@ -1,0 +1,243 @@
+"""Run after Expo web export to .qa_tmp/web with EXPO_PUBLIC_SERVER_URL=http://127.0.0.1:3197."""
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
+from playwright.sync_api import sync_playwright, expect
+
+OUT = Path('output/playwright/party') if 'webkit' not in sys.argv else Path('.qa_tmp/webkit')
+OUT.mkdir(parents=True, exist_ok=True)
+BASE = 'http://127.0.0.1:3197'
+errors = []
+
+
+def button(p, title):
+    return p.get_by_role('button', name=title, exact=True)
+
+
+def click(p, title):
+    button(p, title).click()
+    p.wait_for_timeout(260)
+
+
+def check_scene(p):
+    # Sample the displayed frame after layout. The DOM can remain interactive
+    # while the browser discards the entire 3D surface during a resize.
+    count=p.locator('canvas[data-board]').evaluate("""canvas => {
+        const c=document.createElement('canvas');
+        c.width=24; c.height=16;
+        const ctx=c.getContext('2d');
+        ctx.drawImage(canvas,0,0,c.width,c.height);
+        return new Set(new Uint32Array(ctx.getImageData(0,0,c.width,c.height).data.buffer)).size;
+    }""")
+    assert count > 8, f'Empty 3D scene at {p.viewport_size}, {count} colours'
+
+
+def shot(p, name):
+    p.wait_for_timeout(400)
+    p.screenshot(path=OUT/(name+'.png'))
+    print('screenshot', name, flush=True)
+    if name in ['manor','manor-wide','focus','village-portrait','village-landscape','full-table']:
+        check_scene(p)
+
+
+def track_errors(page):
+    page.on('pageerror',lambda e:errors.append(str(e)))
+    page.on('response',lambda r:errors.append(f'{r.status} {r.url}') if r.status >= 400 else None)
+
+
+def create(browser, n):
+    p = browser.new_page(viewport={'width':390,'height':844}, has_touch=True, is_mobile=True)
+    p.set_default_timeout(6000)
+    track_errors(p)
+    p.on('dialog', lambda dialog: dialog.accept())
+    p.on('console',lambda msg: print(msg.text[:250]) if msg.type=='error' else None)
+    p.goto(BASE)
+    button(p,'أنشئ غرفة للّمة').wait_for()
+    if n==20:
+        shot(p,'home')
+        p.set_viewport_size({'width':320,'height':568})
+        for item in ['كود نيمز','ليلة العقارب','ارسمها','مين وراها']:
+            image=p.get_by_role('img',name=item,exact=True).first
+            if image.count():
+                bounds=image.bounding_box()
+                assert 0<=bounds['x'] and bounds['x']+bounds['width']<=321
+        p.set_viewport_size({'width':390,'height':844})
+    click(p,'أنشئ غرفة للّمة')
+    p.get_by_role('textbox').first.fill('نور')
+    click(p,'أنشئ الغرفة!')
+    code=p.get_by_role('button',name=re.compile('رمز الغرفة ')).first.get_attribute('aria-label').split()[-1]
+    if n==20:
+        p.go_back()
+        click(p,'كمّل مع شِلّتك')
+        button(p,'Draw It!').scroll_into_view_if_needed()
+        shot(p,'lobby')
+    server.stdin.write(f'{code} {1 if n==2 else n}\n')
+    server.stdin.flush()
+    assert server.stdout.readline().strip()=='joined'
+    return p,code
+
+
+def teams(p,code):
+    click(p,'Codenames')
+    for team in ['RED','BLUE']:
+        box=p.get_by_test_id('team-'+team)
+        box.scroll_into_view_if_needed()
+        assert box.evaluate('el=>el.scrollHeight>el.clientHeight')
+        box.evaluate('el=>el.scrollTop=el.scrollHeight')
+        assert box.evaluate('el=>el.scrollTop>0')
+        expect(box.get_by_text('Guest '+('18' if team=='RED' else '19'),exact=True)).to_be_in_viewport()
+    shot(p,'teams')
+    click(p,'يلا نلعب!')
+    button(p,'إعادة توزيع الفرق').wait_for()
+    p.wait_for_timeout(1650)
+    shot(p,'codenames')
+    click(p,'العودة')
+    click(p,'كمّل مع شِلّتك')
+    click(p,'إعادة توزيع الفرق')
+    p.get_by_test_id('team-RED').wait_for()
+    p.reload()
+    p.get_by_test_id('team-BLUE').wait_for()
+    p.goto(BASE+'/?room='+code)
+    p.get_by_test_id('team-RED').wait_for()
+    print('restored teams', flush=True)
+
+
+def mystery(p,code):
+    click(p,'WHO DID IT?')
+    p.get_by_text('سالم',exact=True).first.click()
+    click(p,'يلا نلعب!')
+    board=p.locator('canvas[data-board=manor]')
+    board.wait_for()
+    shot(p,'manor')
+    click(p,'بطاقاتي')
+    shot(p,'cards')
+    click(p,'إغلاق')
+    click(p,'دفتري')
+    p.get_by_role('tab',name='الأغراض').click()
+    shot(p,'notes')
+    click(p,'إغلاق')
+    click(p,'ارمِ النردين')
+    click(p,'حمّام الحارة')
+    shot(p,'focus')
+    if button(p,'قرّبني ضمن الرمية').is_visible():
+        click(p,'قرّبني ضمن الرمية')
+    click(p,'تأكيد الحركة')
+    p.set_viewport_size({'width':1366,'height':980})
+    shot(p,'manor-wide')
+    click(p,'اتهام نهائي')
+    shot(p,'accuse')
+    click(p,'إغلاق')
+    p.reload()
+    board.wait_for()
+    click(p,'العودة')
+    click(p,'كمّل مع شِلّتك')
+    board.wait_for()
+
+
+def village(p,code):
+    click(p,'Scorpion Night')
+    click(p,'يلا نلعب!')
+    button(p,'اعتمد البطاقات ووزّعها').wait_for()
+    shot(p,'setup')
+    for title in ['العقرب','العقربة','المساعد','العرّافة','الحرامي','المقلّد','القلّاب']:
+        click(p,title)
+    click(p,'اعتمد البطاقات ووزّعها')
+    p.locator('canvas[data-board=village]').wait_for()
+    p.wait_for_timeout(1900)
+    shot(p,'village-portrait')
+    p.set_viewport_size({'width':844,'height':390})
+    shot(p,'village-landscape')
+    click(p,'خيارات الغرفة')
+    click(p,'الرئيسية وحفظ مقعدي')
+    click(p,'كمّل مع شِلّتك')
+    p.locator('canvas[data-board=village]').wait_for()
+
+
+def full_table(p,code):
+    click(p,'Scorpion Night')
+    click(p,'يلا نلعب!')
+    cards=p.locator('[data-testid^="role-"]')
+    expect(cards).to_have_count(19)
+    for i in range(19):
+        cards.nth(i).click()
+        p.get_by_text(f'{i+1} من 19', exact=True).wait_for()
+        p.wait_for_timeout(100)
+    click(p,'اعتمد البطاقات ووزّعها')
+    seats=p.locator('[data-testid^="seat-"]')
+    expect(seats).to_have_count(16)
+    p.wait_for_timeout(1500)
+    for w,h in [(390,844),(568,320),(844,390),(1366,840)]:
+        p.set_viewport_size({'width':w,'height':h})
+        p.wait_for_timeout(550)
+        bounds=seats.evaluate_all("els=>els.map(e=>e.getBoundingClientRect().toJSON())")
+        for i,a in enumerate(bounds):
+            assert a['left']>=0 and a['top']>=0 and a['right']<=w and a['bottom']<=h, (w,h,i,a)
+            for b in bounds[:i]:
+                assert (a['left']>=b['right'] or a['right']<=b['left'] or
+                        a['bottom']<=b['top'] or a['top']>=b['bottom']), (w,h,a,b)
+        if w==844: shot(p,'full-table')
+        else: check_scene(p)
+    click(p,'شوف بطاقتك')
+    button(p,'حفظت دوري • جاهز').wait_for()
+
+
+def draw(p,code):
+    guest=p.context.browser.new_page(viewport={'width':360,'height':780},has_touch=True,is_mobile=True)
+    guest.set_default_timeout(6500)
+    track_errors(guest)
+    guest.goto(BASE+'/?room='+code)
+    guest.get_by_placeholder('مثال: سارة').fill('ليلى')
+    click(guest,'يلا فوت!')
+    guest.get_by_text('غرفة الشِلّة',exact=True).wait_for()
+    click(p,'Draw It!')
+    click(p,'يلا نلعب!')
+    p.get_by_text('اختار كلمة وارسمها بدون حروف').wait_for()
+    choice=p.get_by_role('button').filter(has_text=re.compile('^[ء-ي]+$')).last
+    word=choice.get_attribute('aria-label')
+    choice.click()
+    pad=p.get_by_test_id('sketchpad')
+    pad.wait_for()
+    box=pad.bounding_box()
+    x,y=box['x'],box['y']
+    p.mouse.move(x+30,y+85)
+    p.mouse.down()
+    for a,b in [(90,25),(150,85),(150,150),(30,150),(30,85),(150,85)]:
+        p.mouse.move(x+a,y+b,steps=12)
+    p.mouse.up()
+    pad.locator('polyline').first.wait_for()
+    shot(p,'draw')
+    p.reload()
+    pad.locator('polyline').first.wait_for()
+    shot(p,'restored-sketch')
+    guest.get_by_test_id('sketchpad').locator('polyline').first.wait_for()
+    field=guest.get_by_role('textbox',name='تخمينك')
+    field.fill('دائرة')
+    click(guest,'خمّن')
+    p.get_by_text('ليلى • دائرة').wait_for()
+    field.fill(word)
+    click(guest,'خمّن')
+    p.get_by_text('ليلى عرف الكلمة').wait_for()
+    shot(guest,'guess')
+    guest.context.close()
+
+
+with subprocess.Popen(['node','scripts/qa-party.cjs'],stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True) as server:
+    assert server.stdout.readline().strip()=='ready'
+    with sync_playwright() as pw:
+        browser=pw.webkit.launch(executable_path=os.getenv('WEBKIT_BINARY')) if 'webkit' in sys.argv else pw.chromium.launch(channel='chrome',args=['--enable-unsafe-swiftshader'])
+        for test,n in [(teams,20),(mystery,3),(village,4),(draw,2),(full_table,16)]:
+            if set(sys.argv[1:])-{'webkit'} and test.__name__ not in sys.argv: continue
+            page,room=create(browser,n)
+            try:
+                test(page,room)
+            except Exception as e:
+                shot(page,'failed-'+test.__name__)
+                print(str(e)[:600], page.locator('body').inner_text()[-400:], flush=True)
+                errors.append(test.__name__+': '+str(e)[:180])
+            page.context.close()
+        browser.close()
+    server.stdin.close()
+assert not errors,errors
+

@@ -1,4 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { AppState, Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   ACTION_TIMEOUT_MS,
@@ -26,6 +27,7 @@ export function GameProvider({ children }) {
   const [lastName, setLastName] = useState('');
   const socketRef = useRef(null);
   const sessionRef = useRef(null);
+  const joiningRef = useRef(false);
 
   const showNotice = useCallback((message, type = 'error') => {
     if (!message) return;
@@ -72,12 +74,18 @@ export function GameProvider({ children }) {
     const socket = createGameSocket(serverUrl);
     socketRef.current = socket;
 
+    let retry;
     const restoreSession = () => {
+      clearTimeout(retry);
       setConnectionStatus('connected');
       const saved = sessionRef.current;
-      if (!saved) return;
+      if (!saved || joiningRef.current) return;
       socket.timeout(ACTION_TIMEOUT_MS).emit('room:reconnect', saved, (error, response) => {
-        if (error) return;
+        if (socketRef.current !== socket || sessionRef.current !== saved) return;
+        if (error) {
+          if (socket.connected) retry = setTimeout(restoreSession, 2000);
+          return;
+        }
         if (response?.ok) {
           setGameState(response.state);
           return;
@@ -93,6 +101,21 @@ export function GameProvider({ children }) {
     socket.on('disconnect', () => setConnectionStatus('disconnected'));
     socket.on('connect_error', () => setConnectionStatus('disconnected'));
     socket.on('state:update', setGameState);
+    socket.on('drawing:line', ({roomId, round, turn, line}) => {
+      setGameState(old => {
+        const d = old?.drawing;
+        if (!d || old.roomId !== roomId || d.round !== round || d.turn !== turn) return old;
+        return {...old, drawing:{...d, lines:[...d.lines, line]}};
+      });
+    });
+    const resume = () => {
+      if (!socket.connected) socket.connect();
+      else if (sessionRef.current) restoreSession();
+    };
+    const subscription = AppState.addEventListener('change', state => {
+      if (state === 'active') resume();
+    });
+    if (Platform.OS === 'web') window.addEventListener('pageshow',resume);
     socket.on('action:error', (response) => showNotice(response?.message));
     socket.on('room:removed', async ({ message }) => {
       await clearLocalSession();
@@ -102,6 +125,9 @@ export function GameProvider({ children }) {
     setConnectionStatus('connecting');
     socket.connect();
     return () => {
+      clearTimeout(retry);
+      subscription.remove();
+      if (Platform.OS === 'web') window.removeEventListener('pageshow',resume);
       socket.removeAllListeners();
       socket.disconnect();
       if (socketRef.current === socket) socketRef.current = null;
@@ -110,16 +136,22 @@ export function GameProvider({ children }) {
 
   const emitAction = useCallback((event, payload = {}) => new Promise((resolve) => {
     const socket = socketRef.current;
-    if (!socket) {
+    if (!socket?.connected) {
       const response = { ok: false, message: 'الخادم غير جاهز بعد' };
       showNotice(response.message);
       resolve(response);
       return;
     }
 
+    if (joiningRef.current) {
+      resolve({ok:false});
+      return;
+    }
+    const joining = event === 'room:create' || event === 'room:join';
+    if (joining) joiningRef.current = true;
     setBusyAction(event);
-    if (!socket.connected) socket.connect();
     socket.timeout(ACTION_TIMEOUT_MS).emit(event, payload, (error, response) => {
+      if (joining) joiningRef.current = false;
       setBusyAction(null);
       if (error) {
         const timeoutResponse = { ok: false, message: 'تعذر الاتصال بالخادم. تحقق من العنوان والشبكة' };
@@ -133,6 +165,13 @@ export function GameProvider({ children }) {
   }), [showNotice]);
 
   const persistJoinedSession = useCallback(async (response, name) => {
+    if (Platform.OS === 'web') {
+      const url = new URL(window.location.href);
+      if (url.searchParams.has('room')) {
+        url.searchParams.delete('room');
+        window.history.replaceState(window.history.state, '', url.href);
+      }
+    }
     const nextSession = {
       roomCode: response.roomCode,
       playerId: response.playerId,
@@ -158,20 +197,18 @@ export function GameProvider({ children }) {
   }, [clearLocalSession, emitAction]);
 
   const createRoom = useCallback(async (name) => {
-    if (sessionRef.current) await leaveRoom();
     const response = await emitAction('room:create', { name });
     if (response.ok) await persistJoinedSession(response, String(name).trim());
     return response;
-  }, [emitAction, leaveRoom, persistJoinedSession]);
+  }, [emitAction, persistJoinedSession]);
 
   const joinRoom = useCallback(async (roomCode, name) => {
     const normalizedRoomCode = String(roomCode || '').trim().toUpperCase();
     if (sessionRef.current?.roomCode === normalizedRoomCode) return { ok: true, resumed: true };
-    if (sessionRef.current) await leaveRoom();
     const response = await emitAction('room:join', { roomCode, name });
     if (response.ok) await persistJoinedSession(response, String(name).trim());
     return response;
-  }, [emitAction, leaveRoom, persistJoinedSession]);
+  }, [emitAction, persistJoinedSession]);
 
   const updateServerUrl = useCallback(async (value) => {
     const normalized = normalizeServerUrl(value);
@@ -204,6 +241,10 @@ export function GameProvider({ children }) {
     removePlayer: (playerId) => emitAction('lobby:remove-player', { playerId }),
     selectGame: (gameId) => emitAction('lobby:select-game', { gameId }),
     selectMysteryCharacter: (characterId) => emitAction('lobby:mystery-character', {characterId}),
+    stroke: payload => {
+      const socket = socketRef.current;
+      if (socket?.connected) socket.emit('drawing:stroke',payload);
+    },
     gameAction: (payload) => emitAction('game:action', payload),
     startGame: () => emitAction('game:start'),
     giveClue: (word, count) => emitAction('game:give-clue', { word, count }),
@@ -211,6 +252,7 @@ export function GameProvider({ children }) {
     endTurn: () => emitAction('game:end-turn'),
     restartGame: () => emitAction('game:restart'),
     returnToLobby: () => emitAction('game:return-lobby'),
+    closeCase: () => emitAction('game:return-lobby', {confirmed:true}),
   }), [createRoom, emitAction, joinRoom, leaveRoom]);
 
   const value = useMemo(() => ({

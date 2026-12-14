@@ -1,5 +1,5 @@
 import React from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { ArabicText } from './ArabicText';
 import { PlayerList } from './PlayerList';
@@ -14,9 +14,9 @@ export function TeamPanel({ team, players, remaining, selected, joining, onJoin,
       <View style={[styles.header, { backgroundColor: color }]}>
         <View style={[styles.teamDot, { backgroundColor: colors.plum }]} />
         <ArabicText weight="extraBold" style={styles.title}>
-          {team === 'RED' ? 'الفريق المرجاني' : 'الفريق الذهبي'}
+          {TEAM_LABEL[team]}
         </ArabicText>
-        <View style={styles.playerCount}><ArabicText weight="bold" style={styles.playerCountText}>{players.length} ✦</ArabicText></View>
+        <View style={styles.playerCount}><ArabicText weight="bold" style={styles.playerCountText}>{players.length}</ArabicText></View>
         {onJoin ? (
           <Pressable accessibilityRole="button" accessibilityState={{ selected, disabled: selected || joining }}
             disabled={selected || joining} onPress={onJoin} style={[styles.joinButton, selected && styles.joined]}>
@@ -28,12 +28,15 @@ export function TeamPanel({ team, players, remaining, selected, joining, onJoin,
           <View style={styles.remaining}><ArabicText weight="extraBold" style={styles.remainingText}>{remaining}</ArabicText></View>
         ) : null}
       </View>
-      <View style={styles.players}><PlayerList players={players} {...playerListProps} /></View>
+      <ScrollView testID={'team-'+team} nestedScrollEnabled persistentScrollbar
+        style={{maxHeight: 350, flexGrow: 0}} contentContainerStyle={styles.players}>
+        <PlayerList players={players} {...playerListProps} />
+      </ScrollView>
     </View>
   );
 }
 const styles = StyleSheet.create({
-  panel: { flex: 1, minWidth: 0, borderRadius: radius.lg, borderWidth: 2.5, borderBottomWidth: 6,
+  panel: { flexShrink: 0, minWidth: 0, borderRadius: radius.lg, borderWidth: 2.5, borderBottomWidth: 6,
     borderColor: colors.plum, backgroundColor: colors.cream, overflow: 'hidden',
     shadowColor: colors.plum, shadowOffset: { width: 3, height: 4 }, shadowOpacity: 0.2, shadowRadius: 0 },
   selected: { borderBottomWidth: 8 },
@@ -43,7 +46,7 @@ const styles = StyleSheet.create({
   playerCount: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: radius.pill, backgroundColor: colors.cream },
   playerCountText: { color: colors.plum, fontSize: 11 },
   joinButton: { flexDirection: 'row-reverse', alignItems: 'center', gap: 4,
-    borderWidth: 1.5, borderColor: colors.plum, borderRadius: radius.pill, paddingVertical: 5, paddingHorizontal: 10, backgroundColor: colors.cream },
+    borderWidth: 1.5, borderColor: colors.plum, borderRadius: radius.pill, minHeight: 42, paddingVertical: 5, paddingHorizontal: 10, backgroundColor: colors.cream },
   joined: { backgroundColor: '#FFEAC0' },
   joinText: { color: colors.plum, fontSize: 11 },
   remaining: { backgroundColor: colors.plum, minWidth: 28, height: 28, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },

@@ -1,5 +1,5 @@
-import React, { useEffect } from 'react';
-import { Modal, StyleSheet, View } from 'react-native';
+import React from 'react';
+import { Modal, ScrollView, StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { ArabicText } from './ArabicText';
@@ -7,17 +7,12 @@ import { PrimaryButton } from './PrimaryButton';
 import { RESULT_LABEL, TEAM_LABEL } from '../constants/game';
 import { colors, teamColor } from '../theme/colors';
 import { radius, shadow, spacing } from '../theme/layout';
-import { soundService } from '../services/sounds';
 
-export function GameResultModal({ visible, winner, reason, myTeam, isHost, loading, onReplay, onLobby }) {
+export function GameResultModal({ visible, winner, reason, myTeam, isHost, loading, onBack, onLobby }) {
   const didWin = winner === myTeam;
-  useEffect(() => {
-    if (visible) soundService.play(didWin ? 'victory' : 'defeat');
-  }, [didWin, visible]);
-
   return (
-    <Modal visible={visible} transparent animationType="fade" statusBarTranslucent>
-      <View style={styles.overlay}>
+    <Modal onRequestClose={onBack} visible={visible} transparent animationType="fade" statusBarTranslucent>
+      <ScrollView style={{backgroundColor:colors.overlay}} contentContainerStyle={styles.overlay}>
         <LinearGradient colors={[colors.panelRaised, colors.inkSoft]} style={[styles.card, { borderColor: teamColor(winner) }]}>
           <View style={[styles.iconShell, { backgroundColor: teamColor(winner) }]}>
             <Ionicons name={didWin ? 'trophy' : 'flag'} size={38} color={colors.plum} />
@@ -29,25 +24,26 @@ export function GameResultModal({ visible, winner, reason, myTeam, isHost, loadi
           <ArabicText style={styles.reason}>{RESULT_LABEL[reason] || 'انتهت الجولة'}</ArabicText>
           {isHost ? (
             <View style={styles.actions}>
-              <PrimaryButton title="جولة جديدة" icon="refresh" loading={loading} onPress={onReplay} />
-              <PrimaryButton title="ارجع لِلّمّتنا" icon="people-outline" variant="ghost" onPress={onLobby} />
+              <PrimaryButton title="جولة جديدة • توزيع الفرق" icon="people-outline" loading={loading} onPress={onLobby} />
+
             </View>
           ) : (
             <ArabicText style={styles.waiting}>بانتظار المضيف لبدء جولة جديدة…</ArabicText>
           )}
+          <PrimaryButton compact title="الرئيسية" variant="ghost" onPress={onBack}/>
         </LinearGradient>
-      </View>
+      </ScrollView>
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
-  overlay: { flex: 1, backgroundColor: colors.overlay, alignItems: 'center', justifyContent: 'center', padding: spacing.xl },
+  overlay: { flexGrow: 1, backgroundColor: colors.overlay, alignItems: 'center', justifyContent: 'center', padding: spacing.xl },
   card: {
     width: '100%',
     maxWidth: 430,
     alignItems: 'center',
-    padding: spacing.xxl,
+    padding: spacing.md, gap: 8,
     borderRadius: radius.lg,
     borderWidth: 2,
     ...shadow,

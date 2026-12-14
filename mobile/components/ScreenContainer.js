@@ -5,11 +5,11 @@ import { PaperTexture } from './PaperTexture';
 import { colors } from '../theme/colors';
 import { spacing } from '../theme/layout';
 
-export function ScreenContainer({ children, scroll = true, contentStyle, keyboard = false }) {
+export function ScreenContainer({ children, scroll = true, scrollRef, contentStyle, keyboard = false }) {
   const {width}=useWindowDimensions();
   const adaptivePadding={paddingHorizontal:width<440?10:width<820?16:24,paddingTop:width<440?12:20};
   const content = scroll ? (
-    <ScrollView style={{flex:1,width:'100%'}} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}
+    <ScrollView ref={scrollRef} nestedScrollEnabled style={{flex:1,width:'100%'}} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}
       contentContainerStyle={[styles.scrollContent, adaptivePadding, contentStyle]}>
       {children}
     </ScrollView>

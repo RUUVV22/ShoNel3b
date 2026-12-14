@@ -287,7 +287,7 @@ test('Sho Nel3b game catalogue, host selection, live start, and same-room replay
   sockets[1].on('state:update', state => { guestState = state; });
   assert.equal((await emitAck(sockets[0], 'lobby:select-game', { gameId: 'CODENAMES' })).ok, true);
   await waitUntil(() => guestState?.selectedGameId === 'CODENAMES');
-  assert.equal(guestState.availableGames.length, 5);
+  assert.equal(guestState.availableGames.length, 4);
   assert.equal(guestState.canStart, true);
   assert.equal((await emitAck(sockets[1], 'game:start')).code, 'NOT_HOST');
   assert.equal((await emitAck(sockets[0], 'game:start')).ok, true);
@@ -309,4 +309,41 @@ test('Sho Nel3b game catalogue, host selection, live start, and same-room replay
   assert.equal(room.players.length, 4);
   assert.equal((await emitAck(sockets[0], 'game:start')).ok, true);
   assert.equal(room.gameSession.round, 2);
+});
+
+test('joining a bad invite keeps the seat and switching successfully releases it',async()=>{
+  const [host,guest]=await Promise.all([connectClient(),connectClient()]);
+  const first=await emitAck(host,'room:create',{name:'First'});
+  const second=await emitAck(guest,'room:create',{name:'Second'});
+  assert.equal((await emitAck(host,'room:join',{roomCode:second.roomCode,name:'Second'})).code,'DUPLICATE_NAME');
+  assert.equal((await emitAck(host,'lobby:select-game',{gameId:'DRAWING'})).ok,true);
+  const entered=await emitAck(host,'room:join',{roomCode:second.roomCode,name:'First'});
+  assert.equal(entered.ok,true);
+  assert.equal(server.roomManager.rooms.has(first.roomCode),false);
+  assert.equal(entered.state.players.length,2);
+});
+
+test('socket drawing lines reach guessers and survive a real client reconnect',async()=>{
+  const [artist,other]=await Promise.all([connectClient(),connectClient()]);
+  const created=await emitAck(artist,'room:create',{name:'artist'});
+  const joined=await emitAck(other,'room:join',{roomCode:created.roomCode,name:'friend'});
+  assert.equal((await emitAck(artist,'lobby:select-game',{gameId:'DRAWING'})).ok,true);
+  assert.equal((await emitAck(artist,'game:start')).ok,true);
+  const room=server.roomManager.rooms.get(created.roomCode);
+  const word=room.gameSession.choices[1];
+  const scope={round:1,turn:0};
+  assert.equal((await emitAck(artist,'game:action',{...scope,action:'pick',word})).ok,true);
+  let update;
+  other.once('drawing:line',data=>{update=data;});
+  const points=[13,0,0,18,100,200];
+  assert.equal((await emitAck(artist,'drawing:stroke',{...scope,color:1,size:2,points})).ok,true);
+  await waitUntil(()=>update);
+  assert.deepEqual(update.line.points,points);
+  other.disconnect();
+  const returned=await connectClient();
+  const restore=await emitAck(returned,'room:reconnect',{roomCode:joined.roomCode,sessionToken:joined.sessionToken});
+  assert.equal(restore.state.drawing.answer,undefined);
+  assert.deepEqual(restore.state.drawing.lines,[update.line]);
+  assert.equal((await emitAck(returned,'game:action',{...scope,action:'guess',word})).ok,true);
+  assert.equal(room.gameSession.phase,'REVEAL');
 });

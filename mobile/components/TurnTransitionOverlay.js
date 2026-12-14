@@ -50,6 +50,6 @@ const styles = StyleSheet.create({
   overlay: { position: 'absolute', zIndex: 50, elevation: 20, top: 64, right: spacing.md, left: spacing.md, alignItems: 'center' },
   panel: { width: '100%', maxWidth: 430, minHeight: 92, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', borderRadius: radius.lg, borderWidth: 2, borderColor: 'rgba(255,255,255,0.45)', ...shadow },
   pulse: { position: 'absolute', width: 150, height: 150, borderRadius: 75, backgroundColor: 'rgba(255,255,255,0.1)' },
-  caption: { color: 'rgba(255,255,255,0.78)', fontSize: 12 },
-  title: { color: colors.white, fontSize: 25, textAlign: 'center' },
+  caption: { color: colors.plum, fontSize: 12 },
+  title: { color: colors.plum, fontSize: 25, textAlign: 'center' },
 });

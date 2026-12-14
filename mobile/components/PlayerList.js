@@ -17,11 +17,11 @@ export function PlayerList({ players, editable, currentPlayerId, onToggleRole, o
         <View key={player.id} style={[styles.card, !player.connected && styles.offline,
           player.id === currentPlayerId && styles.ownCard]}>
           <View style={styles.cardTop}>
-            <CharacterAvatar name={player.name} size={55} accent={teamColor(player.team)} />
+            <CharacterAvatar name={player.name} size={43} accent={teamColor(player.team)} />
             <View style={styles.nameWrap}>
               <View style={styles.nameRow}>
                 {player.isHost ? <Ionicons name="star" size={13} color={colors.coral} /> : null}
-                <ArabicText weight="extraBold" numberOfLines={1} style={styles.name}>
+                <ArabicText weight="extraBold" numberOfLines={2} style={styles.name}>
                   {player.name}{player.id === currentPlayerId ? ' • أنت' : ''}
                 </ArabicText>
               </View>
@@ -54,7 +54,7 @@ export function PlayerList({ players, editable, currentPlayerId, onToggleRole, o
 const styles = StyleSheet.create({
   list: { flexDirection: 'row-reverse', flexWrap: 'wrap', gap: spacing.sm },
   card: {
-    flexGrow: 1, minWidth: 142, flexBasis: '45%', borderWidth: 2, borderBottomWidth: 5,
+    flexGrow: 1, minWidth: 212, flexBasis: '45%', borderWidth: 2, borderBottomWidth: 5,
     borderColor: colors.plum, borderRadius: radius.md, backgroundColor: colors.cream,
     padding: spacing.sm, gap: spacing.sm,
     shadowColor: colors.plum, shadowOffset: { width: 2, height: 3 }, shadowOpacity: 0.16, shadowRadius: 0,
@@ -67,12 +67,12 @@ const styles = StyleSheet.create({
   name: { flexShrink: 1, color: colors.plum, fontSize: 14, lineHeight: 19 },
   connection: { color: colors.inkMuted, fontSize: 10 },
   actionsRow: { flexDirection: 'row-reverse', justifyContent: 'space-between', alignItems: 'center', gap: 3 },
-  role: { flexDirection: 'row-reverse', alignItems: 'center', gap: 3, paddingVertical: 5, paddingHorizontal: 8,
+  role: { minHeight: 42, flexDirection: 'row-reverse', alignItems: 'center', gap: 3, paddingVertical: 5, paddingHorizontal: 8,
     borderRadius: radius.pill, borderWidth: 1.5, borderColor: colors.plum, backgroundColor: colors.cream },
   spyRole: { backgroundColor: colors.mustard },
   roleText: { color: colors.plum, fontSize: 11 },
   actions: { flexDirection: 'row-reverse', gap: 4 },
-  actionButton: { width: 27, height: 27, borderRadius: 8, backgroundColor: '#F7E1BE',
+  actionButton: { width: 42, height: 42, borderRadius: 8, backgroundColor: '#F7E1BE',
     borderWidth: 1, borderColor: colors.plum, alignItems: 'center', justifyContent: 'center' },
   empty: { color: colors.inkMuted, fontSize: 12, textAlign: 'center', padding: spacing.md },
 });

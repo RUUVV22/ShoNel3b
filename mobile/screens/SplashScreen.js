@@ -27,8 +27,6 @@ export function SplashScreen({ navigation }) {
       <View style={styles.sunBottom} />
       <Animated.View style={[styles.poster, { opacity: fade, transform: [{ scale: pop }] }]}>
         <View style={styles.tape} />
-        <View style={styles.starLeft}><ArabicText style={styles.starText}>✳</ArabicText></View>
-        <View style={styles.starRight}><ArabicText style={styles.starText}>✦</ArabicText></View>
         <BrandLogo size={254} />
         <View style={styles.rule} />
         <ArabicText weight="extraBold" style={styles.subtitle}>{t('لمّة أحلى، ألعاب أكثر!', 'MORE GAMES. MORE MEMORIES.')}</ArabicText>
@@ -50,9 +48,6 @@ const styles = StyleSheet.create({
   tape: { width: 90, height: 15, backgroundColor: colors.mustard, position: 'absolute', top: -10, transform: [{ rotate: '-4deg' }], borderWidth: 1.5, borderColor: colors.plum },
   sunTop: { position: 'absolute', width: 180, height: 180, borderRadius: 90, backgroundColor: colors.mustard, top: -76, right: -65, borderWidth: 3, borderColor: colors.plum },
   sunBottom: { position: 'absolute', width: 185, height: 185, borderRadius: 94, backgroundColor: colors.coral, bottom: -95, left: -65, borderWidth: 3, borderColor: colors.plum },
-  starLeft: { position: 'absolute', top: 62, left: 26, transform: [{ rotate: '-18deg' }] },
-  starRight: { position: 'absolute', top: 88, right: 24 },
-  starText: { fontSize: 43, color: colors.mustard },
   rule: { width: 128, height: 5, backgroundColor: colors.coral, borderRadius: 5, marginTop: -7, marginBottom: spacing.lg },
   subtitle: { color: colors.cream, fontSize: 24, lineHeight: 34, textAlign: 'center' },
   body: { color: colors.paperMuted, fontSize: 14, textAlign: 'center', marginTop: 6 },

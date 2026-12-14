@@ -14,20 +14,25 @@ import { colors } from '../theme/colors';
 import { radius, spacing } from '../theme/layout';
 
 export function JoinRoomScreen({ navigation, route }) {
-  const { actions, busyAction, lastName } = useGame();
+  const { actions, busyAction, lastName, session, gameState } = useGame();
   const { t } = useLanguage();
   const [name, setName] = useState('');
-  useFocusEffect(useCallback(() => { setName(''); }, []));
+  useFocusEffect(useCallback(() => { setName(lastName); }, [lastName]));
   const [roomCode, setRoomCode] = useState(parseRoomCode(route.params?.roomCode) || '');
   useEffect(() => {
     const parsed = parseRoomCode(route.params?.roomCode);
     if (parsed) setRoomCode(parsed);
   }, [route.params?.roomCode]);
+  useEffect(() => {
+    if (session && route.params?.roomCode === session.roomCode && gameState && navigation.isFocused()) {
+      navigation.reset({index:1,routes:[{name:'Home'},{name:gameState.status==='LOBBY'?'Lobby':'Game'}]});
+    }
+  }, [navigation,route.params?.roomCode,session?.roomCode,gameState]);
   const submit = async () => {
     const code = parseRoomCode(roomCode);
-    if (!code) return;
+    if (!code || busyAction || name.trim().length < 2) return;
     const response = await actions.joinRoom(code, name);
-    if (response.ok) navigation.replace('Lobby');
+    if (response.ok && navigation.isFocused()) navigation.replace('Lobby');
   };
   return (
     <ScreenContainer keyboard contentStyle={styles.content}>

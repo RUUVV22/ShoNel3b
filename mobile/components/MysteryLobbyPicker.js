@@ -5,12 +5,12 @@ import {colors} from '../theme/colors';
 import {useLanguage} from '../context/LanguageContext';
 
 export const PORTRAITS={
- SALIM:require('../../assets/mystery/person_salim.png'),
- ZAINAB:require('../../assets/mystery/person_zainab.png'),
- NABIL:require('../../assets/mystery/person_nabil.png'),
- HIND:require('../../assets/mystery/person_hind.png'),
- OM_YAZAN:require('../../assets/mystery/person_om_yazan.png'),
- FARIS:require('../../assets/mystery/person_faris.png'),
+ SALIM:require('../../assets/mystery/portrait_salim.jpg'),
+ ZAINAB:require('../../assets/mystery/portrait_zainab.jpg'),
+ NABIL:require('../../assets/mystery/portrait_nabil.jpg'),
+ HIND:require('../../assets/mystery/portrait_hind.jpg'),
+ OM_YAZAN:require('../../assets/mystery/portrait_om_yazan.jpg'),
+ FARIS:require('../../assets/mystery/portrait_faris.jpg'),
 };
 export const SUSPECTS=[
  {id:'SALIM',name:'سالم',role:'بائع التحف'},
@@ -26,7 +26,7 @@ export function MysteryLobbyPicker({players,viewerId,onSelect,busy}){
  const selected=players.find(p=>p.id===viewerId)?.mysteryCharacter;
  const compact=width<470;
  return <View style={styles.section}>
-   <ArabicText weight="extraBold" style={styles.title}>{t('مين شخصيتك في الحارة؟','Choose your neighborhood character')}</ArabicText>
+   <ArabicText weight="extraBold" style={styles.title}>{t('اختار محقّق القصر','Choose your investigator')}</ArabicText>
    <ArabicText style={styles.help}>{t('كل لاعب يختار شخصية مختلفة؛ لازم نكون ٣–٦ محققين ونختار كل الشخصيات قبل البداية.','Each player chooses a unique character. You need 3–6 investigators, all with characters chosen, to start.')}</ArabicText>
    <View style={styles.grid}>{SUSPECTS.map(s=>{
     const taken=players.find(p=>p.mysteryCharacter===s.id);
@@ -47,5 +47,5 @@ const styles=StyleSheet.create({
  grid:{flexDirection:'row-reverse',flexWrap:'wrap',gap:7,justifyContent:'space-between'},
  card:{backgroundColor:colors.cream,borderColor:colors.mustard,borderWidth:3,borderBottomWidth:6,borderRadius:15,padding:6,alignItems:'center',minHeight:162,gap:2},
  selected:{borderColor:colors.coral,backgroundColor:'#FCE0AB'},taken:{opacity:.45},
- picture:{height:100,width:85},name:{color:colors.plum,fontSize:16},role:{color:colors.inkMuted,fontSize:11,textAlign:'center'},
+ picture:{height:96,width:96,borderRadius:48},name:{color:colors.plum,fontSize:16},role:{color:colors.inkMuted,fontSize:11,textAlign:'center'},
 });

@@ -1,0 +1,140 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const {setTimeout:delay}=require('node:timers/promises');
+const {RoomManager}=require('../src/game/RoomManager');
+const {listGames}=require('../src/games/registry');
+const drawing=require('../src/games/drawing');
+
+function party(t,gameId,n=4) {
+  const m=new RoomManager({reconnectWindowMs:30});
+  t.after(()=>m.clear());
+  const host=m.createRoom({name:'Host',socketId:'s0'});
+  const {roomCode}=host;
+  const joins=[host];
+  for(let i=1;i<n;i++)joins.push(m.joinRoom({name:'Player '+i,roomCode,socketId:'s'+i}));
+  const room=m.selectGame({socketId:'s0',gameId});
+  m.startGame('s0');
+  return {m,room,joins,s:room.gameSession,view:i=>m.serializeFor(roomCode,joins[i].playerId)};
+}
+
+test('catalog lists the four playable titles and blocks retired games', t=>{
+  assert.deepEqual(listGames().map(g=>g.title),['كود نيمز','ليلة العقارب','مين وراها','ارسمها']);
+  const {m}=party(t,'CODENAMES');
+  m.returnToLobby('s0');
+  for(const gameId of ['BOMB','KHASERNY'])assert.throws(()=>m.selectGame({socketId:'s0',gameId}),{code:'INVALID_GAME'});
+});
+
+test('only the host can stop a live word game, reassign and start the next round', t=>{
+  const {m,room,view}=party(t,'CODENAMES');
+  const players=view(0).players;
+  assert.throws(()=>m.returnToLobby('s1'),{code:'NOT_HOST'});
+  m.returnToLobby('s0');
+  assert.deepEqual(view(1).players,players);
+  assert.equal(view(1).board,undefined);
+  assert.equal(view(1).selectedGameId,'CODENAMES');
+  m.updatePlayer({socketId:'s0',targetPlayerId:players[2].id,team:'RED',role:'SPYMASTER'});
+  m.startGame('s0');
+  assert.equal(room.gameSession.round,2);
+  assert.equal(view(0).players[0].role,'AGENT');
+});
+
+test('offline seats survive in an occupied room and empty rooms expire after the last disconnect',async t=>{
+  const {m,joins,room}=party(t,'DRAWING',2);
+  m.disconnect('s1');
+  await delay(65);
+  assert.equal(room.players.length,2);
+  m.disconnect('s0');
+  const result=m.reconnect({...joins[1],socketId:'new'});
+  assert.equal(result.playerId,joins[1].playerId);
+  assert.equal(result.state.hostId,result.playerId);
+  await delay(65);
+  assert.ok(m.rooms.has(room.roomId));
+  m.disconnect('new');
+  await delay(65);
+  assert.equal(m.rooms.size,0);
+  assert.equal(m.drawingTimers.size,0);
+  assert.throws(()=>m.reconnect({...joins[1],socketId:'late'}),{code:'ROOM_NOT_FOUND'});
+});
+
+test('a fresh invitee can host a lobby when all its members are offline', t=>{
+  const m=new RoomManager();
+  t.after(()=>m.clear());
+  const first=m.createRoom({name:'ليلى',socketId:'original'});
+  m.disconnect('original');
+  const next=m.joinRoom({name:'نور',roomCode:first.roomCode,socketId:'guest'});
+  assert.equal(next.state.hostId,next.playerId);
+  m.selectGame({socketId:'guest',gameId:'DRAWING'});
+  const restored=m.reconnect({...first,socketId:'back'});
+  assert.equal(restored.playerId,first.playerId);
+  assert.equal(restored.state.hostId,next.playerId);
+});
+
+test('explicit departure revokes a live seat and releases it when the group returns',t=>{
+  const {m,joins,room}=party(t,'WEREWOLF');
+  m.leaveRoom('s1');
+  assert.throws(()=>m.reconnect({...joins[1],socketId:'late'}),{code:'INVALID_SESSION'});
+  m.returnToLobby('s0');
+  assert.equal(room.players.length,3);
+});
+
+const scope={round:1,turn:0};
+const line={...scope,color:0,size:6,points:[0,0,600,400]};
+test('only the artist sees choices and the word, drawing is restored without disclosure', t=>{
+  const {m,s,view,joins}=party(t,'DRAWING');
+  assert.equal(view(0).drawing.choices.length,3);
+  assert.equal(view(1).drawing.choices,undefined);
+  assert.throws(()=>m.gameAction('s1',{...scope,action:'pick',word:s.choices[1]}));
+  m.gameAction('s0',{...scope,action:'pick',word:s.choices[1]});
+  assert.equal(view(0).drawing.answer,s.answer);
+  assert.equal(view(1).drawing.answer,undefined);
+  assert.throws(()=>m.drawingStroke('s1',line));
+  for(const points of [[0,0,601,1],[0,-1,40,4],[0,0,NaN,1],[10,20,30],Array(98).fill(1)])
+    assert.throws(()=>m.drawingStroke('s0',{...line,points}));
+  m.drawingStroke('s0',line);
+  m.disconnect('s2');
+  const restored=m.reconnect({...joins[2],socketId:'returned'}).state.drawing;
+  assert.equal(restored.answer,undefined);
+  assert.deepEqual(restored.lines[0].points,line.points);
+  m.gameAction('s0',{...scope,action:'clear'});
+  assert.equal(view(1).drawing.lines.length,0);
+});
+
+test('guesses are scored once, diacritics accepted and the reveal is synchronized', t=>{
+  const {m,s,view}=party(t,'DRAWING',3);
+  m.gameAction('s0',{...scope,action:'pick',word:s.choices[0]});
+  const guess={...scope,action:'guess',word:s.answer+'ُ'};
+  assert.throws(()=>m.gameAction('s0',guess));
+  m.gameAction('s1',guess);
+  assert.throws(()=>m.gameAction('s1',guess));
+  assert.equal(view(2).drawing.messages[0].text,'');
+  assert.equal(view(2).drawing.answer,undefined);
+  m.gameAction('s2',guess);
+  assert.equal(view(2).drawing.answer,s.answer);
+  assert.equal(s.phase,'REVEAL');
+  assert.equal(s.scores[s.drawer],50);
+  drawing.tick(s,s.deadline);
+  assert.equal(s.drawer,s.players[1]);
+  assert.throws(()=>m.gameAction('s1',{...scope,action:'pick',word:s.choices[0]}));
+});
+test('drawing deadlines cover every player once, including missed picks and disconnected artists',t=>{
+  const {m,s,room}=party(t,'DRAWING',20);
+  const seen=new Set();
+  for(let i=0;i<20;i++){
+    assert.equal(s.phase,'PICK');
+    assert.ok(s.choices.every(w=>!seen.has(w)));
+    s.choices.forEach(w=>seen.add(w));
+    assert.equal(drawing.tick(s,s.deadline-1),false);
+    drawing.tick(s,s.deadline);
+    assert.equal(s.phase,'DRAW');
+    drawing.tick(s,s.deadline);
+    assert.equal(s.phase,'REVEAL');
+    drawing.tick(s,s.deadline);
+  }
+  assert.equal(s.status,'FINISHED');
+  assert.equal(seen.size,60);
+  room.status=s.status;
+  m.restartGame('s0');
+  assert.equal(room.gameSession.round,2);
+  m.returnToLobby('s0');
+  assert.equal(m.drawingTimers.size,0);
+});

@@ -2,7 +2,7 @@
 const {STATUS}=require('../game/constants');
 const {GameError}=require('../game/errors');
 
-const metadata={id:'MEN_WARAHA',title:'مين وراها',englishTitle:'WHO DID IT?',subtitle:'سر الحارة',description:'حققوا بسر صندوق أمانة الحارة: مين أخذه، من وين، وبأي غرض؟ تحرّك بنردين واكشف الأدلة.',englishDescription:'Investigate a missing neighborhood treasure: who took it, where, and with what item? Roll two dice and uncover evidence.',minPlayers:3,maxPlayers:6};
+const metadata={id:'MEN_WARAHA',title:'مين وراها',englishTitle:'WHO DID IT?',subtitle:'سر القصر',description:'حققوا في اختفاء صندوق الحارة بين تسع غرف في قصر المختار.',englishDescription:'Investigate a missing treasure in the nine rooms of the manor.',minPlayers:3,maxPlayers:6};
 const suspects=[
  {id:'SALIM',name:'سالم',englishName:'Salim',color:'#B94B3E',role:'بائع التحف'},
  {id:'ZAINAB',name:'زينب',englishName:'Zainab',color:'#65458B',role:'صانعة الفوانيس'},
@@ -12,23 +12,23 @@ const suspects=[
  {id:'FARIS',name:'فارس',englishName:'Faris',color:'#5A6640',role:'صاحب الورشة'},
 ];
 const locations=[
- {id:'HAMMAM',name:'حمّام الحارة',englishName:'Neighborhood Hammam',x:3,y:2,symbol:'♨️'},
- {id:'DUKKAN',name:'دكّان الحارة',englishName:'Corner Shop',x:7,y:2,symbol:'🧺'},
- {id:'CAFE',name:'مقهى الحارة',englishName:'Tea Café',x:11,y:2,symbol:'☕'},
- {id:'SQUARE',name:'ساحة الحارة',englishName:'Village Square',x:3,y:6,symbol:'⛲'},
- {id:'MUKHTAR',name:'بيت المختار',englishName:'Mukhtar House',x:7,y:6,symbol:'🏠'},
- {id:'BAKERY',name:'الفرن',englishName:'Bakery',x:11,y:6,symbol:'🥖'},
- {id:'BARBER',name:'محل الحلاق',englishName:'Barber Shop',x:3,y:10,symbol:'✂️'},
- {id:'CARPENTER',name:'ورشة النجّار',englishName:'Carpenter Workshop',x:7,y:10,symbol:'🪚'},
- {id:'ROOFTOP',name:'سطح أحد البيوت',englishName:'Rooftop',x:11,y:10,symbol:'🌙'},
+ {id:'HAMMAM',name:'حمّام الحارة',englishName:'Neighborhood Hammam',x:3,y:2},
+ {id:'DUKKAN',name:'دكّان الحارة',englishName:'Corner Shop',x:7,y:2},
+ {id:'CAFE',name:'مقهى الحارة',englishName:'Tea Café',x:11,y:2},
+ {id:'SQUARE',name:'ساحة الحارة',englishName:'Village Square',x:3,y:6},
+ {id:'MUKHTAR',name:'بيت المختار',englishName:'Mukhtar House',x:7,y:6},
+ {id:'BAKERY',name:'الفرن',englishName:'Bakery',x:11,y:6},
+ {id:'BARBER',name:'محل الحلاق',englishName:'Barber Shop',x:3,y:10},
+ {id:'CARPENTER',name:'ورشة النجّار',englishName:'Carpenter Workshop',x:7,y:10},
+ {id:'ROOFTOP',name:'سطح أحد البيوت',englishName:'Rooftop',x:11,y:10},
 ];
 const items=[
- {id:'LANTERN',name:'فانوس قديم',englishName:'Old Lantern',symbol:'🏮'},
- {id:'KEY',name:'مفتاح نحاسي',englishName:'Brass Key',symbol:'🗝️'},
- {id:'HAMMER',name:'مطرقة نجّار',englishName:'Carpenter Hammer',symbol:'🔨'},
- {id:'ROPE',name:'حبل غسيل',englishName:'Clothesline Rope',symbol:'🪢'},
- {id:'JUG',name:'إبريق نحاسي',englishName:'Copper Jug',symbol:'🫖'},
- {id:'SCISSORS',name:'مقص حلاق',englishName:'Barber Scissors',symbol:'✂️'},
+ {id:'LANTERN',name:'فانوس قديم',englishName:'Old Lantern'},
+ {id:'KEY',name:'مفتاح نحاسي',englishName:'Brass Key'},
+ {id:'HAMMER',name:'مطرقة نجّار',englishName:'Carpenter Hammer'},
+ {id:'ROPE',name:'حبل غسيل',englishName:'Clothesline Rope'},
+ {id:'JUG',name:'إبريق نحاسي',englishName:'Copper Jug'},
+ {id:'SCISSORS',name:'مقص حلاق',englishName:'Barber Scissors'},
 ];
 const cards={
  suspects:suspects.map(s=>({id:'S:'+s.id,name:s.name,englishName:s.englishName,kind:'suspect'})),
@@ -49,7 +49,13 @@ function neighbors(tile){
  return [[x-1,y],[x+1,y],[x,y-1],[x,y+1]]
   .map(([a,b])=>key(a,b)).filter(k=>squares.has(k)||doors[k]);
 }
-function paths(from){
+const passages={'3,2':'11,10','11,10':'3,2','11,2':'3,10','3,10':'11,2'};
+function routesFor(s,id){
+ const occupied=new Set(Object.entries(s.positions).filter(([other,tile])=>
+   other!==id && !doors[tile] && s.canAccuse[other]).map(([,tile])=>tile));
+ return paths(s.positions[id],occupied);
+}
+function paths(from,occupied=new Set()){
  // A location is a terminal node: crossing through one is not allowed.
  const paths=new Map([[from,[from]]]);
  const queue=[from];
@@ -57,7 +63,7 @@ function paths(from){
    const here=queue[i];
    if(here!==from && doors[here])continue;
    for(const next of neighbors(here)){
-     if(paths.has(next))continue;
+     if(occupied.has(next)||paths.has(next))continue;
      paths.set(next,[...paths.get(here),next]);
      queue.push(next);
    }
@@ -88,6 +94,7 @@ function createSession(round,random=Math.random,room){
  const positions=Object.fromEntries(players.map((p,i)=>[p.id,key(...startTiles[suspects.findIndex(s=>s.id===p.mysteryCharacter)])]));
  const notes=Object.fromEntries(players.map(p=>[p.id,{}]));
  return {status:STATUS.ACTIVE,round,phase:'ROLL',turn:0,turnsTaken:0,players:playerIds,
+  invited:{},itemRooms:{},suspectRooms:{},
   characters:Object.fromEntries(players.map(p=>[p.id,p.mysteryCharacter])),positions,hands,solution,
   dice:null,allowance:null,preview:null,lastMove:null,suggestion:null,pendingResponder:null,disproofCard:null,
   revealedTo:Object.fromEntries(playerIds.map(id=>[id,[]])),notebooks:notes,canAccuse:Object.fromEntries(playerIds.map(id=>[id,true])),
@@ -138,20 +145,21 @@ function roll(s,player,random){
  assertTurn(s,player);
  if(s.phase!=='ROLL')throw new GameError('INVALID_GAME_ACTION');
  const d1=1+Math.floor(random()*6),d2=1+Math.floor(random()*6);
+ delete s.invited[player.id];
  s.dice=[d1,d2];s.allowance=d1+d2;s.phase='MOVE';s.preview=null;
  publicly(s,'roll','رَمى '+player.name+' النردين: '+d1+' + '+d2+' = '+(d1+d2),player.name+' rolled '+d1+' + '+d2+' = '+(d1+d2));
 }
 function preview(s,player,destination){
  assertTurn(s,player);
  if(s.phase!=='MOVE')throw new GameError('INVALID_GAME_ACTION');
- const route=paths(s.positions[player.id]).get(destination);
+ const route=routesFor(s,player.id).get(destination);
  if(!route||route.length<2)throw new GameError('INVALID_TARGET');
  s.preview={target:destination,path:route,cost:route.length-1,reachable:route.length-1<=s.allowance};
 }
 function move(s,player){
  assertTurn(s,player);
  if(s.phase!=='MOVE'||!s.preview?.reachable)throw new GameError('INVALID_GAME_ACTION');
- const route=paths(s.positions[player.id]).get(s.preview.target);
+ const route=routesFor(s,player.id).get(s.preview.target);
  if(!route||route.join('|')!==s.preview.path.join('|')||route.length-1>s.allowance)
   throw new GameError('INVALID_TARGET');
  const target=s.preview.target;
@@ -166,6 +174,13 @@ function suggest(s,player,payload){
  if(!currentLocation)throw new GameError('INVALID_GAME_ACTION');
  ensureId(payload.suspect,'suspect');ensureId(payload.item,'item');
  s.suggestion={suspect:payload.suspect,location:'L:'+currentLocation,item:payload.item,by:player.id};
+ const guest=s.players.find(id=>'S:'+s.characters[id]===payload.suspect);
+ if(guest && guest!==player.id && s.positions[guest]!==s.positions[player.id]){
+   s.positions[guest]=s.positions[player.id];
+   s.invited[guest]=true;
+ }
+ if(!guest)s.suspectRooms[payload.suspect]=currentLocation;
+ s.itemRooms[payload.item]=currentLocation;
  const res=findResponder(s);
  publicly(s,'suggest',player.name+' اقترح: '+cardMap[payload.suspect].name+' / '+locations.find(l=>l.id===currentLocation).name+' / '+cardMap[payload.item].name,player.name+' suggested: '+cardMap[payload.suspect].englishName+' / '+locations.find(l=>l.id===currentLocation).englishName+' / '+cardMap[payload.item].englishName);
  if(res){s.pendingResponder=res;s.phase='DISPROVE';}
@@ -208,6 +223,20 @@ function act(s,player,payload={},random=Math.random){
   s.notebooks[player.id][payload.card]=payload.mark==='unknown'?undefined:payload.mark;
   return;
  }
+ if(action==='passage'||action==='stay'){
+  assertTurn(s,player);
+  const from=s.positions[player.id];
+  if(s.phase!=='ROLL'||!doors[from]||!(action==='stay'?s.invited[player.id]:passages[from]))
+   throw new GameError('INVALID_GAME_ACTION');
+  delete s.invited[player.id];
+  if(action==='passage'){
+   s.positions[player.id]=passages[from];
+   s.lastMove=[from,passages[from]];
+   publicly(s,'passage',player.name+' استخدم الممر السري.',player.name+' used a secret passage.');
+  }
+  s.phase='SUGGEST';
+  return;
+ }
  if(action==='roll')return roll(s,player,random);
  if(action==='preview')return preview(s,player,payload.destination);
  if(action==='move')return move(s,player);
@@ -244,13 +273,16 @@ function recover(s,room,expired=false){
 function serialize(s,viewer,room){
  const id=viewer.id,active=turnId(s);
  const from=s.positions[id];
- const reachable=s.phase==='MOVE'&&id===active?[...paths(from).entries()].filter(([,r])=>r.length-1<=s.allowance).map(([k])=>k):[];
+ const reachable=s.phase==='MOVE'&&id===active?[...routesFor(s,id).entries()].filter(([,r])=>r.length>1&&r.length-1<=s.allowance).map(([k])=>k):[];
  const previewState=s.phase==='MOVE'&&id===active?s.preview:null;
  return {mystery:{
   phase:s.phase,round:s.round,turn:s.turn,turnsTaken:s.turnsTaken,
   activePlayerId:active,players:s.players,characters:s.characters,positions:s.positions,
   suspects,locations,items,cards:allCards,
   streets:[...squares],entrances:locations.map(l=>({id:l.id,tile:key(l.x,l.y)})),
+  passage:s.phase==='ROLL'&&id===active?doors[passages[from]]:undefined,
+  mayStay:s.phase==='ROLL'&&id===active&&Boolean(s.invited[id]),
+  itemRooms:s.itemRooms,suspectRooms:s.suspectRooms,
   dice:s.dice,allowance:s.allowance,
   reachable,preview:previewState,lastMove:s.lastMove,
   hand:s.hands[id]||[],notebook:s.notebooks[id]||{},revealedTo:s.revealedTo[id]||[],

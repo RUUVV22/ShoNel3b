@@ -1,13 +1,13 @@
 import React, {useMemo} from 'react';
-import {Pressable, ScrollView, StyleSheet, View, useWindowDimensions} from 'react-native';
+import {Pressable, ScrollView, StyleSheet, View} from 'react-native';
 import {ArabicText} from './ArabicText';
 import {PrimaryButton} from './PrimaryButton';
 import {ScorpionPokerCard} from './ScorpionPokerCard';
 import {getScorpionSelectionCards,SCORPION_ROLE_BY_ID} from '../constants/scorpionAssets';
 import {colors} from '../theme/colors';
 
-export function WerewolfRoleSetup({game,editable,busy,onToggle,onConfirm}) {
- const {width,height}=useWindowDimensions();
+export function WerewolfRoleSetup({viewportWidth,compactHeight,game,editable,busy,onToggle,onConfirm}) {
+ const width=viewportWidth;
  const allCards=useMemo(()=>getScorpionSelectionCards(game.playerCount),[game.playerCount]);
  const selected=new Set(game.selectedCards||[]);
  const needed=game.requiredCards;
@@ -25,14 +25,14 @@ export function WerewolfRoleSetup({game,editable,busy,onToggle,onConfirm}) {
  const capReached=selected.size>=needed;
  return <View style={st.screen}>
   <View style={st.header}>
-   <View style={st.titleBlock}>
+   {!compactHeight && <View style={st.titleBlock}>
     <ArabicText weight="extraBold" style={st.title}>اختاروا بطاقات ليلة العقارب</ArabicText>
     <ArabicText style={st.help}>{editable?
      'اضغط على أي بطاقة لتختارها، واضغط عليها مرة ثانية لتشيلها.':
      'المضيف بختار بطاقات الجولة. تابع التشكيلة لحظة بلحظة.'}</ArabicText>
-   </View>
-   <View style={st.counter}>
-    <ArabicText weight="extraBold" style={st.count}>{selected.size} / {needed}</ArabicText>
+   </View>}
+   <View style={[st.counter,compactHeight&&{flexDirection:"row-reverse",gap:12,padding:2}]}>
+    <ArabicText weight="extraBold" style={st.count}>{selected.size} من {needed}</ArabicText>
     <ArabicText style={st.countCaption}>اللاعبون {game.playerCount} + ٣ بطاقات للوسط • من أصل {allCards.length} بطاقة</ArabicText>
    </View>
   </View>
@@ -41,7 +41,7 @@ export function WerewolfRoleSetup({game,editable,busy,onToggle,onConfirm}) {
    {allCards.map(card=>{
     const isSelected=selected.has(card.key);
     const disabled=!editable||busy||(!isSelected&&capReached);
-    return <Pressable key={card.key} accessibilityRole="button"
+    return <Pressable key={card.key} testID={'role-'+card.key} accessibilityRole="button"
       accessibilityLabel={SCORPION_ROLE_BY_ID[card.roleId]?.name}
       accessibilityState={{selected:isSelected,disabled}}
       onPress={()=>onToggle(card.key)} disabled={disabled}

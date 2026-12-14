@@ -5,7 +5,7 @@ import { ArabicText } from './ArabicText';
 import { colors } from '../theme/colors';
 import { radius, spacing } from '../theme/layout';
 
-export function GameHeader({ title, subtitle, onBack, rightIcon, onRightPress }) {
+export function GameHeader({ title, subtitle, onBack, rightIcon, rightLabel, onRightPress }) {
   return (
     <View style={styles.header}>
       {onBack ? (
@@ -18,7 +18,7 @@ export function GameHeader({ title, subtitle, onBack, rightIcon, onRightPress })
         {subtitle ? <ArabicText style={styles.subtitle}>{subtitle}</ArabicText> : null}
       </View>
       {rightIcon ? (
-        <Pressable accessibilityRole="button" accessibilityLabel="خيارات" onPress={onRightPress} style={styles.iconButton} hitSlop={8}>
+        <Pressable accessibilityRole="button" accessibilityLabel={rightLabel || "خيارات"} onPress={onRightPress} style={styles.iconButton} hitSlop={8}>
           <Ionicons name={rightIcon} size={22} color={colors.cream} />
         </Pressable>
       ) : <View style={styles.placeholder} />}

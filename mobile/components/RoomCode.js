@@ -2,19 +2,25 @@ import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import { Ionicons } from '@expo/vector-icons';
+import {useGame} from '../context/GameContext';
 import { ArabicText } from './ArabicText';
 import { colors } from '../theme/colors';
 import { radius, spacing } from '../theme/layout';
 
 export function RoomCode({ code, onCopied }) {
+  const {showNotice} = useGame();
   const copy = async () => {
-    await Clipboard.setStringAsync(code);
-    onCopied?.();
+    try {
+      await Clipboard.setStringAsync(code);
+      onCopied?.();
+    } catch {
+      showNotice('تعذّر النسخ، رمز غرفتك '+code);
+    }
   };
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={'رمز الغرفة ' + code} onPress={copy} style={styles.container}>
       <View>
-        <ArabicText weight="bold" style={styles.caption}>✦ رمز اللمّة ✦</ArabicText>
+        <ArabicText weight="bold" style={styles.caption}>رمز اللمّة</ArabicText>
         <ArabicText weight="extraBold" style={styles.code}>{code}</ArabicText>
       </View>
       <View style={styles.copy}><Ionicons name="copy-outline" size={19} color={colors.plum} /></View>

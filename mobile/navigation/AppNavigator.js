@@ -49,43 +49,56 @@ export function AppNavigator() {
       ? parseRoomCode(window.location.href)
       : null,
   );
-  const handledWebRoomLink = useRef(false);
+  const started = useRef(false);
+  const syncHistory = () => {
+    if (Platform.OS !== 'web') return;
+    const name = navigationRef.getCurrentRoute()?.name;
+    if (!name || name === 'Splash') return;
+    const history = window.history;
+    if (name === 'Home') {
+      if (history.state?.party) history.back();
+    } else if (!history.state?.party) {
+      history.pushState({party: true}, '', window.location.href);
+    }
+  };
+  useEffect(() => {
+    if (Platform.OS !== 'web') return;
+    const back = () => {
+      if (!navigationRef.isReady()) return;
+      if (window.history.state?.party) {
+        if (gameState && navigationRef.getCurrentRoute()?.name === 'Home')
+          navigationRef.navigate(gameState.status === STATUS.LOBBY ? 'Lobby' : 'Game');
+        return;
+      }
+      if (navigationRef.canGoBack()) navigationRef.goBack();
+      else navigationRef.reset({index: 0, routes: [{name:'Home'}]});
+    };
+    window.addEventListener('popstate',back);
+    return () => window.removeEventListener('popstate',back);
+  }, [gameState]);
 
   useEffect(() => {
-    const roomCode = initialWebRoomCode.current;
-    if (
-      Platform.OS !== 'web'
-      || !navigationReady
-      || !ready
-      || !roomCode
-      || handledWebRoomLink.current
-      || !navigationRef.isReady()
-    ) return;
-
-    if (session?.roomCode === roomCode) {
-      if (!gameState) return;
-      navigationRef.reset({
-        index: 0,
-        routes: [{ name: gameState.status === STATUS.LOBBY ? 'Lobby' : 'Game' }],
-      });
-    } else {
-      navigationRef.reset({
-        index: 1,
-        routes: [
-          { name: 'Home' },
-          { name: 'JoinRoom', params: { roomCode } },
-        ],
-      });
+    if (!ready || !navigationReady || started.current || !navigationRef.isReady()) return;
+    const route = navigationRef.getCurrentRoute();
+    const invite = initialWebRoomCode.current || route?.params?.roomCode;
+    if (invite && invite !== session?.roomCode) {
+      started.current = true;
+      navigationRef.reset({index:1, routes:[{name:'Home'}, {name:'JoinRoom', params:{roomCode:invite}}]});
+      return;
     }
-
-    handledWebRoomLink.current = true;
-  }, [gameState, navigationReady, ready, session?.roomCode]);
+    if (session && !gameState) return;
+    started.current = true;
+    if (gameState && ['Splash','Home','JoinRoom'].includes(route?.name)) {
+      navigationRef.reset({index:1, routes:[{name:'Home'}, {name:gameState.status === STATUS.LOBBY ? 'Lobby' : 'Game'}]});
+    }
+  }, [gameState, navigationReady, ready, session]);
 
   return (
     <NavigationContainer
       ref={navigationRef}
       linking={Platform.OS === 'web' ? undefined : nativeLinking}
-      onReady={() => setNavigationReady(true)}
+      onReady={() => {setNavigationReady(true); syncHistory();}}
+      onStateChange={syncHistory}
       theme={{
       dark: true,
       colors: {
@@ -116,8 +129,8 @@ export function AppNavigator() {
         <Stack.Screen name="CreateRoom" component={CreateRoomScreen} />
         <Stack.Screen name="JoinRoom" component={JoinRoomScreen} />
         <Stack.Screen name="QRScanner" component={QRScannerScreen} options={{ animation: 'fade' }} />
-        <Stack.Screen name="Lobby" component={LobbyScreen} options={{ gestureEnabled: false }} />
-        <Stack.Screen name="Game" component={GameSessionScreen} options={{ gestureEnabled: false, animation: 'fade' }} />
+        <Stack.Screen name="Lobby" component={LobbyScreen} />
+        <Stack.Screen name="Game" component={GameSessionScreen} options={{ animation: 'fade' }} />
         <Stack.Screen name="HowToPlay" component={HowToPlayScreen} />
       </Stack.Navigator>
     </NavigationContainer>

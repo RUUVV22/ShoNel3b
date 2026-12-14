@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Alert, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { ScreenContainer } from '../components/ScreenContainer';
 import { GameHeader } from '../components/GameHeader';
 import { GameLogo } from '../components/GameLogo';
@@ -22,19 +22,15 @@ export function GameScreen({ navigation }) {
     busyAction,
     gameState,
     muted,
-    session,
     toggleMute,
   } = useGame();
   const { width, height } = useWindowDimensions();
   const [selectingCardId, setSelectingCardId] = useState(null);
+  const pendingSelection = useRef(false);
+  useEffect(() => () => { pendingSelection.current = false; }, []);
   const revealedIds = useRef(null);
   const previousClue = useRef(null);
   const previousStatus = useRef(null);
-
-  useEffect(() => {
-    if (!session) navigation.reset({ index: 0, routes: [{ name: 'Home' }] });
-    else if (gameState?.status === STATUS.LOBBY) navigation.replace('Lobby');
-  }, [gameState?.status, navigation, session]);
 
   const me = gameState?.players.find((player) => player.id === gameState.currentPlayerId);
   const isMyTurn = me?.team === gameState?.currentTeam;
@@ -90,29 +86,25 @@ export function GameScreen({ navigation }) {
   }
 
   const handleSelect = async (cardId) => {
-    if (selectingCardId) return;
+    if (selectingCardId || pendingSelection.current) return;
+    pendingSelection.current = true;
     setSelectingCardId(cardId);
     soundService.play('select');
     await new Promise((resolve) => setTimeout(resolve, CARD_SUSPENSE_MS));
+    if (!pendingSelection.current) return;
     await actions.selectCard(cardId);
+    pendingSelection.current = false;
     setSelectingCardId(null);
   };
 
-  const leave = () => Alert.alert(
-    'مغادرة اللعبة',
-    'هل تريد إلغاء مشاركتك والخروج من الغرفة؟',
-    [
-      { text: 'البقاء', style: 'cancel' },
-      {
-        text: 'مغادرة',
-        style: 'destructive',
-        onPress: async () => {
-          await actions.leaveRoom();
-          navigation.reset({ index: 0, routes: [{ name: 'Home' }] });
-        },
-      },
-    ],
-  );
+  const redistribute = () => {
+    const message = 'تنهي الجولة وترجّع الكل لتوزيع الفرق بنفس الغرفة؟';
+    if (Platform.OS === 'web') {
+      if (window.confirm(message)) actions.returnToLobby();
+    } else Alert.alert('توزيع الفرق', message, [
+      {text:'إلغاء', style:'cancel'}, {text:'تأكيد', onPress: actions.returnToLobby},
+    ]);
+  };
 
   const scores = (
     <View style={styles.scoreRow}>
@@ -167,13 +159,15 @@ export function GameScreen({ navigation }) {
   return (
     <ScreenContainer contentStyle={[styles.screen, desktopLayout && styles.wideScreen]}>
       <GameHeader
-        title={`فك الشيفرة | الجولة ${gameState.round}`}
+        title={`كود نيمز | الجولة ${gameState.round}`}
         subtitle={`${gameState.roomId} • ${playerRole}`}
-        onBack={leave}
+        onBack={navigation.goBack}
         rightIcon={muted ? 'volume-mute-outline' : 'volume-high-outline'}
         onRightPress={toggleMute}
       />
 
+      {me.isHost && <PrimaryButton compact variant="ghost" title="إعادة توزيع الفرق"
+        icon="people-outline" onPress={redistribute} disabled={Boolean(busyAction || selectingCardId)} />}
       <TurnTransitionOverlay team={gameState.currentTeam} />
       {desktopLayout ? (
         <View style={styles.desktopColumns}>
@@ -201,8 +195,8 @@ export function GameScreen({ navigation }) {
         reason={gameState.resultReason}
         myTeam={me.team}
         isHost={me.isHost}
-        loading={busyAction === 'game:restart'}
-        onReplay={actions.restartGame}
+        loading={busyAction === 'game:return-lobby'}
+        onBack={navigation.goBack}
         onLobby={actions.returnToLobby}
       />
     </ScreenContainer>
@@ -214,7 +208,7 @@ const styles = StyleSheet.create({
   wideScreen: { maxWidth: 1500, alignSelf: 'center' },
   desktopColumns: { flexDirection: 'row-reverse', alignItems: 'flex-start', justifyContent: 'center', gap: spacing.xl },
   sidebar: { width: 315, flexShrink: 0, gap: spacing.sm },
-  logo: { marginVertical: spacing.lg },
+  logo: { marginVertical: spacing.sm },
   turnSection: { marginBottom: spacing.lg },
   center: { alignItems: 'center', justifyContent: 'center' },
   muted: { color: colors.plum },
@@ -225,7 +219,7 @@ const styles = StyleSheet.create({
   score: { flex: 1, minHeight: 43, flexDirection: 'row-reverse', alignItems: 'center', gap: 5, paddingHorizontal: spacing.sm,
     borderWidth: 2, borderBottomWidth: 5, borderRadius: radius.sm, backgroundColor: colors.plum },
   scoreDot: { width: 7, height: 22, borderRadius: 4 },
-  scoreName: { flex: 1, fontSize: 11 },
+  scoreName: { flex: 1, fontSize: 13 },
   scoreNumber: { fontSize: 18, textAlign: 'center' },
   board: { alignSelf: 'center', flexDirection: 'row', flexWrap: 'wrap', marginVertical: spacing.xs },
   agentActions: { flexDirection: 'row-reverse', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md, marginTop: spacing.lg },

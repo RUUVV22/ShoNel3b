@@ -2,7 +2,6 @@ const assert = require('node:assert/strict');
 const {test} = require('node:test');
 const {RoomManager} = require('../src/game/RoomManager');
 const {STATUS} = require('../src/game/constants');
-const khaserny = require('../src/games/khaserny');
 const {confirmScorpionCards}=require('./scorpion-setup-helper');
 
 function makeRoom(n=4,random=()=>0.999){
@@ -12,22 +11,6 @@ function makeRoom(n=4,random=()=>0.999){
   const room=manager.rooms.get(created.roomCode);
   return {manager,room,code:created.roomCode,ids:room.players.map(p=>p.id)};
 }
-
-test('Khaserny chooses every available question before reusing any in the same category',()=>{
-  const players=Array.from({length:2},(_,i)=>({id:'p'+i,connected:true}));
-  const session=khaserny.createSession(1,Math.random,{players});
-  const seen=[];
-  for(let t=0;t<4;t++){
-    const chooser=players[t%2],recipient=players[(t+1)%2];
-    khaserny.act(session,chooser,{category:'MOVIES',opponentId:recipient.id},()=>0);
-    seen.push(session.question);
-    assert.equal(khaserny.serialize(session,recipient).khaserny.answer,null);
-    khaserny.act(session,recipient,{action:'reveal'});
-    khaserny.act(session,chooser,{action:'correct'});
-  }
-  assert.equal(new Set(seen.slice(0,3)).size,3);
-  assert.equal(seen[3],seen[0]);
-});
 
 test('Scorpion Night cannot skip synchronized phases and forbids self-votes',()=>{
  const {manager,room,ids}=makeRoom();
@@ -89,52 +72,27 @@ test('Scorpion Night finishes voting when connected players vote; disconnected p
  }finally{manager.clear();}
 });
 
-test('Khaserny host can skip disconnected turns but cannot skip connected players',()=>{
-  const {manager,room,ids}=makeRoom();
-  try{
-    manager.selectGame({socketId:'s0',gameId:'KHASERNY'});
-    manager.startGame('s0');
-    assert.throws(()=>manager.gameAction('s0',{action:'recover'}),e=>e.code==='RECOVERY_NOT_NEEDED');
-    manager.disconnect('s0');
-    assert.equal(room.hostId,ids[1]);
-    manager.gameAction('s1',{action:'recover'}); // disconnected question chooser
-    assert.equal(room.gameSession.turn,1);
-    manager.gameAction('s1',{category:'MOVIES',opponentId:ids[0]});
-    manager.gameAction('s1',{action:'recover'}); // disconnected challenged player
-    assert.equal(room.gameSession.turn,2);
-    manager.gameAction('s2',{category:'FOOD',opponentId:ids[1]});
-    manager.gameAction('s1',{action:'reveal'});
-    manager.gameAction('s2',{action:'correct'});
-    manager.gameAction('s3',{action:'correct'});
-    assert.deepEqual(manager.serializeFor(room.roomId,ids[1]).khaserny.waitingJudgeIds,[ids[0]]);
-    manager.gameAction('s1',{action:'recover'}); // missing vote treated as correct
-    assert.equal(room.gameSession.phase,'PICK');
-    assert.equal(room.gameSession.turn,3);
-  }finally{manager.clear();}
-});
-
-test('Bomb game can recover when sender or recipient disconnects',()=>{
-  const {manager,room,ids}=makeRoom(4,()=>0);
-  try{
-    manager.selectGame({socketId:'s0',gameId:'BOMB'});
-    manager.startGame('s0');
-    assert.equal(room.gameSession.bombHolderId,ids[0]);
-    assert.throws(()=>manager.gameAction('s0',{action:'recover'}),e=>e.code==='RECOVERY_NOT_NEEDED');
-    manager.disconnect('s0');
-    assert.equal(room.hostId,ids[1]);
-    assert.equal(manager.serializeFor(room.roomId,ids[1]).bomb.waitingForDisconnected,true);
-    manager.gameAction('s1',{action:'recover'});
-    assert.equal(room.gameSession.eliminatedIds[0],ids[0]);
-    manager.gameAction('s1',{action:'next'});
-    assert.equal(room.gameSession.bombHolderId,ids[1]);
-    manager.gameAction('s1',{action:'pass',targetId:ids[2]});
-    manager.disconnect('s2');
-    manager.gameAction('s1',{action:'recover'});
-    assert.equal(room.gameSession.eliminatedIds[1],ids[2]);
-    assert.equal(room.gameSession.aliveIds.length,2);
-    manager.gameAction('s1',{action:'next'});
-    manager.gameAction('s1',{action:'pass',targetId:ids[3]});
-    manager.gameAction('s3',{action:'guess',targetId:ids[1]});
-    assert.equal(room.status,STATUS.FINISHED);
-  }finally{manager.clear();}
+test('All game choices derive their playable count from the actual room roster',()=>{
+ const m=new RoomManager({random:()=>0.15});
+ const session=m.createRoom({name:'المضيف',socketId:'s0'});
+ for(let i=1;i<20;i++)m.joinRoom({roomCode:session.roomCode,name:'لاعب '+i,socketId:'s'+i});
+ const room=m.rooms.get(session.roomCode);
+ assert.equal(room.players.length,20);
+ assert.equal(m.serializeFor(session.roomCode,room.players[0].id).maxPlayers,20);
+ assert.throws(()=>m.joinRoom({roomCode:session.roomCode,name:'زيادة',socketId:'s20'}),e=>e.code==='ROOM_FULL');
+ for(const gameId of ['CODENAMES','WEREWOLF','DRAWING']){
+  m.selectGame({socketId:'s0',gameId});
+  if(gameId==='WEREWOLF'){
+   // Fixed 16-card deck (+3 center cards) supports at most 13 players.
+   assert.equal(m.canStart(room),false);
+   continue;
+  }
+  assert.equal(m.canStart(room),true,gameId+' supports current room');
+  m.startGame('s0');
+  assert.equal(room.status,STATUS.ACTIVE);
+  if(gameId==='DRAWING')assert.equal(Object.keys(room.gameSession.scores).length,20);
+  room.status=STATUS.FINISHED;
+  m.returnToLobby('s0');
+ }
+ m.clear();
 });
