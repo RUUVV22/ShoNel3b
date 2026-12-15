@@ -6,7 +6,7 @@ import {ScorpionPokerCard} from './ScorpionPokerCard';
 import {getScorpionSelectionCards,SCORPION_ROLE_BY_ID} from '../constants/scorpionAssets';
 import {colors} from '../theme/colors';
 
-export function WerewolfRoleSetup({viewportWidth,compactHeight,game,editable,busy,onToggle,onConfirm}) {
+export function WerewolfRoleSetup({condensed,viewportWidth,compactHeight,game,editable,busy,onToggle,onConfirm}) {
  const width=viewportWidth;
  const allCards=useMemo(()=>getScorpionSelectionCards(game.playerCount),[game.playerCount]);
  const selected=new Set(game.selectedCards||[]);
@@ -18,7 +18,7 @@ export function WerewolfRoleSetup({viewportWidth,compactHeight,game,editable,bus
   (!counts.MASON||counts.MASON===2);
  const narrow=width<900;
  const gap=narrow?7:12;
- const columns=width<690?5:width<1100?8:width<1450?10:12;
+ const columns=(width<690?5:width<1100?8:width<1450?10:12)+(condensed?2:0);
  const usableWidth=Math.max(320,width-(narrow?48:90));
  const cardWidth=Math.min(126,Math.max(46,Math.floor((usableWidth-(columns-1)*gap)/columns)-14));
  const selectedStyle=st.selected;
@@ -77,8 +77,8 @@ const st=StyleSheet.create({
  countCaption:{color:colors.cream,fontSize:11},
  scroller:{flex:1,minHeight:0,alignSelf:'stretch'},
  cards:{flexDirection:'row-reverse',flexWrap:'wrap',justifyContent:'center',alignItems:'flex-start',paddingTop:4},
- tile:{borderWidth:2,borderRadius:11,borderColor:'#774961',backgroundColor:'#51253b',position:'relative',alignItems:'center',justifyContent:'center'},
- selected:{borderColor:colors.coral,backgroundColor:'#7f3546',borderWidth:3},
+ tile:{borderWidth:2,borderRadius:11,borderColor:'#ce9966',backgroundColor:'#261226',position:'relative',alignItems:'center',justifyContent:'center'},
+ selected:{borderColor:colors.mustard,backgroundColor:'#7f3546',borderWidth:3},
  unavailable:{opacity:.55},
  tick:{position:'absolute',top:0,right:0,width:23,height:23,borderRadius:12,
   backgroundColor:colors.coral,borderColor:colors.cream,borderWidth:1,justifyContent:'center',alignItems:'center'},

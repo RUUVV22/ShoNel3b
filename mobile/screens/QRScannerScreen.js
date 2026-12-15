@@ -1,3 +1,4 @@
+import {LayoutChoice,useLayoutChoice} from '../components/LayoutChoice';
 import React, { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
@@ -12,6 +13,7 @@ import { colors } from '../theme/colors';
 import { radius, spacing } from '../theme/layout';
 
 export function QRScannerScreen({ navigation }) {
+  const layout=useLayoutChoice('QRScanner');
   const [permission, requestPermission] = useCameraPermissions();
   const [scanned, setScanned] = useState(false);
   const { showNotice } = useGame();
@@ -19,8 +21,9 @@ export function QRScannerScreen({ navigation }) {
   if (!permission) return <ScreenContainer scroll={false} />;
   if (!permission.granted) {
     return (
-      <ScreenContainer scroll={false} contentStyle={styles.permissionScreen}>
-        <Ionicons name="camera-outline" size={60} color={colors.gold} />
+      <ScreenContainer contentStyle={styles.permissionScreen}>
+        <LayoutChoice layout={layout}/>
+        <Ionicons name="camera-outline" size={layout.compact?34:60} color={colors.gold} />
         <ArabicText weight="bold" style={styles.permissionTitle}>السماح باستخدام الكاميرا</ArabicText>
         <ArabicText style={styles.permissionText}>تُستخدم الكاميرا فقط لمسح رمز QR الخاص بالغرفة.</ArabicText>
         <PrimaryButton title="السماح بالكاميرا" icon="camera" onPress={requestPermission} />
@@ -50,8 +53,8 @@ export function QRScannerScreen({ navigation }) {
         onBarcodeScanned={scanned ? undefined : handleScan}
       />
       <View style={styles.scrim}>
-        <GameHeader title="مسح رمز الغرفة" onBack={() => navigation.goBack()} />
-        <View style={styles.scanArea}>
+        <GameHeader layout={layout} title="مسح رمز الغرفة" onBack={() => navigation.goBack()} />
+        <View style={[styles.scanArea,layout.compact&&{width:195,height:195}]}>
           <View style={styles.cornerTopRight} />
           <View style={styles.cornerTopLeft} />
           <View style={styles.cornerBottomRight} />
@@ -74,6 +77,6 @@ const styles = StyleSheet.create({
   cornerBottomLeft: { ...corner, bottom: 0, left: 0, borderBottomWidth: 4, borderLeftWidth: 4, borderBottomLeftRadius: radius.md },
   help: { color: colors.white, textAlign: 'center', fontSize: 16, backgroundColor: 'rgba(0,0,0,0.45)', borderRadius: radius.pill, paddingVertical: spacing.sm, paddingHorizontal: spacing.lg, alignSelf: 'center' },
   permissionScreen: { alignItems: 'center', justifyContent: 'center', gap: spacing.lg },
-  permissionTitle: { fontSize: 24, textAlign: 'center' },
-  permissionText: { color: colors.muted, fontSize: 14, textAlign: 'center', maxWidth: 320 },
+  permissionTitle: { color:colors.plum,fontSize: 24, textAlign: 'center' },
+  permissionText: { color: colors.inkMuted, fontSize: 14, textAlign: 'center', maxWidth: 320 },
 });

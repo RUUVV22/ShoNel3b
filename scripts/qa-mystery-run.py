@@ -1,5 +1,5 @@
-"""Full mystery browser playthrough. Use the web export in README's Playwright section first.
-Run with --record for a silent multi-perspective MP4 (ffmpeg and ffprobe on PATH).
+"""Full browser playthrough for mystery (default), --scorpion or --drawing. Use the web export in README's Playwright section first.
+Run with --record for a multi-perspective MP4 (ffmpeg and ffprobe on PATH).
 """
 import json
 import re
@@ -12,7 +12,9 @@ from tempfile import TemporaryDirectory
 from playwright.sync_api import sync_playwright, expect
 
 BASE = 'http://127.0.0.1:3197'
-OUT = Path('output/playwright/mystery-run')
+GAME='scorpion' if '--scorpion' in sys.argv else 'drawing' if '--drawing' in sys.argv else 'mystery'
+OUT = Path('output/playwright')/(GAME+'-run')
+TITLE={'scorpion':'ليلة العقارب','drawing':'ارسمها','mystery':'مين وراها؟  •  سر القصر'}[GAME]
 LIVE = '--live' in sys.argv
 RECORD = '--record' in sys.argv
 SIZE = {'width': 1280, 'height': 1024}
@@ -30,6 +32,11 @@ server.start(3197,'127.0.0.1').then(()=>{
   process.stdin.on('end',()=>server.stop());
 });
 """
+
+
+if GAME!='mystery':
+    SIZE={'width':1280,'height':760}
+    FIXTURE=FIXTURE.replace('seed=1187','seed=142' if GAME=='scorpion' else 'seed=2663')
 
 
 def wait(p,ms=800):
@@ -63,7 +70,7 @@ def propose(p,who,item):
 
 
 def play(pages,cuts):
-    host,second,third=pages
+    host,second,third=pages[:3]
 
     def cut(p,title):
         if LIVE:
@@ -84,7 +91,7 @@ def play(pages,cuts):
         cut(asked,'استلام الدليل عند '+names[pages.index(asked)])
         wait(asked,870)
 
-    names=['نور','ليلى','آدم']
+    names=['نور','ليلى','آدم','عمر']
     if LIVE:
         host.bring_to_front()
     host.goto(BASE)
@@ -103,6 +110,8 @@ def play(pages,cuts):
         wait(p,680)
         press(p,'يلا فوت!',620)
         see(p,'غرفة الشِلّة')
+    if GAME!='mystery':
+        return party_round(pages,names,cut)
     cut(host,'اختيار اللعبة والمحققين')
     press(host,'WHO DID IT?')
     for p,name in zip(pages,['سالم','زينب','نبيل']):
@@ -169,10 +178,182 @@ def play(pages,cuts):
     print('Completed four turns, three private reveals and a unanimous results screen. Room',code,flush=True)
 
 
+def party_round(pages,names,cut):
+    h,s=pages[:2]
+    if GAME=='drawing':
+        return drawing_round(pages,names,cut)
+    cut(h,'اختيار بطاقات ليلة العقارب')
+    press(h,'Scorpion Night')
+    press(h,'يلا نلعب!')
+    for key in ['SCORPION:0','SEER:0','VILLAGER:0','VILLAGER:1','VILLAGER:2','HUNTER:0','TANNER:0']:
+        h.get_by_test_id('role-'+key).click()
+        wait(h,550)
+    press(h,'اعتمد البطاقات ووزّعها',1700)
+    cut(h,'اكتشاف الأدوار')
+    for p in pages:
+        p.set_default_timeout(38000)
+        press(p,'شوف بطاقتك',200)
+    wait(h,2100)
+    cut(s,'بطاقة ليلى')
+    wait(s,1300)
+    for p in pages:
+        press(p,'حفظت دوري • جاهز',250)
+    cut(s,'العقرب يفحص بطاقة من الوسط')
+    press(s,'بطاقة الوسط 1',800)
+    press(s,'تأكيد',2900)
+    cut(h,'العرّافة تكشف هوية ليلى')
+    h.get_by_test_id('seat-1').click()
+    wait(h,700)
+    press(h,'تأكيد',3000)
+    see(h,'جاهز للتصويت')
+    cut(h,'النقاش ومراجعة معلومات الليل')
+    press(h,'معلوماتي',3000)
+    press(h,'إخفاء معلوماتي')
+    for p in pages:
+        press(p,'جاهز للتصويت',310)
+    cut(h,'التصويت')
+    for i,p in enumerate(pages):
+        target=0 if i==1 else 1
+        p.get_by_test_id('seat-'+str(target)).click()
+        wait(p,620)
+        press(p,'تصويت • '+names[target],360)
+    for p in pages:
+        see(p,'أهل الحارة فازوا!')
+    cut(h,'كشف البطاقات وفوز أهل الحارة')
+    snap(h,'result')
+    wait(h,4500)
+    press(h,'العودة للوبي')
+    for p in pages: see(p,'غرفة الشِلّة')
+    wait(h,1200)
+
+
+def drawing_round(pages,names,cut):
+    from math import sin,cos,pi
+    h=pages[0]
+    press(h,'Draw It!')
+    press(h,'يلا نلعب!')
+    for p in pages:
+        p.set_default_timeout(14000)
+    for i,(artist,word,wrong) in enumerate(zip(pages,['بيت','شمس','سمكة'],['خيمة','زهرة','حوت'])):
+        see(artist,'اختار كلمة وارسمها بدون حروف')
+        cut(artist,'دور '+names[i]+' في الرسم')
+        press(artist,word,800)
+        pad=artist.get_by_test_id('sketchpad')
+        box=pad.bounding_box()
+
+        def stroke(*points):
+            for k,(x,y) in enumerate(points):
+                artist.mouse.move(box['x']+x*box['width']/600,box['y']+y*box['height']/400,
+                                  steps=1 if not k else 2 if len(points)>14 else 8)
+                if not k: artist.mouse.down()
+            artist.mouse.up()
+            wait(artist,95)
+
+        def oval(x,y,rx,ry):
+            stroke(*[(x+rx*cos(t*pi/18),y+ry*sin(t*pi/18)) for t in range(37)])
+
+        def ink(name): press(artist,name,190)
+        if i==0:
+            ink('برتقالي')
+            stroke((105,175),(300,40),(495,175),(105,175))
+            stroke((390,102),(390,55),(430,55),(430,129))
+            ink('برقوقي')
+            stroke((133,175),(133,345),(467,345),(467,175))
+            stroke((262,345),(262,233),(332,233),(332,345))
+            oval(314,291,4,4)
+            ink('أزرق')
+            for x in [175,367]:
+                stroke((x,210),(x+60,210),(x+60,268),(x,268),(x,210))
+                stroke((x+30,210),(x+30,268))
+                stroke((x,239),(x+60,239))
+            ink('أخضر')
+            stroke((50,346),(555,346))
+        elif i==1:
+            ink('ذهبي')
+            oval(300,200,104,104)
+            ink('برتقالي')
+            for j in range(12):
+                a=j*pi/6
+                stroke(*[(300+r*cos(a),200+r*sin(a)) for r in (125,172)])
+            ink('برقوقي')
+            for x in [268,332]: oval(x,179,6,10)
+            stroke(*[(300+45*cos(t*pi/20),211+35*sin(t*pi/20)) for t in range(21)])
+        else:
+            ink('أزرق')
+            oval(280,202,151,93)
+            stroke((430,201),(520,122),(520,282),(430,201))
+            stroke((242,111),(313,62),(344,118))
+            ink('برتقالي')
+            stroke((278,192),(349,163),(330,222),(278,192))
+            stroke((216,125),(232,172),(233,223),(209,282))
+            ink('برقوقي')
+            oval(177,181,9,9)
+            stroke((137,227),(159,233),(181,221))
+            ink('أزرق')
+            for j in range(3): oval(100-j*16,145-j*40,9+j*3,9+j*3)
+        first,other=pages[(i+1)%3],pages[(i+2)%3]
+        cut(first,'تخمين '+names[(i+1)%3])
+        def guess(p,answer):
+            p.get_by_role('textbox',name='تخمينك').fill(answer)
+            wait(p,720)
+            press(p,'خمّن',850)
+        guess(first,wrong)
+        guess(first,word)
+        see(first,'صح! استنّى باقي الشلّة')
+        cut(other,'التخمين الأخير وكشف الكلمة')
+        guess(other,word)
+        for p in pages:
+            see(p,'الكلمة هي '+word)
+        wait(other,2200)
+    for p in pages: see(p,'النتيجة النهائية')
+    cut(h,'الترتيب النهائي')
+    snap(h,'result')
+    wait(h,3400)
+    press(h,'العودة للّمة')
+    for p in pages: see(p,'غرفة الشِلّة')
+
+
+def publish(source,target):
+    # Windows media indexers may briefly hold a handle on a new video.
+    for _ in range(15):
+        try:
+            source.replace(target)
+            return
+        except PermissionError:
+            time.sleep(.45)
+    from shutil import copyfile
+    copyfile(source,target)
+
+
+def narration(target,chapters):
+    # Playwright captures video only. Align the bundled Arabic narrator with
+    # the actual phase boundaries of this particular seven-card selection.
+    times=[t for t,_ in chapters]
+    night=times[4]-.25
+    dawn=times[6]
+    cues=[(times[2]-1.4,'reveal_role'),(night,'night_start'),
+          (night+6.1,'scorpions_open'),(dawn-26.5,'scorpions_close'),
+          (dawn-22.5,'seer_open'),(dawn-3,'seer_close'),(dawn,'dawn'),
+          (times[7]-.2,'vote_early'),(times[8]-.25,'reveal_results')]
+    args=[]
+    filters=[]
+    for i,(at,name) in enumerate(cues):
+        args.extend(['-i',f'assets/scorpion-narration/{name}.mp3'])
+        filters.append(f'[{i+1}:a]adelay={int(at*1000)}:all=1[a{i}]')
+    labels=''.join(f'[a{i}]' for i in range(len(cues)))
+    filters.append(labels+f'amix=inputs={len(cues)}:normalize=0,alimiter=limit=0.96,apad[voice]')
+    with TemporaryDirectory(dir=target.parent) as tmp:
+        final=Path(tmp)/'narrated.mp4'
+        subprocess.run(['ffmpeg','-v','error','-i',str(target),*args,'-filter_complex',';'.join(filters),
+            '-map','0:v','-map','[voice]','-map_chapters','0','-c:v','copy','-c:a','aac','-b:a','160k',
+            '-shortest','-movflags','+faststart',str(final)],check=True)
+        publish(final,target)
+
+
 def add_chapters(target,chapters):
     duration=float(subprocess.check_output(['ffprobe','-v','error','-show_entries','format=duration',
         '-of','csv=p=0',str(target)]))
-    metadata=[';FFMETADATA1','title=مين وراها؟  •  سر القصر']
+    metadata=[';FFMETADATA1','title='+TITLE]
     for i,(at,title) in enumerate(chapters):
         until=chapters[i+1][0] if i+1<len(chapters) else duration
         metadata.extend(['[CHAPTER]','TIMEBASE=1/1000',f'START={round(at*1000)}',
@@ -183,7 +364,7 @@ def add_chapters(target,chapters):
         finished=Path(tmp)/'indexed.mp4'
         subprocess.run(['ffmpeg','-v','error','-i',str(target),'-i',str(info),'-map','0:v:0',
             '-map_metadata','1','-map_chapters','1','-c','copy','-movflags','+faststart',str(finished)],check=True)
-        finished.replace(target)
+        publish(finished,target)
 
 
 def export(pages,starts,cuts,end):
@@ -202,12 +383,13 @@ def export(pages,starts,cuts,end):
         filters.append(f'[{who}:v]trim=start={begin:.3f}:duration={until-at:.3f},setpts=PTS-STARTPTS[t{i}]')
     labels=''.join(f'[t{i}]' for i in range(len(cuts)))
     filters.append(labels+f'concat=n={len(cuts)}:v=1:a=0[out]')
-    target=OUT/'mystery.mp4'
+    target=OUT/(GAME+'.mp4')
     subprocess.run(['ffmpeg','-v','error','-y',*inputs,'-filter_complex',';'.join(filters),
         '-map','[out]','-c:v','libx264','-crf','17','-preset','fast','-pix_fmt','yuv420p',
         '-movflags','+faststart',str(target)],check=True)
     (OUT/'chapters.json').write_text(json.dumps(chapters,ensure_ascii=False,indent=2),encoding='utf8')
     add_chapters(target,chapters)
+    if GAME=='scorpion': narration(target,chapters)
     print('Saved',target,flush=True)
 
 
@@ -223,7 +405,7 @@ def run():
         pages,starts,cuts,errors=[],[],[],[]
         options={'record_video_dir':tmp,'record_video_size':SIZE} if RECORD else {}
         try:
-            for i in range(3):
+            for i in range(4 if GAME=='scorpion' else 3):
                 p=browser.new_page(no_viewport=True,**options) if LIVE else browser.new_page(viewport=SIZE,**options)
                 starts.append(time.monotonic())
                 pages.append(p)

@@ -1,3 +1,4 @@
+import {useLayoutChoice} from '../components/LayoutChoice';
 import React, { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
@@ -14,6 +15,7 @@ import { colors } from '../theme/colors';
 import { radius, spacing } from '../theme/layout';
 
 export function JoinRoomScreen({ navigation, route }) {
+  const layout=useLayoutChoice('JoinRoom');
   const { actions, busyAction, lastName, session, gameState } = useGame();
   const { t } = useLanguage();
   const [name, setName] = useState('');
@@ -36,16 +38,19 @@ export function JoinRoomScreen({ navigation, route }) {
   };
   return (
     <ScreenContainer keyboard contentStyle={styles.content}>
-      <GameHeader title={t('انضم للشِلّة!', 'JOIN GAME NIGHT')} subtitle={t('رمز صغير وبصير كلنا مع بعض', 'One code brings everyone together')}
+      <GameHeader layout={layout} title={t('انضم للشِلّة!', 'JOIN GAME NIGHT')} subtitle={t('رمز صغير وبصير كلنا مع بعض', 'One code brings everyone together')}
         onBack={() => navigation.goBack()} />
-      <View style={styles.intro}>
+      {!layout.compact&&<View style={styles.intro}>
         <BrandLogo size={116} />
         <View style={styles.introText}>
           <ArabicText weight="extraBold" style={styles.heading}>{t('مين مستنّيك؟', "YOU'RE INVITED!")}</ArabicText>
           <ArabicText style={styles.description}>{t('هات رمز الغرفة وفوت عالطاولة!', 'Enter your room code and pull up a chair.')}</ArabicText>
         </View>
-      </View>
-      <View style={styles.formCard}>
+      </View>}
+      <View style={[styles.formCard,layout.compact&&{padding:14,gap:12,borderRadius:14}]}>
+        <View pointerEvents="none" style={{position:'absolute',left:0,right:0,top:52,borderColor:colors.line,borderTopWidth:1,borderStyle:'dashed'}}/>
+        <View style={{position:'absolute',left:-11,top:42,width:20,height:20,borderRadius:10,backgroundColor:colors.cream}}/>
+        <View style={{position:'absolute',right:-11,top:42,width:20,height:20,borderRadius:10,backgroundColor:colors.cream}}/>
         <ArabicText weight="extraBold" style={styles.formTitle}>{t('بطاقة دخول اللمّة', 'YOUR INVITATION')}</ArabicText>
         <FormField label={t('رمز الغرفة', 'Room code')} icon="keypad-outline" value={roomCode}
           onChangeText={v => setRoomCode(v.toUpperCase().replace(/[^A-Z2-9]/g, '').slice(0,5))}
@@ -66,14 +71,14 @@ export function JoinRoomScreen({ navigation, route }) {
   );
 }
 const styles = StyleSheet.create({
-  content: { justifyContent: 'center', maxWidth: 560, width: '100%', alignSelf: 'center' },
+  content: { justifyContent: 'flex-start', maxWidth: 560, width: '100%', alignSelf: 'center' },
   intro: { flexDirection: 'row-reverse', alignItems: 'center', gap: spacing.sm, marginBottom: spacing.lg },
   introText: { flex: 1 },
   heading: { color: colors.plum, fontSize: 29 },
   description: { color: colors.inkMuted, fontSize: 13 },
-  formCard: { gap: spacing.md, padding: spacing.lg, borderWidth: 2.5, borderBottomWidth: 8,
+  formCard: { overflow:'hidden', gap: spacing.md, padding: spacing.lg, borderWidth: 2.5, borderBottomWidth: 8,
     borderColor: colors.plum, borderRadius: radius.lg, backgroundColor: colors.plum },
-  formTitle: { color: colors.mustard, fontSize: 21 },
+  formTitle: { color: colors.mustard, fontSize: 21,marginBottom:12 },
   codeInput: { writingDirection: 'ltr', textAlign: 'center', letterSpacing: 7, fontSize: 23 },
   dividerRow: { flexDirection: 'row-reverse', alignItems: 'center', gap: spacing.sm },
   divider: { height: 1, flex: 1, backgroundColor: colors.line },

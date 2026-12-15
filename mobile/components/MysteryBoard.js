@@ -104,9 +104,9 @@ export function MysteryBoard({game,viewerId,onPreview,disabled,ratio=1,focus,set
        </Pressable>;
      })}
      {width>0&&tokens.map(token=>{
-       const size=Math.min(34,Math.max(16,unit*.52));
+       const size=Math.min(44,Math.max(18,unit*(token.active?.67:.54)));
        return <Image key={token.id} pointerEvents="none" source={PORTRAITS[game.characters[token.id]]}
-        style={[at({...token,y:token.y+.65},size,size),{borderWidth:2,borderRadius:size/2,borderColor:token.active?colors.mustard:token.color}]}/>;
+        style={[at({...token,y:token.y+.65},size,size),{borderWidth:token.active?3:2,borderRadius:size/2,shadowColor:colors.plum,shadowOpacity:.85,shadowRadius:3,shadowOffset:{width:0,height:2},borderColor:token.active?colors.mustard:token.color}]}/>;
      })}
    </View>
  </View>;
@@ -118,7 +118,7 @@ export function MysteryNotebook({game,send,busy=false}){
  return <View style={st.book}>
   <View style={st.bookTitle}><ArabicText weight="extraBold" style={st.title}>{t('دفتر المحقق السري','Private Detective Notebook')}</ArabicText>
   </View>
-  <ArabicText style={st.bookHint}>{t('علاماتك محفوظة عند السيرفر ومش ظاهرة لأي لاعب غيرك. انقر لتغيير العلامة.','Your private markings are saved on the server. Tap a card to change its mark.')}</ArabicText>
+  <ArabicText style={st.bookHint}>{t('دفترك إلك وحدك. اضغط على الدليل لتغيير علامته.','Your private markings are saved on the server. Tap a card to change its mark.')}</ArabicText>
   <View style={st.header}>{[['suspect',t('الأشخاص','People')],['location',t('الأماكن','Rooms')],['item',t('الأغراض','Items')]].map(([id,name])=>
     <Pressable key={id} accessibilityRole="tab" accessibilityState={{selected:category===id}}
       style={{flex:1,paddingVertical:12,borderRadius:8,backgroundColor:category===id?colors.mustard:'#efd8ae'}} onPress={()=>setCategory(id)}>

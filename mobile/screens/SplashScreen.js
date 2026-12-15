@@ -1,3 +1,4 @@
+import {Playbill} from '../components/Playbill';
 import React, { useEffect, useRef } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
 import { BrandLogo } from '../components/BrandLogo';
@@ -26,8 +27,8 @@ export function SplashScreen({ navigation }) {
       <View style={styles.sunTop} />
       <View style={styles.sunBottom} />
       <Animated.View style={[styles.poster, { opacity: fade, transform: [{ scale: pop }] }]}>
-        <View style={styles.tape} />
-        <BrandLogo size={254} />
+        <Playbill/>
+        <BrandLogo size={196} />
         <View style={styles.rule} />
         <ArabicText weight="extraBold" style={styles.subtitle}>{t('لمّة أحلى، ألعاب أكثر!', 'MORE GAMES. MORE MEMORIES.')}</ArabicText>
         <ArabicText style={styles.body}>{t('جمّع الشِلّة واختاروا اللعبة', 'Get the gang together and pick a game')}</ArabicText>
@@ -43,7 +44,7 @@ export function SplashScreen({ navigation }) {
 }
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.cream, alignItems: 'center', justifyContent: 'center', padding: spacing.lg, overflow: 'hidden' },
-  poster: { alignItems: 'center', justifyContent: 'center', width: '100%', maxWidth: 480, minHeight: 450, borderWidth: 3, borderBottomWidth: 9, borderColor: colors.plum,
+  poster: { alignItems: 'center', justifyContent: 'center', width: '100%', maxWidth: 480, overflow:'hidden',minHeight: 340, borderWidth: 3, borderBottomWidth: 9, borderColor: colors.plum,
     borderRadius: 36, backgroundColor: colors.plum, padding: spacing.lg, shadowColor: colors.plum, shadowOpacity: 0.32, shadowRadius: 0, shadowOffset: { width: 7, height: 9 } },
   tape: { width: 90, height: 15, backgroundColor: colors.mustard, position: 'absolute', top: -10, transform: [{ rotate: '-4deg' }], borderWidth: 1.5, borderColor: colors.plum },
   sunTop: { position: 'absolute', width: 180, height: 180, borderRadius: 90, backgroundColor: colors.mustard, top: -76, right: -65, borderWidth: 3, borderColor: colors.plum },

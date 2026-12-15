@@ -1,3 +1,4 @@
+import {useLayoutChoice} from '../components/LayoutChoice';
 import {OrientationChoice} from '../components/GameStage';
 import React, { useEffect, useRef } from 'react';
 import { Alert, Platform, Pressable, StyleSheet, View } from 'react-native';
@@ -22,6 +23,7 @@ import { roomJoinUrl } from '../utils/deepLinks';
 import { soundService } from '../services/sounds';
 
 export function LobbyScreen({ navigation }) {
+  const layout=useLayoutChoice('Lobby');
   const { actions, busyAction, connectionStatus, gameState, session, showNotice } = useGame();
   const { t } = useLanguage();
   const [showAll, setShowAll] = React.useState(false);
@@ -89,7 +91,7 @@ export function LobbyScreen({ navigation }) {
 
   return (
     <ScreenContainer scrollRef={scrollRef} contentStyle={styles.content}>
-      <GameHeader title={t('غرفة الشِلّة', 'THE GAME ROOM')} subtitle={t('الكل هون.. شو نلعب؟', "Everyone's here. What's next?")} onBack={navigation.goBack} rightIcon="exit-outline" rightLabel="مغادرة الغرفة" onRightPress={leave} />
+      <GameHeader layout={layout} title={t('غرفة الشِلّة', 'THE GAME ROOM')} subtitle={t('الكل هون.. شو نلعب؟', "Everyone's here. What's next?")} onBack={navigation.goBack} rightIcon="exit-outline" rightLabel="مغادرة الغرفة" onRightPress={leave} />
       <View style={styles.pills}>
         <ConnectionPill status={connectionStatus} />
         <View style={styles.hostPill}>
@@ -101,11 +103,11 @@ export function LobbyScreen({ navigation }) {
       </View>
 
       {!selectedGame || showAll ? <>
-      <View style={styles.roomPanel}>
-        <View style={styles.roomHeading}>
+      <View style={[styles.roomPanel,layout.compact&&{padding:12,gap:7}]}>
+        {!layout.compact&&<View style={styles.roomHeading}>
           <ArabicText weight="extraBold" style={styles.roomHeadingText}>{t('بطاقة اللمّة', 'YOUR PARTY PASS')}</ArabicText>
           <ArabicText style={styles.roomInstructions}>{t('ابعث الرمز لأصحابك وخلي اللمّة تكبر!', 'Share your code and gather the gang!')}</ArabicText>
-        </View>
+        </View>}
         <RoomCode code={gameState.roomId} onCopied={() => showNotice(t('نسخنا الرمز!', 'Room code copied!'), 'success')} />
         <View style={styles.qrWrap}>
           <QRCodeDisplay roomCode={gameState.roomId} compact />
@@ -141,27 +143,31 @@ export function LobbyScreen({ navigation }) {
       </View>
       {serverNeedsUpdate ? <View style={styles.readiness}><Ionicons name="warning-outline" size={22} color={colors.plum}/><ArabicText style={styles.readinessText}>{t('السيرفر المتصل قديم! لازم تحدّث وتشغّل الـ Node.js backend الجديد (مش بس الويب). افحص عنوان السيرفر من الإعدادات بالصفحة الرئيسية.','This room is connected to an older backend. Deploy/restart the updated Node.js game server, not just the website. Check your server address in Home settings.')}</ArabicText></View> : null}
       </> : <RoomCode code={gameState.roomId} onCopied={() => showNotice('نسخنا الرمز', 'success')} />}
+      <View style={{flexDirection:'row-reverse',flexWrap:'wrap',gap:8}}>
       {(gameState.availableGames || []).filter(g => ['CODENAMES','WEREWOLF','MEN_WARAHA','DRAWING'].includes(g.id)
         && (!selectedGame || showAll || g.id===selectedGame.id)).map(game => {
+        const shelf=!layout.compact&&(!selectedGame||showAll);
         const selected = game.id === gameState.selectedGameId;
         return (
           <Pressable key={game.id} accessibilityRole="button" accessibilityLabel={game.englishTitle || game.title}
             accessibilityState={{ selected, disabled: !isHost }}
             disabled={!isHost || busyAction === 'lobby:select-game'}
             onPress={async () => {if (selected) setShowAll(!showAll); else if ((await actions.selectGame(game.id)).ok) setShowAll(false);}}
-            style={({ pressed }) => [styles.gameOption, selected && styles.gameSelected, pressed && styles.pressed]}>
-            <GameLogo id={game.id} size={65} compact />
-            <View style={styles.gameCopy}>
+            style={({ pressed }) => [styles.gameOption, {flexGrow:1,flexBasis:shelf?'46%':'100%',minWidth:0},
+              shelf&&{flexDirection:'column',padding:7,gap:4,marginVertical:0}, selected && styles.gameSelected, pressed && styles.pressed]}>
+            <GameLogo id={game.id} size={52} compact={!shelf} fluid={shelf}/>
+            <View style={[styles.gameCopy,shelf&&{flex:0,alignItems:'center'}]}>
               <ArabicText weight="extraBold" style={styles.gameTitle}>{t(game.title, game.englishTitle || game.title)}</ArabicText>
-              <ArabicText style={styles.gameDesc}>{t(game.description, game.englishDescription || 'The secret-word party challenge')}</ArabicText>
-              <ArabicText weight="medium" style={styles.gamePlayers}>{connectedCount} {t('بالغرفة', 'in room')} • {game.minPlayers}{t(' إلى ','–')}{game.maxPlayers} {t('لاعبين', 'players')}</ArabicText>
+              {!shelf&&<ArabicText style={styles.gameDesc}>{t(game.description, game.englishDescription || 'The secret-word party challenge')}</ArabicText>}
+              <ArabicText weight="medium" style={styles.gamePlayers}>{game.minPlayers}{t(' إلى ','–')}{game.maxPlayers} {t('لاعبين', 'players')}</ArabicText>
             </View>
-            <View style={[styles.selectMark, selected && styles.selectMarkActive]}>
+            <View style={[styles.selectMark,shelf&&{position:'absolute',top:5,right:5,backgroundColor:colors.mustard,width:25,height:25}, selected && styles.selectMarkActive]}>
               <Ionicons name={selected ? 'checkmark' : 'add'} color={colors.plum} size={23} />
             </View>
           </Pressable>
         );
       })}
+      </View>
       {selectedGame && !showAll && <OrientationChoice key={selectedGame.id} id={selectedGame.id}/>}
       {selectedGame && <PrimaryButton compact variant="ghost" icon={showAll?'chevron-up':'chevron-down'}
         title={showAll?t('العودة للتحضير','Back to setup'):t('الدعوة واللاعبون والألعاب','Invites, players & games')}
@@ -177,10 +183,10 @@ export function LobbyScreen({ navigation }) {
           </View>
           <ArabicText style={styles.teamHelp}>{t('اختار فريقك. المضيف بقدر يغيّر الأدوار وينقل اللاعبين.', 'Join a team. The host can manage roles and players.')}</ArabicText>
           <View style={styles.teams}>
-            <TeamPanel team={TEAM.RED} players={redPlayers}
+            <TeamPanel compact={layout.compact} team={TEAM.RED} players={redPlayers}
               selected={me?.team === TEAM.RED} joining={busyAction === 'lobby:choose-team'}
               onJoin={() => actions.chooseTeam(TEAM.RED)} {...playerListProps} />
-            <TeamPanel team={TEAM.BLUE} players={bluePlayers}
+            <TeamPanel compact={layout.compact} team={TEAM.BLUE} players={bluePlayers}
               selected={me?.team === TEAM.BLUE} joining={busyAction === 'lobby:choose-team'}
               onJoin={() => actions.chooseTeam(TEAM.BLUE)} {...playerListProps} />
           </View>

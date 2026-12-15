@@ -102,6 +102,13 @@ export function createTabletop(canvas, gl, board, refresh, fail) {
   base.rotateX(Math.PI/2);
   const head = new THREE.SphereGeometry(.155,12,8);
   head.translate(0,0,.68);
+  const ring=new THREE.TorusGeometry(.305,.037,6,28);
+  ring.translate(0,0,.085);
+  const collar=new THREE.TorusGeometry(.176,.032,6,20);
+  collar.translate(0,0,.49);
+  const rim=new THREE.DirectionalLight(0xb3cfff,.65);
+  rim.position.set(4,9,6);
+  scene.add(rim);
   // Lantern dust above the board and starlight in the open night sky.
   const motes=new THREE.BufferGeometry();
   const xyz=[];
@@ -149,6 +156,8 @@ export function createTabletop(canvas, gl, board, refresh, fail) {
       pieces.clear();
       for (const p of tokens) {
         pawn(base,p.color,p.x,p.y);
+        pawn(ring,p.active?'#ffca44':'#351326',p.x,p.y);
+        pawn(collar,'#ffe5ac',p.x,p.y);
         pawn(head,p.active?'#f2b529':'#fff0cf',p.x,p.y);
       }
       key.color.set(night?0xb09acc:0xffe4c0);
@@ -158,7 +167,7 @@ export function createTabletop(canvas, gl, board, refresh, fail) {
       return true;
     },
     dispose() {
-      for (const item of [geometry,paint,base,head,...materials.values()]) item.dispose();
+      for (const item of [geometry,paint,base,head,ring,collar,...materials.values()]) item.dispose();
       motes.dispose(); glints.dispose(); disposed=true; texture.dispose(); shell.dispose(); sky.dispose();
       key.shadow.dispose();
       // Three's WebGLAnimation expects a browser-style global even if the

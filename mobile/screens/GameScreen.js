@@ -1,3 +1,4 @@
+import {useLayoutChoice} from '../components/LayoutChoice';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ScrollView, Alert, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { ScreenContainer } from '../components/ScreenContainer';
@@ -17,6 +18,7 @@ import { colors, teamColor } from '../theme/colors';
 import { radius, spacing } from '../theme/layout';
 
 export function GameScreen({ navigation,viewport }) {
+  const layout=useLayoutChoice('Game');
   const {
     actions,
     busyAction,
@@ -116,11 +118,12 @@ export function GameScreen({ navigation,viewport }) {
   );
   const turn = <View style={styles.turnSection}><TurnIndicator team={gameState.currentTeam} isMyTurn={isMyTurn} /></View>;
   const board = (
-    <View style={[styles.tabletop, { width: boardWidth + 16 }]}>
+    <View style={[styles.tabletop, layout.compact&&{borderRadius:9}, { width: boardWidth + 16 }]}>
       <View style={[styles.board, { width: boardWidth, gap: cardGap }]}>
-        {gameState.board.map((card) => (
+        {gameState.board.map((card,index) => (
           <GameCard
-            key={card.id}
+            key={gameState.round+'-'+card.id}
+            slot={index} gap={cardGap} deal={!gameState.board.some(c=>c.revealed)&&!layout.compact}
             card={card}
             width={cardWidth}
             selecting={selectingCardId === card.id}
@@ -154,13 +157,13 @@ export function GameScreen({ navigation,viewport }) {
   );
 
   const controls=<ScrollView style={{flex:1,alignSelf:'stretch'}} contentContainerStyle={{padding:8,gap:5,paddingBottom:36}} keyboardShouldPersistTaps="handled">
-      <GameHeader title={'كود نيمز • '+gameState.round} subtitle={gameState.roomId+' • '+playerRole}
+      <GameHeader layout={layout} title={'كود نيمز • '+gameState.round} subtitle={gameState.roomId+' • '+playerRole}
         onBack={navigation.goBack} rightIcon={muted?'volume-mute-outline':'volume-high-outline'} onRightPress={toggleMute}/>
-      {scores}{turn}{clueControls}
+      {layout.compact?turn:scores}{layout.compact?scores:turn}{clueControls}
       {me.isHost&&<PrimaryButton compact variant="ghost" title="إعادة توزيع الفرق" icon="people-outline" onPress={redistribute} disabled={Boolean(busyAction||selectingCardId)}/>}
   </ScrollView>;
   return (
-    <View style={{flex:1,backgroundColor:colors.cream,padding:6,alignItems:'center',justifyContent:'center',flexDirection:desktopLayout?'row-reverse':'column'}}>
+    <View style={{flex:1,backgroundColor:colors.cream,padding:6,alignItems:'center',justifyContent:'center',flexDirection:desktopLayout?(layout.compact?'row':'row-reverse'):'column'}}>
       {board}{controls}
       <TurnTransitionOverlay team={gameState.currentTeam}/>
       <GameResultModal
@@ -183,13 +186,13 @@ const styles = StyleSheet.create({
   desktopColumns: { flexDirection: 'row-reverse', alignItems: 'flex-start', justifyContent: 'center', gap: spacing.xl },
   sidebar: { width: 315, flexShrink: 0, gap: spacing.sm },
   logo: { marginVertical: spacing.sm },
-  turnSection: { marginBottom: spacing.lg },
+  turnSection: { marginBottom: 6 },
   center: { alignItems: 'center', justifyContent: 'center' },
   muted: { color: colors.plum },
-  tabletop: { alignSelf: 'center', backgroundColor: colors.plum, borderColor: colors.plum,
+  tabletop: { alignSelf: 'center', backgroundColor: '#481d31', borderColor: colors.plum,
     borderWidth: 2, borderBottomWidth: 6, borderRadius: radius.lg, padding: 6, marginBottom: 0,
     shadowColor: colors.plum, shadowOffset: { width: 3, height: 4 }, shadowOpacity: 0.22, shadowRadius: 0 },
-  scoreRow: { flexDirection: 'row-reverse', gap: spacing.md, marginBottom: spacing.lg },
+  scoreRow: { flexDirection: 'row-reverse', gap: 6, marginBottom: 4 },
   score: { flex: 1, minHeight: 43, flexDirection: 'row-reverse', alignItems: 'center', gap: 5, paddingHorizontal: spacing.sm,
     borderWidth: 2, borderBottomWidth: 5, borderRadius: radius.sm, backgroundColor: colors.plum },
   scoreDot: { width: 7, height: 22, borderRadius: 4 },

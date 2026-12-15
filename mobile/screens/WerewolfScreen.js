@@ -1,3 +1,5 @@
+import {Chair,Deal} from '../components/ScorpionTable';
+import {LayoutChoice,useLayoutChoice} from '../components/LayoutChoice';
 import React,{useEffect,useRef,useState} from 'react';
 import {Animated,Alert,Image,Platform,Pressable,ScrollView,StyleSheet,View} from 'react-native';
 
@@ -36,28 +38,29 @@ function seatPosition(index,count) {
  const row=slot%rows;
  const columns=Math.ceil((total-row)/rows);
  const nx=.14+(Math.floor(slot/rows)-(columns-1)/2)*(columns===3?.085:.116);
- return [right?1-nx:nx,rows===2?.31+row*.49:.30+row*.266];
+ return [right?1-nx:nx,rows===2?.342+row*.443:.309+row*.263];
 }
-function seatCardWidth({width,height},count) {
+function seatCardWidth({width,height,compact},count) {
  const columns=Math.ceil(count/6);
  const spacing=columns===3?.085:columns===2?.116:.21;
- const availableHeight=height*(count===4?.35:.258)-26;
- return Math.max(22, Math.min(82,width*spacing-14,availableHeight/SCORPION_CARD_HEIGHT_PER_WIDTH));
+ const availableHeight=height*(count===4?.36:.26)-33;
+ return Math.max(22, Math.min(101,width*spacing*.69-4,availableHeight/SCORPION_CARD_HEIGHT_PER_WIDTH)*(compact?.8:1));
 }
 function Seat({player,index,count,size,onPress,selected,disabled,eligible,ownSeat,faceRole,faceVariant,eliminated,moving}){
  const [nx,ny]=seatPosition(index,count);
  const cardWidth=seatCardWidth(size,count);
  const nameSize=Math.max(9,Math.min(15,cardWidth*.22));
- const seatW=cardWidth+10,seatH=cardWidth*SCORPION_CARD_HEIGHT_PER_WIDTH+nameSize+13;
+ const seatW=Math.min(cardWidth*1.6+5,size.width*(count>12?.081:count>6?.11:.225));
+ const seatH=cardWidth*SCORPION_CARD_HEIGHT_PER_WIDTH+nameSize+19;
  return <Pressable accessibilityRole="button"
    testID={'seat-'+index} accessibilityLabel={player.name+(selected?'، محدد':'')}
    accessibilityState={{disabled,selected}}
    hitSlop={4} onPress={onPress} disabled={disabled}
-   style={[st.seat,{width:seatW,left:nx*size.width-seatW/2,top:ny*size.height-seatH/2},
-    selected&&st.selectedSeat,ownSeat&&st.ownSeat,eligible&&st.eligibleSeat]}>
-    <View style={moving?{opacity:0}:null}><ScorpionPokerCard roleId={faceRole} variant={faceVariant||0} faceUp={Boolean(faceRole)} width={cardWidth}/></View>
+   style={[st.seat,{width:seatW,height:seatH,left:nx*size.width-seatW/2,top:ny*size.height-seatH/2}]}>
+    <Chair width={seatW} height={seatH} selected={selected} own={ownSeat} eligible={eligible}/>
+    <View style={{marginTop:10,opacity:moving?0:1}}><ScorpionPokerCard roleId={faceRole} variant={faceVariant||0} faceUp={Boolean(faceRole)} width={cardWidth}/></View>
     <ArabicText weight="bold" numberOfLines={1} adjustsFontSizeToFit
-      style={[st.seatName,{fontSize:nameSize},!player.connected&&{opacity:.55}]}>{player.name}</ArabicText>
+      style={[st.seatName,{fontSize:nameSize,lineHeight:nameSize+4},ownSeat&&{backgroundColor:colors.mustard,color:colors.plum},!player.connected&&{opacity:.55}]}>{player.name}</ArabicText>
     {ownSeat?<View style={st.localBadge}><Ionicons name="person" size={8} color={colors.plum}/></View>:null}
     {eliminated?<View style={st.eliminated}><Ionicons name="close" color={colors.cream} size={12}/></View>:null}
  </Pressable>;
@@ -78,6 +81,7 @@ function Memory({observations,players}){
   </View>)}</View>;
 }
 export function WerewolfScreen({navigation,viewport}){
+  const layout=useLayoutChoice('Werewolf');
  const {gameState:s,actions,busyAction,muted,toggleMute}=useGame();
  const {width,height}=viewport;
 
@@ -96,6 +100,8 @@ export function WerewolfScreen({navigation,viewport}){
  const swapProgress=useRef(new Animated.Value(0)).current;
  const [selection,setSelection]=useState(EMPTY_SELECTION);
  const [shuffled,setShuffled]=useState(false);
+ const dealing=game?.phase==='REVEAL'&&!shuffled&&!game.revealReady&&
+  (!game.serverNow||game.serverNow-game.phaseStartedAt<1600||!game.phaseStartedAt);
  const [audioAttempted,setAudioAttempted]=useState('');
  const serverOffsetRef=useRef(0);
  const sfxRoundRef=useRef(null);
@@ -122,7 +128,7 @@ export function WerewolfScreen({navigation,viewport}){
  const centerCardWidth=Math.max(25,Math.min(72,boardWidth*.065,boardHeight*.16/SCORPION_CARD_HEIGHT_PER_WIDTH));
  const centerCardHeight=centerCardWidth*SCORPION_CARD_HEIGHT_PER_WIDTH;
  const centerGap=Math.max(5,boardWidth*.012);
- const seatSize={width:boardWidth,height:boardHeight};
+ const seatSize={width:boardWidth,height:boardHeight,compact:layout.compact};
  const serverNow=now+serverOffsetRef.current;
  const countdownFrom=game?.phase==='DISCUSSION'&&game.discussionStartAt
   ?Math.max(serverNow,game.discussionStartAt)
@@ -135,7 +141,7 @@ export function WerewolfScreen({navigation,viewport}){
  useEffect(()=>{setReveal(false);setRevealPressedAt(0);setShuffled(false);setMemoryOpen(false);setEventsOpen(false);},[game?.round]);
  useEffect(()=>{
   if(game?.phase!=='REVEAL')return;
-  const timer=setTimeout(()=>setShuffled(true),1250);
+  const timer=setTimeout(()=>setShuffled(true),1480);
   return()=>clearTimeout(timer);
  },[game?.round,game?.phase]);
  useEffect(()=>{
@@ -198,7 +204,7 @@ export function WerewolfScreen({navigation,viewport}){
   const timers=[];
   const total=Math.min(5,game.seats?.length||0);
   for(let index=0;index<total;index++){
-   timers.push(setTimeout(()=>playScorpionSfx('deal_card'),1500+index*190));
+   timers.push(setTimeout(()=>playScorpionSfx('deal_card'),200+index*190));
   }
   return()=>timers.forEach(clearTimeout);
  },[sharedSfxAllowed,game?.phase,game?.round,game?.seats?.length]);
@@ -254,7 +260,7 @@ export function WerewolfScreen({navigation,viewport}){
    return [x*boardWidth,y*boardHeight-boardHeight*.013];
   }
   const start=(boardWidth-(centerCardWidth+10)*3-centerGap*2)/2;
-  return [start+location.index*(centerCardWidth+10+centerGap)+centerCardWidth*.5+5,boardHeight*.46];
+  return [start+(2-location.index)*(centerCardWidth+10+centerGap)+centerCardWidth*.5+5,boardHeight*.46+4];
  };
  const canChoose=game.phase==='NIGHT'&&game.isActor&&!game.acted&&!isBusy
   &&serverNow>=(game.phaseOpensAt||0);
@@ -346,17 +352,18 @@ export function WerewolfScreen({navigation,viewport}){
   <View style={[st.safeLayer,safePadding]}><View style={[st.safeLayer,st.setupScreen]}>
   <ScorpionAudioLayer/>
   <View style={st.setupHeader}>
+   <LayoutChoice layout={layout}/>
    <Pressable accessibilityRole="button" onPress={navigation.goBack} accessibilityLabel="الرئيسية" style={st.roundIcon}>
     <Ionicons name="home-outline" size={19} color={colors.cream}/>
    </Pressable>
    <ArabicText weight="extraBold" style={st.gameTitle}>ليلة العقارب</ArabicText>
-   {boardWidth>650&&<ArabicText style={st.room}>الغرفة {s.roomId} • الجولة {game.round}</ArabicText>}
+   {boardWidth>740&&<ArabicText style={st.room}>الغرفة {s.roomId} • الجولة {game.round}</ArabicText>}
    {!audioUnlocked?<Pressable accessibilityRole="button" onPress={enableAudio} style={st.audioButton}>
     <ArabicText style={st.audioText}>تفعيل الصوت</ArabicText></Pressable>:null}
    {isHost?<Pressable accessibilityRole="button" onPress={backToLobby} style={st.audioButton}>
     <ArabicText style={st.audioText}>العودة للوبي</ArabicText></Pressable>:null}
   </View>
-  <WerewolfRoleSetup viewportWidth={width} compactHeight={Math.min(height,width)<460} game={game} editable={isHost} busy={isBusy}
+  <WerewolfRoleSetup condensed={layout.compact} viewportWidth={width} compactHeight={Math.min(height,width)<460} game={game} editable={isHost} busy={isBusy}
    onToggle={cardKey=>{
     localSfx(game.selectedCards?.includes(cardKey)?'deselect_card':'select_card');
     actions.gameAction({action:'toggle-card',cardKey});
@@ -376,6 +383,7 @@ export function WerewolfScreen({navigation,viewport}){
       {width:layout.width,height:layout.height});
     }}>
     <View style={st.headerLeft}>
+     <LayoutChoice layout={layout}/>
      <Pressable accessibilityRole="button" accessibilityLabel="خيارات الغرفة"
       onPress={()=>setLobbyPanel(true)} style={st.roundIcon}>
       <Ionicons name="arrow-back" size={19} color={colors.cream}/>
@@ -390,9 +398,9 @@ export function WerewolfScreen({navigation,viewport}){
      </Pressable>
     </View>
     <View style={st.headerCenter} pointerEvents="none">
-     <View style={st.titlePlaque}>
+     {!layout.compact&&<View style={st.titlePlaque}>
       <ArabicText weight="extraBold" style={st.heading}>ليلة العقارب</ArabicText>
-     </View>
+     </View>}
      <ArabicText weight="bold" style={st.phaseCaption}>{themeTitle}</ArabicText>
      <ArabicText weight="extraBold" style={st.timer}>{timeLabel}</ArabicText>
     </View>
@@ -430,11 +438,11 @@ export function WerewolfScreen({navigation,viewport}){
        size={seatSize} ownSeat={player.id===myId}
        selected={(selection.type==='player'||selection.type==='vote')&&chosen.includes(player.id)}
        eligible={eligible} disabled={!eligible} faceRole={faceRole} faceVariant={faceVariant}
-       moving={Boolean(swap&&[swap.a,swap.b].some(loc=>loc.type==='player'&&loc.id===player.id))}
+       moving={dealing||Boolean(swap&&[swap.a,swap.b].some(loc=>loc.type==='player'&&loc.id===player.id))}
        eliminated={game.phase==='RESULT'&&game.eliminated?.includes(player.id)}
        onPress={()=>selectAt(game.phase==='VOTING'?'vote':'player',player.id)}/>;
     })}
-    <View style={[st.middleCards,{top:boardHeight*.46-centerCardHeight*.5,
+    <View style={[st.middleCards,{opacity:dealing?0:1,top:boardHeight*.46-centerCardHeight*.5,
       left:(boardWidth-(centerCardWidth+10)*3-centerGap*2)/2,gap:centerGap}]}>
      {[0,1,2].map(index=><Pressable key={index} accessibilityRole="button"
        accessibilityLabel={'بطاقة الوسط '+(index+1)}
@@ -463,14 +471,13 @@ export function WerewolfScreen({navigation,viewport}){
       </Animated.View>;
      })}
     </View>:null}
-    {game.phase==='REVEAL'&&!shuffled?<View pointerEvents="none" style={st.dealOverlay}>
-      <ArabicText weight="extraBold" style={st.dealText}>الأوراق بتنخلط…</ArabicText>
-     </View>:null}
-    {game.phase!=='RESULT'?<ScrollView style={[st.helper,{top:boardHeight*.615,
-      maxHeight:Math.max(78,boardHeight*.21),
+    {dealing&&<Deal size={seatSize} count={players.length} position={seatPosition}
+      width={seatCardWidth(seatSize,players.length)} center={centerCardWidth} gap={centerGap}/>}
+    {game.phase!=='RESULT'?<ScrollView style={[st.helper,{top:boardHeight*.63,
+      maxHeight:Math.max(78,boardHeight*.27),
       width:Math.min(500,Math.max(245,boardWidth*.44)),left:(boardWidth-Math.min(500,Math.max(245,boardWidth*.44)))/2}]}
       contentContainerStyle={st.helperContent}>
-     <ArabicText weight="extraBold" style={st.helperTitle}>{instruction}</ArabicText>
+     <ArabicText weight="extraBold" style={st.helperTitle}>{dealing?'توزيع الأوراق…':instruction}</ArabicText>
      {game.phase==='NIGHT'&&game.isActor&&canChoose&&
        (canTargetPlayer||selectableMiddle)&&!game.acted?<ArabicText style={st.helperHint}>
        {isSoloScorpioness?'العقربة تقارن الفريقين فقط، بدون كشف البطاقات':
@@ -480,7 +487,7 @@ export function WerewolfScreen({navigation,viewport}){
        {chosen.length?' • '+chosen.length+' / '+desired:''}
       </ArabicText>:null}
      {game.phase==='REVEAL'&&!game.revealReady?<View style={st.helperButtons}>
-      {!reveal?<SmallAction title="شوف بطاقتك" onPress={()=>{
+      {!reveal?<SmallAction title="شوف بطاقتك" disabled={dealing} onPress={()=>{
        enableAudio();setReveal(true);setRevealPressedAt(Date.now());
        if(!muted)playScorpionSfx('flip_card');
       }}/>:<SmallAction title="حفظت دوري • جاهز" disabled={serverNow-revealPressedAt<5000||isBusy}
@@ -563,14 +570,14 @@ const st=StyleSheet.create({
  safeLayer:{flex:1,position:'relative'},
  nightShade:{...StyleSheet.absoluteFillObject,backgroundColor:'rgba(20,9,29,0.2)'},
  headerLeft:{position:'absolute',top:8,left:9,zIndex:25,flexDirection:'row',gap:7},
- roundIcon:{height:42,width:42,borderRadius:22,backgroundColor:'#351326',
+ roundIcon:{height:38,width:38,borderRadius:22,backgroundColor:'#351326',
   borderWidth:2,borderColor:colors.cream,alignItems:'center',justifyContent:'center',
   shadowColor:colors.plum,shadowOffset:{width:2,height:3},shadowOpacity:.75,shadowRadius:1,
   elevation:4},
  headerCenter:{position:'absolute',top:5,left:'33%',width:'34%',
   alignItems:'center',zIndex:12},
  titlePlaque:{paddingHorizontal:18,paddingVertical:3,borderWidth:2,borderColor:colors.cream,
-  borderRadius:14,backgroundColor:'#351326',shadowColor:colors.plum,
+  borderRadius:20,backgroundColor:'#281021',shadowColor:colors.plum,
   shadowOffset:{width:2,height:3},shadowOpacity:.8,elevation:3},
  heading:{color:colors.mustard,fontSize:21,textAlign:'center'},
  phaseCaption:{color:colors.cream,fontSize:12,textAlign:'center',marginTop:2,
@@ -592,14 +599,8 @@ const st=StyleSheet.create({
  eventsTitle:{color:colors.mustard,fontSize:16,textAlign:'right'},
  eventsLine:{color:colors.cream,fontSize:11,textAlign:'right'},
  modeButton:{padding:6,backgroundColor:'#67374e',borderRadius:8},
- seat:{position:'absolute',alignItems:'center',gap:2,justifyContent:'center',
-  borderWidth:1.5,borderColor:colors.mustard,borderRadius:9,
-  paddingVertical:2,backgroundColor:'rgba(53,19,38,.76)',
-  shadowColor:colors.plum,shadowOpacity:.4,shadowRadius:2,elevation:2},
- seatName:{color:colors.cream,textAlign:'center',width:'100%'},
- ownSeat:{borderColor:colors.cream,borderWidth:2},
- eligibleSeat:{borderColor:colors.mustard,borderWidth:2.3},
- selectedSeat:{borderColor:colors.coral,borderWidth:3,backgroundColor:'rgba(231,90,60,.5)'},
+ seat:{position:'absolute',alignItems:'center',gap:1},
+ seatName:{color:colors.cream,textAlign:'center',width:'95%',backgroundColor:'#281021',borderColor:'#eec17b',borderWidth:1,borderRadius:6},
  localBadge:{position:'absolute',right:-4,top:-4,width:16,height:16,borderRadius:9,
   backgroundColor:colors.mustard,borderWidth:1,borderColor:colors.cream,
   alignItems:'center',justifyContent:'center'},
@@ -633,9 +634,7 @@ const st=StyleSheet.create({
  memoryTitle:{color:colors.plum,fontSize:10},
  memoryValue:{color:colors.plum,fontSize:11},
  infoText:{color:colors.cream,fontSize:12},
- dealOverlay:{position:'absolute',left:'35%',top:'38%',width:'30%',padding:12,
-  borderWidth:2,borderRadius:12,borderColor:colors.mustard,backgroundColor:colors.plum},
- dealText:{color:colors.mustard,fontSize:16,textAlign:'center'},
+
  resultPanel:{position:'absolute',left:'24%',top:'26%',width:'52%',borderRadius:14,
   padding:8,gap:4,alignItems:'center',borderWidth:2,borderColor:colors.mustard,
   backgroundColor:'rgba(53,19,38,.96)',zIndex:15},

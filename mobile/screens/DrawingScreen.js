@@ -1,3 +1,4 @@
+import {useLayoutChoice} from '../components/LayoutChoice';
 import React, {memo, useEffect, useRef, useState} from 'react';
 import {Platform, ScrollView, Pressable, StyleSheet, TextInput, View} from 'react-native';
 import Svg, {Polyline} from 'react-native-svg';
@@ -16,7 +17,7 @@ const Line = memo(function Line({line}) {
     strokeWidth={line.size} strokeLinecap="round" strokeLinejoin="round"/>;
 });
 
-function Sketchpad({lines, editable, stroke, clear}) {
+function Sketchpad({small,lines, editable, stroke, clear}) {
   const [color,setColor]=useState(0);
   const [size,setSize]=useState(6);
   const [preview,setPreview]=useState(null);
@@ -55,19 +56,21 @@ function Sketchpad({lines, editable, stroke, clear}) {
         </View>
       </View>
     </View>
-    {editable && <View style={st.tools}>
+    {editable && <View style={[st.tools,small&&{gap:4}]}>
       {ink.map((c,i)=><Pressable key={c} accessibilityRole="button" accessibilityLabel={labels[i]}
         accessibilityState={{selected:color===i}} onPress={()=>setColor(i)}
-        style={[st.swatch,{backgroundColor:c},color===i&&st.focus]}>
+        style={[st.swatch,small&&{width:29,height:29}, {backgroundColor:c},color===i&&st.focus]}>
+        {color===i&&i!==6&&<Ionicons name="checkmark" color={i===2?colors.plum:colors.cream} size={20}/>}
         {i===6 && <Ionicons name="bandage-outline" color={colors.plum} size={19}/>}
       </Pressable>)}
-      <PrimaryButton compact variant="ghost" title={'السماكة '+size} onPress={()=>setSize(size===2?6:size===6?14:2)}/>
-      <PrimaryButton compact variant="red" title="امسح اللوحة" disabled={!lines.length} onPress={clear}/>
+      <PrimaryButton compact variant="ghost" style={small&&{paddingHorizontal:6}} title={'السماكة '+size} onPress={()=>setSize(size===2?6:size===6?14:2)}/>
+      <PrimaryButton compact variant="red" style={small&&{paddingHorizontal:6}} title="امسح اللوحة" disabled={!lines.length} onPress={clear}/>
     </View>}
   </>;
 }
 
 export function DrawingScreen({navigation,viewport}) {
+  const layout=useLayoutChoice('Drawing');
   const {gameState,actions,busyAction}=useGame();
   const {drawing:d,currentPlayerId:me,players,serverTime,hostId}=gameState;
   const [guess,setGuess]=useState('');
@@ -94,19 +97,26 @@ export function DrawingScreen({navigation,viewport}) {
   };
   const ranking=[...d.players].sort((a,b)=>d.scores[b]-d.scores[a]);
   const wide=viewport.width>viewport.height;
-  const padWidth=Math.min(viewport.width-(wide?248:10),Math.max(230,(viewport.height-(wide?169:286))*1.48),900);
-  return <View style={{flex:1,flexDirection:wide?'row-reverse':'column',alignItems:'center',backgroundColor:colors.cream,padding:5}}>
-    <View style={[st.panel,{width:padWidth,maxHeight:viewport.height-10,gap:4,padding:5}]}>
-      <ArabicText weight="extraBold" style={st.heading}>
-        {done?'النتيجة النهائية':(drawer?'إنت الرسّام':name(d.drawer)+' يرسم')+'  ·  '+(d.turn+1)+' من '+d.players.length+'  ·  '+remaining+' ث'}
+  const padWidth=Math.min(viewport.width-(wide?248:10),Math.max(192,(viewport.height-(wide?174:286))*1.48),900);
+  return <View style={{flex:1,flexDirection:wide?(layout.compact?'row':'row-reverse'):'column',alignItems:'center',backgroundColor:colors.cream,padding:5}}>
+    <View style={[st.panel,{width:padWidth,maxHeight:viewport.height-10,gap:4,padding:5,borderRadius:layout.compact?10:20}]}>
+      <View style={[st.row,{gap:6}]}>
+       {!layout.compact&&<Ionicons name="brush" color={colors.mustard} size={16}/>}
+       <ArabicText weight="extraBold" numberOfLines={1} adjustsFontSizeToFit style={[st.heading,{flexShrink:1}]}>
+        {done?'النتيجة النهائية':(drawer?'إنت الرسّام':name(d.drawer)+' يرسم')+'  ·  '+(d.turn+1)+' من '+d.players.length}
       </ArabicText>
+       {!done&&<View style={[st.clock,remaining<11&&{backgroundColor:colors.coral}]}>
+         <Ionicons name="timer-outline" color={colors.plum} size={15}/>
+         <ArabicText weight="extraBold" style={{color:colors.plum}}>{remaining}</ArabicText>
+       </View>}
+      </View>
       {d.phase==='PICK' && <>
         <ArabicText style={st.center}>{drawer?'اختار كلمة وارسمها بدون حروف':'الرسّام بختار كلمة، جهّز حالك للتخمين'}</ArabicText>
         {d.choices?.map(word=><PrimaryButton key={word} title={word} disabled={!!busyAction} onPress={()=>send('pick',word)}/>)}
       </>}
       {d.answer && <ArabicText weight="bold" style={st.center}>{'الكلمة هي '+d.answer}</ArabicText>}
       {!done && d.phase!=='PICK' && <Sketchpad key={d.round+'-'+d.turn} lines={d.lines}
-        editable={drawer && d.phase==='DRAW'} stroke={line=>actions.stroke({...scope,...line})} clear={()=>send('clear')}/>}
+        small={padWidth<345} editable={drawer && d.phase==='DRAW'} stroke={line=>actions.stroke({...scope,...line})} clear={()=>send('clear')}/>}
       {!drawer && d.phase==='DRAW' && (found?<ArabicText style={st.center}>صح! استنّى باقي الشلّة</ArabicText>:
         <View style={st.row}>
           <TextInput accessibilityLabel="تخمينك" placeholder="شو الرسمة؟" maxLength={30} style={st.input}
@@ -115,7 +125,7 @@ export function DrawingScreen({navigation,viewport}) {
         </View>)}
     </View>
     <ScrollView style={{flex:1,alignSelf:'stretch'}} keyboardShouldPersistTaps="handled" contentContainerStyle={{gap:7,padding:6,paddingBottom:38}}>
-    <GameHeader title="ارسمها" subtitle={gameState.roomId+' • '+d.round} onBack={navigation.goBack}/>
+    <GameHeader layout={layout} title="ارسمها" subtitle={gameState.roomId+' • '+d.round} onBack={navigation.goBack}/>
     <View style={d.messages.length?st.panel:null}>
       {d.messages.slice(0,5).map((m,i)=><ArabicText key={i} style={m.correct?st.heading:st.center}>
         {name(m.id)} {m.correct?'عرف الكلمة': ' • '+m.text}
@@ -125,15 +135,20 @@ export function DrawingScreen({navigation,viewport}) {
       {done && <PrimaryButton title="جولة جديدة" onPress={actions.restartGame}/>}
       <PrimaryButton compact variant="ghost" title="العودة للّمة" onPress={actions.returnToLobby}/>
     </View>}
-    <ArabicText weight="extraBold" style={st.title}>النقاط</ArabicText>
-    {ranking.map(id=><View key={id} style={st.score}>
-      <ArabicText weight="bold" style={st.name}>{name(id)}{me===id?' • أنت':''}</ArabicText>
+    <View style={[st.row,{justifyContent:'flex-start'}]}>
+      <Ionicons name="trophy-outline" color={colors.plum} size={20}/>
+      <ArabicText weight="extraBold" style={st.title}>ترتيب الرسّامين</ArabicText>
+    </View>
+    {ranking.map((id,index)=><View key={id} style={[st.score,layout.compact&&{padding:5},id===me&&{backgroundColor:'#ffdea2'}]}>
+      <View style={st.rank}><ArabicText weight="extraBold" style={{color:colors.cream}}>{index+1}</ArabicText></View>
+      <ArabicText weight="bold" numberOfLines={1} style={[st.name,{flex:1,textAlign:'right'}]}>{name(id)}{me===id?' • أنت':''}</ArabicText>
       <ArabicText weight="extraBold" style={st.name}>{d.scores[id]}</ArabicText>
     </View>)}
     </ScrollView></View>;
 }
 const st=StyleSheet.create({
   root:{width:'100%',maxWidth:780,alignSelf:'center',gap:9},
+  clock:{backgroundColor:colors.mustard,flexDirection:'row',alignItems:'center',gap:4,borderRadius:14,paddingHorizontal:8,paddingVertical:2},
   panel:{backgroundColor:colors.plum,borderRadius:20,padding:12,gap:12},
   heading:{color:colors.mustard,textAlign:'center',fontSize:19},
   center:{textAlign:'center',fontSize:16},
@@ -142,8 +157,9 @@ const st=StyleSheet.create({
   frame:{borderRadius:12,overflow:'hidden',borderWidth:2,borderColor:colors.mustard},
   pad:{width:'100%',aspectRatio:1.5,backgroundColor:ink[6]},
   tools:{flexDirection:'row-reverse',flexWrap:'wrap',justifyContent:'center',gap:7},
-  swatch:{width:42,height:42,borderRadius:22,borderWidth:1,borderColor:colors.cream,alignItems:'center',justifyContent:'center'},
+  swatch:{width:38,height:38,borderRadius:12,borderWidth:1,borderColor:colors.cream,alignItems:'center',justifyContent:'center'},
   focus:{borderWidth:4,borderColor:'#fff'},
   title:{fontSize:22,color:colors.plum},name:{fontSize:16,color:colors.plum},
-  score:{flexDirection:'row-reverse',justifyContent:'space-between',borderWidth:2,borderColor:colors.plum,padding:10,borderRadius:12,backgroundColor:'#ffe2b6'},
+  rank:{width:26,height:26,borderRadius:13,alignItems:'center',justifyContent:'center',backgroundColor:colors.plum},
+  score:{gap:9,alignItems:'center',flexDirection:'row-reverse',justifyContent:'space-between',borderWidth:2,borderColor:colors.plum,padding:9,borderRadius:16,backgroundColor:'#fff9ec'},
 });

@@ -51,7 +51,7 @@ export function ScorpionPokerCard({ roleId, variant = 0, width, faceUp = false, 
   );
 }
 const styles = StyleSheet.create({
-  frame: { overflow: 'hidden', backgroundColor: colors.plum, borderWidth: 1, borderColor: colors.mustard },
+  frame: { overflow: 'hidden', backgroundColor: colors.plum, borderWidth: 1, borderColor: colors.cream },
   face: { ...StyleSheet.absoluteFillObject, backfaceVisibility: 'hidden', overflow: 'hidden' },
   art: { width: '100%', height: '100%' },
   missing: { flex: 1, alignItems: 'center', justifyContent: 'center',

@@ -7,17 +7,17 @@ import { ROLE, ROLE_LABEL } from '../constants/game';
 import { colors, teamColor } from '../theme/colors';
 import { radius, spacing } from '../theme/layout';
 
-export function PlayerList({ players, editable, currentPlayerId, onToggleRole, onMoveTeam, onRemove }) {
+export function PlayerList({ compact,players, editable, currentPlayerId, onToggleRole, onMoveTeam, onRemove }) {
   if (!players.length) {
     return <ArabicText style={styles.empty}>مقعد فاضي... مين رح يقعد هون؟</ArabicText>;
   }
   return (
     <View style={styles.list}>
       {players.map(player => (
-        <View key={player.id} style={[styles.card, !player.connected && styles.offline,
+        <View key={player.id} style={[styles.card,compact&&{gap:1,padding:4,borderBottomWidth:2}, !player.connected && styles.offline,
           player.id === currentPlayerId && styles.ownCard]}>
           <View style={styles.cardTop}>
-            <CharacterAvatar name={player.name} size={43} accent={teamColor(player.team)} />
+            <CharacterAvatar name={player.name} size={compact?30:43} accent={teamColor(player.team)} />
             <View style={styles.nameWrap}>
               <View style={styles.nameRow}>
                 {player.isHost ? <Ionicons name="star" size={13} color={colors.coral} /> : null}
@@ -25,7 +25,7 @@ export function PlayerList({ players, editable, currentPlayerId, onToggleRole, o
                   {player.name}{player.id === currentPlayerId ? ' • أنت' : ''}
                 </ArabicText>
               </View>
-              <ArabicText style={styles.connection}>{player.connected ? '● على الطاولة' : '○ غير متصل'}</ArabicText>
+              <ArabicText style={[styles.connection,compact&&player.connected&&{display:'none'}]}>{player.connected ? '● على الطاولة' : '○ غير متصل'}</ArabicText>
             </View>
           </View>
           <View style={styles.actionsRow}>

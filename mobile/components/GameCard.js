@@ -8,7 +8,17 @@ import { radius, shadow } from '../theme/layout';
 
 export const CARD_SUSPENSE_MS = 900;
 
-export const GameCard = memo(function GameCard({ card, width, disabled, selecting, onPress }) {
+export const GameCard = memo(function GameCard({ card, slot=0,gap=0,deal=false,width, disabled, selecting, onPress }) {
+  // Fan the stack out once, without restarting on clue or score updates.
+  const animateEntry=useRef(deal).current;
+  const entry=useRef(new Animated.Value(animateEntry?0:1)).current;
+  useEffect(()=>{
+    if(!animateEntry)return;
+    const flight=Animated.timing(entry,{toValue:1,delay:slot*21,duration:350,useNativeDriver:true});
+    flight.start();
+    return ()=>flight.stop();
+  },[entry,animateEntry,slot]);
+  const from=distance=>entry.interpolate({inputRange:[0,1],outputRange:[distance,0]});
   const shakeX = useRef(new Animated.Value(0)).current;
   const scale = useRef(new Animated.Value(1)).current;
   const flip = useRef(new Animated.Value(0)).current;
@@ -91,7 +101,10 @@ export const GameCard = memo(function GameCard({ card, width, disabled, selectin
   const flipY = flip.interpolate({ inputRange: [0, 0.5, 1], outputRange: ['0deg', '92deg', '360deg'] });
   const identityScale = reveal.interpolate({ inputRange: [0, 0.55, 1], outputRange: [0.78, 1.045, 1] });
   return (
-    <Animated.View style={{ width, transform: [{ translateX: shakeX }, { rotate }, { rotateY: flipY }, { scale }] }}>
+    <Animated.View style={{ width, transform: [
+      {translateX:from((slot%5-2)*(width+gap))},
+      {translateY:from((2-Math.floor(slot/5))*(Math.max(38,width*.78)+gap))},
+      { translateX: shakeX }, { rotate }, { rotateY: flipY }, { scale }] }}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`${card.word}${card.revealed ? '، مكشوفة' : ''}`}
@@ -133,6 +146,7 @@ export const GameCard = memo(function GameCard({ card, width, disabled, selectin
           </ArabicText>
         </Animated.View>
 
+        {!card.revealed&&<View pointerEvents="none" style={[styles.trim,{borderColor:card.type==='ASSASSIN'?'#ffcd73':'#35132654'}]}/>}
         {card.revealed ? (
           <>
             <View pointerEvents="none" style={styles.revealedShade} />
@@ -150,12 +164,13 @@ export const GameCard = memo(function GameCard({ card, width, disabled, selectin
 });
 
 const styles = StyleSheet.create({
+  trim:{position:'absolute',left:3,right:3,top:3,bottom:3,borderRadius:6,borderWidth:1},
   card: {
     overflow: 'hidden',
     borderRadius: radius.sm,
     borderWidth: 2,
-    borderBottomWidth: 5,
-    borderColor: colors.plum,
+    borderBottomWidth: 4,
+    borderColor: colors.cream,
     backgroundColor: colors.paper,
     alignItems: 'center',
     justifyContent: 'center',

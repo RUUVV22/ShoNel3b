@@ -42,6 +42,14 @@ def shot(p, name):
         check_scene(p)
 
 
+def compare(p, name):
+    click(p,'العرض المختصر')
+    button(p,'العرض المسرحي').wait_for()
+    shot(p,name+'-compact')
+    click(p,'العرض المسرحي')
+    button(p,'العرض المختصر').wait_for()
+
+
 def track_errors(page):
     page.on('pageerror',lambda e:errors.append(str(e)))
     page.on('response',lambda r:errors.append(f'{r.status} {r.url}') if r.status >= 400 else None)
@@ -57,6 +65,20 @@ def create(browser, n):
     button(p,'أنشئ غرفة للّمة').wait_for()
     if n==20:
         shot(p,'home')
+        click(p,'العرض المختصر')
+        p.reload()
+        button(p,'العرض المسرحي').wait_for()
+        shot(p,'home-compact')
+        click(p,'العرض المسرحي')
+        p.get_by_text('كيف نلعب كود نيمز؟',exact=True).click()
+        button(p,'العودة').wait_for()
+        shot(p,'help')
+        compare(p,'help')
+        click(p,'العودة')
+        click(p,'انضم للشِلّة')
+        shot(p,'join')
+        compare(p,'join')
+        click(p,'العودة')
         p.set_viewport_size({'width':320,'height':568})
         for item in ['كود نيمز','ليلة العقارب','ارسمها','مين وراها']:
             image=p.get_by_role('img',name=item,exact=True).first
@@ -66,11 +88,20 @@ def create(browser, n):
         p.set_viewport_size({'width':390,'height':844})
     click(p,'أنشئ غرفة للّمة')
     p.get_by_role('textbox').first.fill('نور')
+    if n==20:
+        shot(p,'create')
+        compare(p,'create')
+        expect(p.get_by_role('textbox').first).to_have_value('نور')
     click(p,'أنشئ الغرفة!')
     code=p.get_by_role('button',name=re.compile('رمز الغرفة ')).first.get_attribute('aria-label').split()[-1]
     if n==20:
         p.go_back()
         click(p,'كمّل مع شِلّتك')
+        shot(p,'invite')
+        click(p,'العرض المختصر')
+        button(p,'Draw It!').scroll_into_view_if_needed()
+        shot(p,'lobby-compact')
+        click(p,'العرض المسرحي')
         button(p,'Draw It!').scroll_into_view_if_needed()
         shot(p,'lobby')
     server.stdin.write(f'{code} {1 if n==2 else n}\n')
@@ -93,6 +124,7 @@ def teams(p,code):
     button(p,'إعادة توزيع الفرق').wait_for()
     p.wait_for_timeout(1650)
     shot(p,'codenames')
+    compare(p,'codenames')
     click(p,'العودة')
     click(p,'كمّل مع شِلّتك')
     click(p,'إعادة توزيع الفرق')
@@ -136,6 +168,7 @@ def mystery(p,code):
     click(p,'تأكيد الحركة')
     p.set_viewport_size({'width':1366,'height':980})
     shot(p,'manor-wide')
+    compare(p,'manor-wide')
     click(p,'اتهام نهائي')
     shot(p,'accuse')
     click(p,'إغلاق')
@@ -151,14 +184,23 @@ def village(p,code):
     click(p,'يلا نلعب!')
     button(p,'اعتمد البطاقات ووزّعها').wait_for()
     shot(p,'setup')
+    compare(p,'setup')
     for title in ['العقرب','العقربة','المساعد','العرّافة','الحرامي','المقلّد','القلّاب']:
         click(p,title)
-    click(p,'اعتمد البطاقات ووزّعها')
+    p.set_viewport_size({'width':844,'height':390})
+    button(p,'اعتمد البطاقات ووزّعها').click()
+    p.get_by_test_id('deal').wait_for()
+    p.wait_for_timeout(430)
+    p.screenshot(path=OUT/'deal.png')
+    expect(p.get_by_test_id('chair')).to_have_count(4)
+    p.get_by_test_id('deal').wait_for(state='detached')
+    p.set_viewport_size({'width':390,'height':844})
     p.locator('canvas[data-board=village]').wait_for()
     p.wait_for_timeout(1900)
     shot(p,'village-portrait')
     p.set_viewport_size({'width':844,'height':390})
     shot(p,'village-landscape')
+    compare(p,'village-landscape')
     click(p,'خيارات الغرفة')
     click(p,'الرئيسية وحفظ مقعدي')
     click(p,'كمّل مع شِلّتك')
@@ -177,6 +219,7 @@ def full_table(p,code):
     click(p,'اعتمد البطاقات ووزّعها')
     seats=p.locator('[data-testid^="seat-"]')
     expect(seats).to_have_count(16)
+    expect(p.get_by_test_id('chair')).to_have_count(16)
     p.wait_for_timeout(1500)
     for w,h in [(390,844),(568,320),(844,390),(1366,840)]:
         p.set_viewport_size({'width':w,'height':h})
@@ -189,6 +232,7 @@ def full_table(p,code):
                         a['bottom']<=b['top'] or a['top']>=b['bottom']), (w,h,a,b)
         if w==844: shot(p,'full-table')
         else: check_scene(p)
+        if w==1366: shot(p,'banquet')
     click(p,'شوف بطاقتك')
     button(p,'حفظت دوري • جاهز').wait_for()
 
@@ -218,6 +262,8 @@ def draw(p,code):
     p.mouse.up()
     pad.locator('polyline').first.wait_for()
     shot(p,'draw')
+    compare(p,'draw')
+    pad.locator('polyline').first.wait_for()
     p.reload()
     pad.locator('polyline').first.wait_for()
     shot(p,'restored-sketch')

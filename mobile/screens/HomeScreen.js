@@ -1,3 +1,5 @@
+import {Playbill} from '../components/Playbill';
+import {LayoutChoice,useLayoutChoice} from '../components/LayoutChoice';
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -18,6 +20,7 @@ import { colors } from '../theme/colors';
 import { radius, spacing } from '../theme/layout';
 
 export function HomeScreen({ navigation }) {
+  const layout=useLayoutChoice('Home');
   const { serverUrl, connectionStatus, session, gameState, updateServerUrl } = useGame();
   const { language, changeLanguage, t } = useLanguage();
   const [editingServer, setEditingServer] = useState(false);
@@ -45,6 +48,7 @@ export function HomeScreen({ navigation }) {
           </Pressable>
         </View>
         <View style={styles.topRight}>
+          <LayoutChoice layout={layout}/>
           <ConnectionPill status={connectionStatus} />
           <Pressable accessibilityRole="button" accessibilityLabel="Server settings" onPress={() => setEditingServer(v => !v)} style={styles.settings}>
             <Ionicons name="settings-outline" size={21} color={colors.cream} />
@@ -52,13 +56,15 @@ export function HomeScreen({ navigation }) {
         </View>
       </View>
 
-      <Animated.View style={[styles.hero, { transform: [{ scale: heroScale }] }]}>
+      <Animated.View style={[styles.hero, layout.compact&&{minHeight:90,padding:8,borderRadius:18}, { transform: [{ scale: heroScale }] }]}>
         <PaperTexture dark />
-        <BrandLogo size={164} />
+        {!layout.compact&&<Playbill/>}
+        <View style={{position:'absolute',top:6,left:6,right:6,bottom:6,borderWidth:1,borderColor:'#f2b52985',borderRadius:layout.compact?12:24}}/>
+        <BrandLogo size={layout.compact?82:142} />
         <ArabicText style={styles.heroBody}>
           {t('غرفة وحدة، أصحابك كلهم، وألعاب ما بتخلص.', 'One room. All your friends. Endless fun.')}
         </ArabicText>
-        <View style={styles.confettiBar}><View style={styles.confettiCoral}/><View style={styles.confettiMustard}/><View style={styles.confettiCream}/></View>
+        {!layout.compact&&<View style={styles.confettiBar}><View style={styles.confettiCoral}/><View style={styles.confettiMustard}/><View style={styles.confettiCream}/></View>}
       </Animated.View>
 
       {editingServer ? (
@@ -96,8 +102,8 @@ export function HomeScreen({ navigation }) {
           { id: 'DRAWING', ar: 'ارسمها وخليهم يحزروها', en: 'Draw the secret word.' },
           { id: 'MEN_WARAHA', ar: 'مين أخفى صندوق الحارة؟', en: 'Find the missing chest.' },
         ].map(game => (
-          <View key={game.id} style={styles.gameShelfTile}>
-            <GameLogo id={game.id} fluid/>
+          <View key={game.id} style={[styles.gameShelfTile,layout.compact&&{flexBasis:'100%',flexDirection:'row-reverse',alignItems:'center',gap:14}]}>
+            <GameLogo id={game.id} fluid={!layout.compact} compact={layout.compact} size={50}/>
             <ArabicText style={styles.gameShelfDesc}>{t(game.ar, game.en)}</ArabicText>
           </View>
         ))}</View>
@@ -115,8 +121,8 @@ export function HomeScreen({ navigation }) {
 }
 const styles = StyleSheet.create({
   content: { maxWidth: 670, width: '100%', alignSelf: 'center' },
-  topBar: { flexDirection: 'row-reverse', justifyContent: 'space-between', alignItems: 'center', marginBottom: spacing.lg },
-  topRight: { flexDirection: 'row-reverse', gap: spacing.sm, alignItems: 'center' },
+  topBar: { flexDirection: 'row-reverse', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 },
+  topRight: { flexDirection: 'row-reverse', gap: 4, alignItems: 'center' },
   languageRow: { flexDirection: 'row-reverse', alignItems: 'center', gap: 5, backgroundColor: colors.plum, borderRadius: radius.pill, padding: 4 },
   langOption: { paddingVertical: 5, paddingHorizontal: 10, borderRadius: radius.pill },
   langSelected: { backgroundColor: colors.mustard },
@@ -124,7 +130,7 @@ const styles = StyleSheet.create({
   langSelectedText: { color: colors.plum },
   settings: { width: 38, height: 38, borderRadius: 12, backgroundColor: colors.plum, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: colors.plum },
   hero: { alignItems: 'center', backgroundColor: colors.plum, overflow: 'hidden', padding: spacing.lg,
-    borderColor: colors.plum, borderWidth: 3, borderBottomWidth: 9, borderRadius: 34, minHeight: 205,
+    borderColor: colors.plum, borderWidth: 3, borderBottomWidth: 9, borderRadius: 34, minHeight: 180,
     shadowColor: colors.plum, shadowOffset: { width: 6, height: 6 }, shadowOpacity: 0.27, shadowRadius: 0 },
   heroBody: { textAlign: 'center', color: colors.paperMuted, fontSize: 13, marginTop: 3 },
   confettiBar: { flexDirection: 'row', gap: 7, marginTop: spacing.md },
@@ -135,15 +141,14 @@ const styles = StyleSheet.create({
   serverPanel: { backgroundColor: colors.plum, borderRadius: radius.lg, padding: spacing.lg, gap: spacing.md, marginTop: spacing.lg },
   serverTitle: { color: colors.cream, fontSize: 18 },
   serverHelp: { color: colors.paperMuted, fontSize: 12 },
-  gameShelf: { marginTop: spacing.xl, backgroundColor: colors.cream, borderWidth: 2, borderColor: colors.plum,
-    borderBottomWidth: 6, borderRadius: radius.lg, padding: spacing.md },
+  gameShelf: { marginTop: 20,paddingHorizontal:4 },
   gameShelfHeading: { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', marginBottom: spacing.md },
   shelfTitle: { color: colors.plum, fontSize: 19 },
   shelfPill: { backgroundColor: colors.plum, borderRadius: radius.pill, paddingHorizontal: 12, paddingVertical: 4 },
   shelfPillText: { color: colors.cream, fontSize: 11 },
   boxes: {flexDirection:'row-reverse',flexWrap:'wrap',gap:12},
   gameShelfTile: { flexBasis:'46%',flexGrow:1, minWidth:0,gap:5 },
-  gameShelfDesc: { color: colors.plum, fontSize: 13, textAlign: 'center' },
+  gameShelfDesc: { flexShrink:1,color: colors.plum, fontSize: 13, textAlign: 'center' },
   comingSoon: { color: colors.inkMuted, fontSize: 12, textAlign: 'center', marginTop: spacing.md },
   bottomActions: { alignItems: 'center', justifyContent: 'center', gap: spacing.md, marginTop: spacing.xl },
   helpButton: { flexDirection: 'row-reverse', alignItems: 'center', gap: spacing.sm },

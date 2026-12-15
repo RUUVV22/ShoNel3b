@@ -1,3 +1,4 @@
+import {useLayoutChoice} from '../components/LayoutChoice';
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -16,18 +17,19 @@ const steps = [
 ];
 
 export function HowToPlayScreen({ navigation }) {
+  const layout=useLayoutChoice('HowToPlay');
   return (
-    <ScreenContainer>
-      <GameHeader title="كيف نلعب كود نيمز؟" subtitle="قواعد اللعب على طاولتنا" onBack={() => navigation.goBack()} />
+    <ScreenContainer contentStyle={{maxWidth:760,alignSelf:'center'}}>
+      <GameHeader layout={layout} title="كيف نلعب كود نيمز؟" subtitle="قواعد اللعب على طاولتنا" onBack={() => navigation.goBack()} />
       <View style={styles.hero}>
         <ArabicText weight="extraBold" style={styles.heroTitle}>25 كلمة. تلميح واحد.</ArabicText>
         <ArabicText style={styles.heroText}>المطلوب أن يفهم فريقك ما تقصده قبل أن تقوده الكلمة إلى بطاقة الخصم.</ArabicText>
       </View>
       <View style={styles.steps}>
         {steps.map((step, index) => (
-          <View key={step.title} style={styles.step}>
-            <View style={styles.iconShell}>
-              <Ionicons name={step.icon} size={22} color={index % 2 ? colors.blue : colors.red} />
+          <View key={step.title} style={[styles.step,layout.compact&&{padding:9,borderBottomWidth:2}]}>
+            <View style={[styles.iconShell,layout.compact&&{display:'none'}]}>
+              <Ionicons name={step.icon} size={22} color={colors.plum} />
             </View>
             <View style={styles.copy}>
               <ArabicText weight="bold" style={styles.stepTitle}>{index + 1}. {step.title}</ArabicText>
