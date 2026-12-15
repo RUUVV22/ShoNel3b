@@ -77,6 +77,6 @@ const styles = StyleSheet.create({
   cornerBottomLeft: { ...corner, bottom: 0, left: 0, borderBottomWidth: 4, borderLeftWidth: 4, borderBottomLeftRadius: radius.md },
   help: { color: colors.white, textAlign: 'center', fontSize: 16, backgroundColor: 'rgba(0,0,0,0.45)', borderRadius: radius.pill, paddingVertical: spacing.sm, paddingHorizontal: spacing.lg, alignSelf: 'center' },
   permissionScreen: { alignItems: 'center', justifyContent: 'center', gap: spacing.lg },
-  permissionTitle: { color:colors.plum,fontSize: 24, textAlign: 'center' },
-  permissionText: { color: colors.inkMuted, fontSize: 14, textAlign: 'center', maxWidth: 320 },
+  permissionTitle: { color:colors.cream,fontSize: 24, textAlign: 'center' },
+  permissionText: { color: colors.cream, fontSize: 14, textAlign: 'center', maxWidth: 320 },
 });

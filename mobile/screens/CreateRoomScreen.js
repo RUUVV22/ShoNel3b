@@ -13,7 +13,7 @@ import { useLanguage } from '../context/LanguageContext';
 import { colors } from '../theme/colors';
 import { radius, spacing } from '../theme/layout';
 
-export function CreateRoomScreen({ navigation }) {
+export function CreateRoomScreen({ navigation,route }) {
   const layout=useLayoutChoice('CreateRoom');
   const { actions, busyAction, lastName } = useGame();
   const { t } = useLanguage();
@@ -22,6 +22,7 @@ export function CreateRoomScreen({ navigation }) {
   const submit = async () => {
     if (busyAction || name.trim().length < 2) return;
     const response = await actions.createRoom(name);
+    if(response.ok&&route?.params?.gameId)await actions.selectGame(route.params.gameId);
     if (response.ok && navigation.isFocused()) navigation.replace('Lobby');
   };
   return (
@@ -54,11 +55,11 @@ const styles = StyleSheet.create({
   content: { justifyContent: 'flex-start', maxWidth: 560, width: '100%', alignSelf: 'center' },
   intro: { flexDirection: 'row-reverse', gap: spacing.sm, alignItems: 'center', marginBottom: spacing.xl },
   introText: { flex: 1 },
-  heading: { color: colors.plum, fontSize: 30, lineHeight: 38 },
-  description: { color: colors.inkMuted, fontSize: 13, marginTop: 3, lineHeight: 20 },
+  heading: { color: colors.cream, fontSize: 30, lineHeight: 38 },
+  description: { color: colors.cream, fontSize: 13, marginTop: 3, lineHeight: 20 },
   formCard: { overflow: 'hidden', gap: spacing.lg, padding: spacing.lg, borderWidth: 2.5,
-    borderBottomWidth: 8, borderColor: colors.plum, borderRadius: radius.lg, backgroundColor: colors.plum,
+    borderBottomWidth: 1, borderColor: colors.gold, borderRadius: radius.lg, backgroundColor: colors.plum,
     shadowColor: colors.plum, shadowOpacity: 0.23, shadowOffset: { width: 5, height: 6 }, shadowRadius: 0 },
   formTitle: { color: colors.mustard, fontSize: 21,marginBottom:12 },
-  note: { color: colors.inkMuted, fontSize: 12, textAlign: 'center', marginTop: spacing.xl },
+  note: { color: colors.cream, fontSize: 12, textAlign: 'center', marginTop: spacing.xl },
 });

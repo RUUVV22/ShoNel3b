@@ -5,12 +5,12 @@ import {colors} from '../theme/colors';
 import {useLanguage} from '../context/LanguageContext';
 
 export const PORTRAITS={
- SALIM:require('../../assets/mystery/portrait_salim.jpg'),
- ZAINAB:require('../../assets/mystery/portrait_zainab.jpg'),
- NABIL:require('../../assets/mystery/portrait_nabil.jpg'),
- HIND:require('../../assets/mystery/portrait_hind.jpg'),
- OM_YAZAN:require('../../assets/mystery/portrait_om_yazan.jpg'),
- FARIS:require('../../assets/mystery/portrait_faris.jpg'),
+ SALIM:require('../../assets/midnight/profile0.jpg'),
+ ZAINAB:require('../../assets/midnight/profile1.jpg'),
+ NABIL:require('../../assets/midnight/profile2.jpg'),
+ HIND:require('../../assets/midnight/profile3.jpg'),
+ OM_YAZAN:require('../../assets/midnight/profile4.jpg'),
+ FARIS:require('../../assets/midnight/profile5.jpg'),
 };
 export const SUSPECTS=[
  {id:'SALIM',name:'سالم',role:'بائع التحف'},

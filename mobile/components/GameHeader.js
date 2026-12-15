@@ -30,8 +30,8 @@ export function GameHeader({ layout,title, subtitle, onBack, rightIcon, rightLab
 const styles = StyleSheet.create({
   header: {
     flexDirection: 'row-reverse', alignItems: 'center', gap: 5, marginBottom: 10,
-    backgroundColor: colors.plum, borderWidth: 2, borderColor: colors.plum,
-    borderBottomWidth: 3, borderRadius: radius.lg, padding: spacing.sm,
+    backgroundColor: colors.plum, borderWidth: 1, borderColor: '#bd9c66',
+    borderBottomWidth: 1, borderRadius: radius.lg, padding: spacing.sm,
   },
   copy: { flex: 1, alignItems: 'center' },
   title: { fontSize: 21, textAlign: 'center', color: colors.cream },

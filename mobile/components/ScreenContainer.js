@@ -1,7 +1,7 @@
 import React from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { PaperTexture } from './PaperTexture';
+import {Scene} from './Midnight';
 import { colors } from '../theme/colors';
 import { spacing } from '../theme/layout';
 
@@ -16,7 +16,7 @@ export function ScreenContainer({ children, scroll = true, scrollRef, contentSty
   ) : <View style={[styles.fixedContent, adaptivePadding, contentStyle]}>{children}</View>;
   return (
     <View style={styles.background}>
-      <PaperTexture />
+      <Scene shade={.22}/>
       <SafeAreaView style={styles.safeArea} edges={['top', 'right', 'bottom', 'left']}>
         {keyboard ? (
           <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.keyboard}>

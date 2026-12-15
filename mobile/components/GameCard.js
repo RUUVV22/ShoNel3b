@@ -1,3 +1,5 @@
+import {Image} from 'react-native';
+import {profiles} from './CharacterAvatar';
 import React, { memo, useEffect, useMemo, useRef } from 'react';
 import { Animated, Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -92,7 +94,7 @@ export const GameCard = memo(function GameCard({ card, slot=0,gap=0,deal=false,w
   }, [card.revealed, flip, scale]);
 
   const fontSize = useMemo(() => {
-    const responsiveSize = Math.min(23, Math.max(11, width * 0.215));
+    const responsiveSize = Math.min(44, Math.max(11, width * 0.255));
     const fit = (width - 8) / (0.68 * card.word.length);
     return Math.min(responsiveSize, fit);
   }, [card.word, width]);
@@ -103,7 +105,7 @@ export const GameCard = memo(function GameCard({ card, slot=0,gap=0,deal=false,w
   return (
     <Animated.View style={{ width, transform: [
       {translateX:from((slot%5-2)*(width+gap))},
-      {translateY:from((2-Math.floor(slot/5))*(Math.max(38,width*.78)+gap))},
+      {translateY:from((2-Math.floor(slot/5))*(Math.max(38,width*.71)+gap))},
       { translateX: shakeX }, { rotate }, { rotateY: flipY }, { scale }] }}>
       <Pressable
         accessibilityRole="button"
@@ -113,14 +115,14 @@ export const GameCard = memo(function GameCard({ card, slot=0,gap=0,deal=false,w
         onPress={() => onPress(card.id)}
         style={({ pressed }) => [
           styles.card,
-          { width, height: Math.max(38, width * 0.78) },
+          { width, height: Math.max(38, width * 0.71) },
           (disabled || card.revealed) && !card.revealed && !card.type && styles.disabled,
           card.revealed && styles.revealedCard,
           pressed && styles.pressed,
         ]}
       >
         <ArabicText
-          weight="bold"
+          weight="extraBold"
           numberOfLines={1}
           adjustsFontSizeToFit
           style={[styles.word, { fontSize, lineHeight: fontSize * 1.35 }]}
@@ -137,7 +139,7 @@ export const GameCard = memo(function GameCard({ card, slot=0,gap=0,deal=false,w
         >
           {card.type === 'ASSASSIN' ? <Ionicons name="close-circle" style={styles.assassin}/> : null}
           <ArabicText
-            weight="bold"
+            weight="extraBold"
             numberOfLines={1}
             adjustsFontSizeToFit
             style={[styles.identityWord, { color: identityTextColor, fontSize, lineHeight: fontSize * 1.35 }]}
@@ -149,10 +151,10 @@ export const GameCard = memo(function GameCard({ card, slot=0,gap=0,deal=false,w
         {!card.revealed&&<View pointerEvents="none" style={[styles.trim,{borderColor:card.type==='ASSASSIN'?'#ffcd73':'#35132654'}]}/>}
         {card.revealed ? (
           <>
-            <View pointerEvents="none" style={styles.revealedShade} />
+            <Image pointerEvents="none" source={profiles[card.type==='RED'?2:card.type==='BLUE'?1:card.type==='ASSASSIN'?5:0]} style={[StyleSheet.absoluteFill,{width:'100%',height:'100%'}]}/>
             <View pointerEvents="none" style={styles.revealedLabel}>
               <Ionicons name="checkmark-circle" size={12} color={colors.white} />
-              <ArabicText weight="bold" numberOfLines={1} adjustsFontSizeToFit style={styles.revealedText}>
+              <ArabicText weight="extraBold" numberOfLines={1} adjustsFontSizeToFit style={styles.revealedText}>
                 تم الاختيار
               </ArabicText>
             </View>
@@ -170,8 +172,8 @@ const styles = StyleSheet.create({
     borderRadius: radius.sm,
     borderWidth: 2,
     borderBottomWidth: 4,
-    borderColor: colors.cream,
-    backgroundColor: colors.paper,
+    borderColor: '#ba9662',
+    backgroundColor: '#fff2d9',
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 1,

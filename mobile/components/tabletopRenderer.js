@@ -32,7 +32,7 @@ export function createTabletop(canvas, gl, board, refresh, fail) {
   geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
   geometry.computeVertexNormals();
   const manor=board==='manor';
-  const asset=Asset.fromModule(manor?require('../../assets/tabletops/palace.jpg'):require('../../assets/tabletops/sky.jpg'));
+  const asset=Asset.fromModule(manor?require('../../assets/midnight/palace.jpg'):require('../../assets/midnight/table.jpg'));
   let disposed=false;
   const texture=new THREE.Texture();
   texture.colorSpace=THREE.SRGBColorSpace;

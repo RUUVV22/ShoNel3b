@@ -6,7 +6,13 @@ import {ArabicText} from './ArabicText';
 
 import {colors} from '../theme/colors';
 import {useLanguage} from '../context/LanguageContext';
-import plan from '../../server/src/games/floorplan.json';
+import original from '../../server/src/games/floorplan.json';
+// Map the existing street IDs onto the illustrated courtyard without changing server routes.
+const bounds={
+ SUITE:[4,9,191,180],HAMMAM:[198,8,270,161],DUKKAN:[278,9,416,176],CAFE:[423,9,624,177],
+ BILLIARDS:[5,188,172,374],DINING:[452,190,621,379],COACH:[6,389,179,537],LIBRARY:[445,390,623,540]
+};
+const plan={...original,origin:[208,199],pitch:[31,26.8],rooms:original.rooms.map(r=>({...r,rect:bounds[r.id]}))};
 export const PLACE_ART={
  SUITE:require('../../assets/tabletops/suite.jpg'),
  HAMMAM:require('../../assets/tabletops/hammam.jpg'),
@@ -84,15 +90,15 @@ export function MysteryBoard({game,viewerId,onPreview,disabled,ratio=1,focus,set
    <View onLayout={e=>setWidth(e.nativeEvent.layout.width)} testID="manor-board"
      style={{width:'100%',aspectRatio:ratio,overflow:'hidden',borderRadius:7,backgroundColor:'#1b100c'}}>
      <Tabletop board="manor" zoom={zoom} focusX={focusX} focusY={focusY} tokens={tokens}
-       fallback={<Image source={require('../../assets/tabletops/palace.jpg')} resizeMode="stretch"
+       fallback={<Image source={require('../../assets/midnight/palace.jpg')} resizeMode="stretch"
         style={at({x:0,y:0},width*zoom,height*zoom)}/>}/>
      {width>0&&game.locations.map(l=>{
        const tile=l.x+','+l.y;
        const selected=goal===l.id||focus===tile;
        return <Pressable key={l.id} accessibilityRole="button" accessibilityLabel={t(l.name,l.englishName)}
-         onPress={()=>choose(l)} style={[at(roomPoint(l),(l.rect[2]-l.rect[0])*px,(l.rect[3]-l.rect[1])*px/ratio),st.room,
+         onPress={()=>choose(l)} style={[at(roomPoint(l),(bounds[l.id][2]-bounds[l.id][0])*px,(bounds[l.id][3]-bounds[l.id][1])*px/ratio),st.room,
            selected&&st.highlight,game.reachable.includes(tile)&&!selected&&{borderColor:colors.cream}]}>
-         <ArabicText numberOfLines={1} weight="bold" style={[st.pin,{fontSize:width<500&&!focus?8:12}]}>{t(l.name,l.englishName)}</ArabicText>
+         {(selected||focus)&&<ArabicText numberOfLines={1} weight="bold" style={[st.pin,{fontSize:width<500&&!focus?8:12}]}>{t(l.name,l.englishName)}</ArabicText>}
        </Pressable>;
      })}
      {width>0&&game.streets.map(k=>{
@@ -100,7 +106,7 @@ export function MysteryBoard({game,viewerId,onPreview,disabled,ratio=1,focus,set
        return <Pressable key={k} accessibilityRole="button" accessibilityLabel={'مربع '+k}
         disabled={disabled||current===k} onPress={()=>onPreview(k)}
         style={[at(world(k,ratio),plan.pitch[0]*px,plan.pitch[1]*px/ratio),st.square]}>
-         {(next||route.includes(k))&&<View style={[st.dot,{backgroundColor:route.includes(k)?colors.coral:colors.mustard}]}/>}
+         {(next||route.includes(k))&&<View style={[st.dot,{backgroundColor:route.includes(k)?'#14fff0':'#1cdac8'}]}/>}
        </Pressable>;
      })}
      {width>0&&tokens.map(token=>{
@@ -143,10 +149,10 @@ const st=StyleSheet.create({
  header:{flexDirection:'row-reverse',alignItems:'center',justifyContent:'space-between',gap:6},
  title:{fontSize:19,color:colors.plum},hint:{fontSize:14,color:colors.inkMuted},
  room:{alignItems:'center',justifyContent:'flex-end',borderWidth:2,borderRadius:6,borderColor:'transparent'},
- highlight:{borderWidth:3,borderColor:colors.mustard,backgroundColor:'rgba(242,181,41,.12)'},
+ highlight:{borderWidth:3,borderColor:'#ffdb68',shadowColor:'#ffc340',shadowRadius:8,shadowOpacity:1,backgroundColor:'rgba(242,181,41,.12)'},
  pin:{backgroundColor:'#24140deb',color:colors.cream,borderRadius:5,paddingHorizontal:4,textAlign:'center'},
  square:{borderWidth:.55,borderColor:'#5c351c95',alignItems:'center',justifyContent:'center'},
- dot:{width:'93%',height:'93%',opacity:.72,borderRadius:2,borderWidth:1,borderColor:colors.plum},
+ dot:{width:'93%',height:'93%',opacity:.65,borderRadius:4,borderWidth:1.8,borderColor:'#cdfffd'},
  book:{padding:15,borderWidth:3,borderColor:colors.plum,backgroundColor:'#FFF1CF',borderRadius:17,gap:8},
  bookTitle:{flexDirection:'row-reverse',justifyContent:'space-between',alignItems:'center'},bookHint:{fontSize:12,color:'#654B42'},
  bookGroup:{gap:4,paddingTop:7,borderTopWidth:1,borderTopColor:'#CCAE88'},

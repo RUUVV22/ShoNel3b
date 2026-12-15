@@ -131,7 +131,7 @@ export function LobbyScreen({ navigation }) {
             {player.isHost ? <Ionicons name="star" color={colors.coral} size={14} /> :
               isHost ? <Pressable accessibilityRole="button" accessibilityLabel={'إزالة '+player.name}
                 onPress={()=>removePlayer(player)} style={styles.remove}>
-                <Ionicons name="close-circle-outline" size={21} color={colors.plum} />
+                <Ionicons name="close-circle-outline" size={21} color={colors.cream} />
               </Pressable> : null}
           </View>
         ))}
@@ -154,9 +154,9 @@ export function LobbyScreen({ navigation }) {
             disabled={!isHost || busyAction === 'lobby:select-game'}
             onPress={async () => {if (selected) setShowAll(!showAll); else if ((await actions.selectGame(game.id)).ok) setShowAll(false);}}
             style={({ pressed }) => [styles.gameOption, {flexGrow:1,flexBasis:shelf?'46%':'100%',minWidth:0},
-              shelf&&{flexDirection:'column',padding:7,gap:4,marginVertical:0}, selected && styles.gameSelected, pressed && styles.pressed]}>
-            <GameLogo id={game.id} size={52} compact={!shelf} fluid={shelf}/>
-            <View style={[styles.gameCopy,shelf&&{flex:0,alignItems:'center'}]}>
+              shelf&&{flexDirection:'column',padding:0,gap:0,marginVertical:0,borderWidth:0,borderBottomWidth:0,backgroundColor:'transparent'}, selected && styles.gameSelected, pressed && styles.pressed]}>
+            <GameLogo id={game.id} size={52} compact={!shelf} fluid={shelf} poster={shelf}/>
+            <View style={[styles.gameCopy,shelf&&{display:'none'}]}>
               <ArabicText weight="extraBold" style={styles.gameTitle}>{t(game.title, game.englishTitle || game.title)}</ArabicText>
               {!shelf&&<ArabicText style={styles.gameDesc}>{t(game.description, game.englishDescription || 'The secret-word party challenge')}</ArabicText>}
               <ArabicText weight="medium" style={styles.gamePlayers}>{game.minPlayers}{t(' إلى ','–')}{game.maxPlayers} {t('لاعبين', 'players')}</ArabicText>
@@ -224,12 +224,12 @@ export function LobbyScreen({ navigation }) {
 const styles = StyleSheet.create({
   content: { width: '100%', maxWidth: 720, alignSelf: 'center' },
   loading: { alignItems: 'center', justifyContent: 'center' },
-  loadingText: { color: colors.plum },
+  loadingText: { color: colors.cream },
   pills: { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm, marginBottom: spacing.md },
   hostPill: { flexDirection: 'row-reverse', alignItems: 'center', gap: 6, borderWidth: 1.5, borderColor: colors.plum, borderRadius: radius.pill,
     backgroundColor: colors.mustard, paddingHorizontal: 12, paddingVertical: 6 },
   hostPillText: { color: colors.plum, fontSize: 12 },
-  roomPanel: { backgroundColor: colors.plum, borderWidth: 2.5, borderBottomWidth: 8, borderColor: colors.plum,
+  roomPanel: { backgroundColor: colors.plum, borderWidth: 2.5, borderBottomWidth: 1, borderColor: colors.gold,
     borderRadius: 26, padding: spacing.lg, gap: spacing.md, overflow: 'hidden',
     shadowColor: colors.plum, shadowOffset: { width: 4, height: 5 }, shadowOpacity: 0.2, shadowRadius: 0 },
   roomHeading: { gap: 2 },
@@ -241,17 +241,17 @@ const styles = StyleSheet.create({
   inviteText: { color: colors.cream, fontSize: 12 },
   deepLink: { fontSize: 10, color: colors.paperMuted, writingDirection: 'ltr', textAlign: 'left' },
   sectionHead: { flexDirection: 'row-reverse', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm, marginTop: spacing.xl, marginBottom: spacing.md },
-  sectionTitle: { color: colors.plum, fontSize: 22 },
-  sectionHint: { color: colors.inkMuted, fontSize: 11 },
+  sectionTitle: { color: colors.cream, fontSize: 22 },
+  sectionHint: { color: colors.cream, fontSize: 11 },
   countTag: { backgroundColor: colors.mustard, borderRadius: radius.pill, borderColor: colors.plum, borderWidth: 1.5, paddingVertical: 3, paddingHorizontal: 11 },
   countText: { color: colors.plum, fontSize: 13 },
   roster: { flexDirection: 'row-reverse', flexWrap: 'wrap', gap: spacing.sm },
   rosterCard: { flexDirection: 'row-reverse', alignItems: 'center', gap: 6, flexBasis: '45%', flexGrow: 1, minWidth: 158,
-    backgroundColor: colors.cream, borderWidth: 2, borderBottomWidth: 5, borderColor: colors.plum, borderRadius: radius.md,
+    backgroundColor: colors.plum,borderWidth:1,borderColor:colors.gold, borderRadius: radius.md,
     padding: 6, shadowColor: colors.plum, shadowOffset: { width: 2, height: 2 }, shadowOpacity: 0.14, shadowRadius: 0 },
   offline: { opacity: 0.5 },
   remove: { width:40,height:42,alignItems:"center",justifyContent:"center" },
-  rosterName: { flex: 1, color: colors.plum, fontSize: 13 },
+  rosterName: { flex: 1, color: colors.cream, fontSize: 13 },
   gameOption: { marginVertical: 5, flexDirection: 'row-reverse', alignItems: 'center', gap: spacing.md, borderWidth: 2.5,
     borderBottomWidth: 6, borderColor: colors.plum, borderRadius: radius.lg, backgroundColor: colors.cream, padding: spacing.md },
   gameSelected: { backgroundColor: colors.mustard },
@@ -263,7 +263,7 @@ const styles = StyleSheet.create({
   selectMark: { width: 34, height: 34, borderRadius: 17, backgroundColor: colors.cream, borderColor: colors.plum, borderWidth: 2,
     alignItems: 'center', justifyContent: 'center' },
   selectMarkActive: { backgroundColor: colors.coral },
-  teamHelp: { fontSize: 12, color: colors.inkMuted, marginBottom: spacing.md },
+  teamHelp: { fontSize: 12, color: colors.cream, marginBottom: spacing.md },
   teams: { gap: spacing.md },
   readiness: { flexDirection: 'row-reverse', alignItems: 'center', gap: spacing.sm, backgroundColor: '#FFE0BD',
     borderWidth: 2, borderColor: colors.plum, borderRadius: radius.md, padding: spacing.md, marginTop: spacing.xl, marginBottom: spacing.md },

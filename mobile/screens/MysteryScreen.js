@@ -1,3 +1,4 @@
+import {Scene,IconKey,DockButton,SoundKey,Divider,mid} from '../components/Midnight';
 import {LayoutChoice,useLayoutChoice} from '../components/LayoutChoice';
 import React,{useState,useEffect} from 'react';
 import {Alert,Platform,Image,Modal,Pressable,ScrollView,StyleSheet,View,useWindowDimensions} from 'react-native';
@@ -24,7 +25,7 @@ const ITEM_ART={
 const LESSONS=[
  ['القضية','اختفى صندوق أمانة الحارة ليلة مهرجان الفوانيس! بتحاول تكشف مين أخذه، بأي مكان، وبأي غرض. السر محفوظ في ثلاث بطاقات مخفية لدى السيرفر.'],
  ['النردين','بدورك ارمي نردين، كل واحد من ١ إلى ٦. مجموعهم ٢ إلى ١٢ خطوة. ما في إعادة رمي بالدور نفسه.'],
- ['التنقل','اضغط على مربع أو مكان لمعاينة مساره عبر الأزقة. كل خطوة أفقية أو عمودية تحسب حركة، والقطري ممنوع. الذهبي ضمن الرمية والبرتقالي للمسار. قبل ما تتحرك لازم تضغط تأكيد.'],
+ ['التنقل','اضغط على مربع أو مكان لمعاينة مساره عبر الأزقة. كل خطوة أفقية أو عمودية تحسب حركة، والقطري ممنوع. الفيروزي ضمن الرمية واللون الفاتح للمسار. قبل ما تتحرك لازم تضغط تأكيد.'],
  ['إذا الهدف بعيد','إذا المقهى ١٠ خطوات ورميتك ٧، شوف الطريق وحدد مربّع ذهبي قريب. تقدر تتابع للمقهى بالدور القادم. الحركات اللي ما تستعملها بتنتهي.'],
  ['الأماكن والأدوار','الأماكن إلها مداخل محددة. دخول مكان بيستهلك خطوة وبينهي الحركة. الممرات بتتسكر بوجود محقق، والغرف بتسع الكل. غرف الزوايا بينها ممرات سرية بدل الرمية.'],
  ['الدليل','بداخل المكان اقترح شخص وغرض، والمكان بيتحدد من موقعك. أول لاعب حسب ترتيب الأدوار معه بطاقة من الاقتراح لازم يكشفها إلك بالسر. الشخص المقترَح بينتقل للغرفة وبيقدر يقترح بدوره بدون رمية.'],
@@ -90,10 +91,10 @@ export function MysteryScreen({navigation,viewport}){
  const [eventsOpen,setEvents]=useState(false);
  const narrow=width<height;
  const compact=height<590;
- const bar=compact?44:66;
- const side=narrow?0:Math.min(365,width*.30);
- const boardWidth=Math.min(width-side-12,narrow?height-bar-175:(height-bar-8)*(compact?1.22:1.07));
- const boardRatio=narrow?1:Math.max(1,boardWidth/(height-bar-8));
+ const bar=compact?42:58;
+ const side=narrow?0:Math.max(192,width*.292);
+ const boardWidth=Math.min(width-side-14,narrow?height-bar-175:(height-bar-6)*1.65);
+ const boardRatio=narrow?1:Math.max(1,boardWidth/(height-bar-6));
  const [cardsOpen,setCardsOpen]=useState(false);
  const [notesOpen,setNotesOpen]=useState(false);
  const [helpOpen,setHelpOpen]=useState(false);
@@ -143,8 +144,9 @@ export function MysteryScreen({navigation,viewport}){
   {game.players.map(id=>{
     const member=gameState.players.find(p=>p.id===id);
     const playing=game.activePlayerId===id;
-    return <View key={id} style={[st.rosterItem,playing&&{backgroundColor:'#663529',borderRadius:8},!member?.connected&&{opacity:.5}]}>
-      <Image source={PORTRAITS[game.characters[id]]} style={[st.portrait,!compact&&{width:36,height:36},playing&&st.rosterActive]}/>
+    const diameter=narrow?38:Math.min(78,(side-44)/game.players.length-5);
+    return <View key={id} style={[st.rosterItem,playing&&{borderRadius:8},!member?.connected&&{opacity:.5}]}>
+      <Image source={PORTRAITS[game.characters[id]]} style={[st.portrait,{width:diameter,height:diameter},narrow&&{width:38},playing&&st.rosterActive]}/>
       <ArabicText weight="bold" numberOfLines={1} style={[st.rosterName,playing&&{color:'#dfb974'}]}>{id===me.id?t('أنت','You'):member?.name}</ArabicText>
     </View>;
   })}
@@ -156,7 +158,8 @@ export function MysteryScreen({navigation,viewport}){
  const turnPanel=<View style={st.turnPanel}>
   <ArabicText weight="extraBold" style={st.turnTitle}>{active?t('دورك يا ','Your turn, ')+me.name:t('دور ','Playing: ')+current?.name}</ArabicText>
   {(!active||game.phase!=='ROLL')&&<ArabicText style={st.turnHelp}>{t(labels[game.phase],labelsEn[game.phase])}</ArabicText>}
-  {game.phase==='ROLL'&&active?<PrimaryButton title={t('ارمِ النردين','Roll two dice')} disabled={busy} onPress={()=>send({action:'roll'})}/>:null}
+  {game.phase==='ROLL'&&<View style={st.dice}>{[5,3].map(n=><Image key={n} source={DICE_IMAGES[n]} style={{width:compact?39:74,height:compact?39:74}}/>)}</View>}
+  {game.phase==='ROLL'&&active?<PrimaryButton compact={compact} accessibilityLabel={t('ارمِ النردين','Roll two dice')} title={t('ارمِ النرد','Roll dice')} disabled={busy} onPress={()=>send({action:'roll'})}/>:null}
   {active&&game.phase==='MOVE'&&game.preview&&<>
     <ArabicText style={st.turnHelp}>{game.preview.cost} {t('من','of')} {game.allowance} {t('خطوات','steps')}</ArabicText>
     {game.preview.reachable?<PrimaryButton title={t('تأكيد الحركة','Confirm move')} disabled={busy} onPress={()=>send({action:'move'})}/>:
@@ -195,7 +198,7 @@ export function MysteryScreen({navigation,viewport}){
   {game.log.slice(-10).reverse().map((entry,i)=><ArabicText key={i} style={st.eventText}>• {language==='en'?entry.en:entry.text}</ArabicText>)}
  </View>;
  const result=<View style={st.result}>
-  <Image source={require('../../assets/tabletops/palace.jpg')} style={st.resultArt} resizeMode="cover"/>
+  <Image source={require('../../assets/midnight/palace.jpg')} style={st.resultArt} resizeMode="cover"/>
   <ArabicText weight="extraBold" style={st.resultTitle}>{game.winnerId?t('انكشفت الحقيقة!','Mystery Solved!'):t('خلصت القضية من دون فائز','Nobody solved the case')}</ArabicText>
   {game.winnerId?<ArabicText style={st.resultText}>{playerName(game.winnerId)} {t('حل القضية!','solved the case!')}</ArabicText>:null}
   <ArabicText style={st.resultText}>{t('مين؟ ','Who? ')}{nameOf(game.solution?.[0])}</ArabicText>
@@ -210,30 +213,29 @@ export function MysteryScreen({navigation,viewport}){
    ['list-outline','أحداث الحارة',()=>setEvents(true)],
    ['help-circle-outline','كيف نلعب؟',()=>setHelpOpen(true)]
  ];
- return <View style={{flex:1,backgroundColor:'#140d09',overflow:'hidden'}}>
-   <Image source={require('../../assets/tabletops/palace.jpg')} blurRadius={12} style={[StyleSheet.absoluteFill,{width:'100%',height:'100%',opacity:.32}]}/>
-   <View style={{height:bar,flexDirection:'row-reverse',alignItems:'center',gap:5,paddingHorizontal:6,backgroundColor:'#21101bf5',borderBottomWidth:1,borderColor:'#aa8244'}}>
-    <LayoutChoice layout={layout}/>
-    {tools.map(([icon,title,action],i)=><Pressable key={icon} accessibilityRole="button" accessibilityLabel={title} onPress={action}
-      style={{flexDirection:'row-reverse',alignItems:'center',justifyContent:'center',gap:5,minWidth:38,minHeight:38,paddingHorizontal:6,borderRadius:9,borderWidth:1,borderColor:'#a88250'}}>
-      <Ionicons name={icon} size={18} color="#efd39a"/>
-      {width>1120&&!layout.compact&&i>0&&<ArabicText weight="bold">{title}</ArabicText>}
-    </Pressable>)}
-    <View style={{flex:1,alignItems:'center'}}>
-      <ArabicText weight="extraBold" numberOfLines={1} style={{color:'#efcb80',fontSize:compact?14:19}}>مين وراها</ArabicText>
-      <ArabicText numberOfLines={1} style={{fontSize:11}}>{gameState.roomId} • {active?'دورك':'دور '+current?.name}</ArabicText>
-    </View>
-    {!narrow&&<View style={{width:Math.min(360,width*.3)}}>{roster}</View>}
+ return <View style={{flex:1,backgroundColor:'#071523',overflow:'hidden'}}>
+   <Scene/>
+   <View style={{height:bar,paddingHorizontal:7,alignItems:'center',flexDirection:'row',gap:6}}>
+     <IconKey label="العودة" icon="arrow-forward" onPress={navigation.goBack} size={compact?36:44}/>
+     <LayoutChoice layout={layout}/>
+     <View style={{flex:1}}/>
+     {tools.slice(3).map(([icon,title,action])=><IconKey key={icon} label={title} icon={icon} onPress={action} size={compact?36:42}/>)}
+     <SoundKey size={compact?36:42}/>
    </View>
    {game.phase==='RESULT'?<ScrollView contentContainerStyle={{padding:14}}>{result}</ScrollView>:<>
-     <View style={{flex:1,flexDirection:narrow?'column':layout.compact?'row-reverse':'row',alignItems:'center',justifyContent:'center',gap:6}}>
+     <View style={{flex:1,flexDirection:narrow?'column':layout.compact?'row':'row-reverse',alignItems:'center',justifyContent:'center',gap:6}}>
        <View style={{width:boardWidth}}>{board}</View>
-       <ScrollView key={game.phase+game.turnsTaken+Boolean(game.preview)} style={{flexGrow:0,flexShrink:1,width:narrow?'98%':side,maxHeight:narrow?height-bar-boardWidth-8:height-bar-5}}
-        contentContainerStyle={{gap:6,paddingBottom:30}}>
-        <PrimaryButton compact icon={focus?'map-outline':'search-outline'} title={focus?t('الخريطة','Map'):t('موقعي','My position')}
-         onPress={()=>setFocus(focus?null:game.positions[me?.id]||game.positions[game.activePlayerId])}/>
-        {turnPanel}
-        {!layout.compact&&!compact&&!narrow&&<MysteryNotebook game={game} send={send} busy={busy}/>}
+       <ScrollView key={game.phase+game.turnsTaken+Boolean(game.preview)} style={[mid.panel,{padding:0,backgroundColor:'#091525f5',flexGrow:0,flexShrink:1,width:narrow?'98%':side,height:narrow?height-bar-boardWidth-8:height-bar-6}]}
+        contentContainerStyle={{flexGrow:1,justifyContent:'space-evenly',gap:compact?3:9,padding:compact?6:14,paddingBottom:22}}>
+         <ArabicText weight="extraBold" style={[mid.title,{fontSize:compact?23:Math.min(side*.14,49)}]}>مين وراها</ArabicText>
+         <Divider/>
+         {roster}
+         {focus&&<PrimaryButton compact title={t('الخريطة','Map')} icon="map-outline" onPress={()=>setFocus(null)}/>}
+         {turnPanel}
+         <View style={{flexDirection:'row-reverse',gap:8}}>
+          {tools.slice(1,3).map(([icon,title,action])=><DockButton key={icon} title={title} icon={icon} onPress={action}/>)}
+         </View>
+         {!focus&&<PrimaryButton compact variant="ghost" icon="locate-outline" title={t('موقعي','My position')} onPress={()=>setFocus(game.positions[me?.id]||game.positions[game.activePlayerId])}/>}
        </ScrollView>
      </View>
      <PanelModal visible={eventsOpen} close={()=>setEvents(false)}>
@@ -261,7 +263,7 @@ export function MysteryScreen({navigation,viewport}){
       onPress={async()=>{const r=await submitAndReset(()=>send({action:'accuse',suspect:accSuspect,location:accLocation,item:accItem}));if(r?.ok)setAccOpen(false);}}/>
    </PanelModal>
    <PanelModal visible={helpOpen} close={()=>setHelpOpen(false)}>
-    <Image source={require('../../assets/mystery/loading.jpg')} style={st.tutorialArt}/>
+    <Image source={require('../../assets/midnight/palace.jpg')} style={st.tutorialArt}/>
     <ArabicText weight="extraBold" style={st.turnTitle}>{lessonText[lesson][0]} ({lesson+1}/{LESSONS.length})</ArabicText>
     <ArabicText style={st.lessonText}>{lessonText[lesson][1]}</ArabicText>
     <View style={st.actions}><PrimaryButton compact variant="ghost" title={t('السابق','Previous')} disabled={lesson===0} onPress={()=>setLesson(v=>v-1)}/>
@@ -273,41 +275,41 @@ export function MysteryScreen({navigation,viewport}){
 const st=StyleSheet.create({
  root:{width:'100%',maxWidth:1220,alignSelf:'center',gap:13,paddingBottom:50},
  wide:{flexDirection:'row',gap:14,alignItems:'flex-start'},boardColumn:{flex:2.2,gap:13,minWidth:0},sidebar:{flex:1,gap:13,minWidth:300},
- roster:{backgroundColor:'#24141afa',borderColor:'#966b44',borderWidth:1,padding:0,borderRadius:9,gap:4,flexDirection:'row-reverse',marginTop:0},
- title:{color:'#24141afa',fontSize:18},
+ roster:{backgroundColor:'transparent',borderColor:'#966b44',borderWidth:0,padding:0,borderRadius:9,gap:4,flexDirection:'row-reverse',marginTop:0},
+ title:{color:'#091628f5',fontSize:18},
  rosterItem:{flex:1,alignItems:'center',gap:3,minWidth:0},
- rosterActive:{borderColor:'#dfb974',borderWidth:3},
+ rosterActive:{borderColor:'#f8c544',borderWidth:3,shadowColor:'#ffd650',shadowRadius:7,shadowOpacity:1,shadowOffset:{width:0,height:0}},
  portrait:{width:27,height:27,maxWidth:'100%',borderRadius:40,borderColor:'#78475C',borderWidth:2},
  rosterName:{maxWidth:'100%',fontSize:13,color:colors.cream},
  boardArea:{gap:9},
- turnPanel:{backgroundColor:'#24141afa',borderWidth:1,borderColor:'#dfb974',borderRadius:18,padding:9,gap:7},
- turnTitle:{fontSize:19,color:'#ffdd98',borderBottomWidth:1,borderColor:'#855731',paddingBottom:6},turnHelp:{fontSize:13,color:colors.cream,lineHeight:21},
+ turnPanel:{backgroundColor:'transparent',borderWidth:0,borderColor:'#dfb974',borderRadius:18,padding:9,gap:7},
+ turnTitle:{textAlign:'center',fontSize:21,color:'#ffdd98',borderBottomWidth:1,borderColor:'#855731',paddingBottom:6},turnHelp:{fontSize:13,color:colors.cream,lineHeight:21},
  warning:{fontSize:14,color:'#FFC38A',lineHeight:22},
  dice:{flexDirection:'row-reverse',alignItems:'center',justifyContent:'center',gap:9,flexWrap:'wrap'},
  die:{width:44,height:44},diceText:{fontSize:22,color:'#dfb974'},
- form:{gap:11},locationTag:{backgroundColor:'#dfb974',padding:10,borderRadius:10,fontSize:15,color:'#24141afa'},
+ form:{gap:11},locationTag:{backgroundColor:'#dfb974',padding:10,borderRadius:10,fontSize:15,color:'#091628f5'},
  optionsWrap:{gap:7},caption:{fontSize:16,color:colors.cream},
  optionGrid:{flexDirection:'row-reverse',flexWrap:'wrap',gap:7},
  option:{minHeight:44,justifyContent:"center",borderColor:'#dfb974',borderWidth:2,backgroundColor:colors.cream,borderRadius:11,padding:9,minWidth:70,flexShrink:1},
  optionSelected:{backgroundColor:'#dfb974',borderColor:colors.coral},
- optionText:{fontSize:13,color:'#24141afa',textAlign:'center'},
+ optionText:{fontSize:13,color:'#091628f5',textAlign:'center'},
  choices:{flexDirection:'row-reverse',justifyContent:'center',gap:7,flexWrap:'wrap'},
- evidenceCard:{width:105,backgroundColor:'#361927',padding:5,borderRadius:12,borderWidth:2,borderColor:'#dfb974',alignItems:'center',gap:5},
+ evidenceCard:{width:105,backgroundColor:'#112738',padding:5,borderRadius:12,borderWidth:2,borderColor:'#dfb974',alignItems:'center',gap:5},
  evidenceImage:{height:84,width:84,borderRadius:8},evidenceName:{fontSize:13,color:colors.cream,textAlign:'center'},
  actions:{flexDirection:'row-reverse',flexWrap:'wrap',alignItems:'center',justifyContent:'space-evenly',gap:7},
- menu:{flex:1,justifyContent:'center',minHeight:46,flexDirection:'row-reverse',gap:5,padding:4,backgroundColor:'#24141afa',borderRadius:10,alignItems:'center'},
+ menu:{flex:1,justifyContent:'center',minHeight:46,flexDirection:'row-reverse',gap:5,padding:4,backgroundColor:'#091628f5',borderRadius:10,alignItems:'center'},
  menuText:{fontSize:13,color:colors.cream},
- handPanel:{padding:12,backgroundColor:colors.cream,borderRadius:15,borderWidth:2,borderColor:'#24141afa',gap:8},
+ handPanel:{padding:12,backgroundColor:colors.cream,borderRadius:15,borderWidth:2,borderColor:'#091628f5',gap:8},
  handHint:{fontSize:12,color:colors.inkMuted},
- events:{padding:14,borderRadius:15,borderWidth:2,borderColor:'#24141afa',backgroundColor:colors.cream,gap:7},
- eventText:{fontSize:13,color:'#24141afa',textAlign:'right'},
- result:{backgroundColor:'#24141afa',borderRadius:18,padding:20,gap:11},
+ events:{padding:14,borderRadius:15,borderWidth:2,borderColor:'#091628f5',backgroundColor:colors.cream,gap:7},
+ eventText:{fontSize:13,color:'#091628f5',textAlign:'right'},
+ result:{backgroundColor:'#091628f5',borderRadius:18,padding:20,gap:11},
  resultArt:{width:'100%',height:170,borderRadius:14},
  resultTitle:{color:'#dfb974',fontSize:27,textAlign:'center'},
  resultText:{color:colors.cream,fontSize:17,textAlign:'center'},
  modalBackground:{flex:1,justifyContent:'center',backgroundColor:'#21131ECC',padding:10},
  modalScroll:{flexGrow:1,justifyContent:'center',alignItems:'center',paddingVertical:22},
- modalPanel:{width:'100%',maxWidth:650,borderColor:'#dfb974',borderWidth:3,backgroundColor:'#24141afa',padding:16,borderRadius:18,gap:12},
+ modalPanel:{width:'100%',maxWidth:650,borderColor:'#f8c544',borderWidth:3,shadowColor:'#ffd650',shadowRadius:7,shadowOpacity:1,shadowOffset:{width:0,height:0},backgroundColor:'#091628f5',padding:16,borderRadius:18,gap:12},
  close:{alignSelf:'flex-start'},lessonText:{color:colors.cream,fontSize:18,lineHeight:29,textAlign:'right'},
  tutorialArt:{height:120,width:'100%',borderRadius:10},
 });

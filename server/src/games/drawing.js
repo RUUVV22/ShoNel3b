@@ -31,6 +31,7 @@ function beginTurn(s, now) {
   s.guessed = [];
   s.messages = [];
   s.lines = [];
+  s.strokeOffsets = [];
   s.deadline = now + 15000;
 }
 function createSession(round, random, room) {
@@ -71,6 +72,7 @@ function stroke(s, player, payload, now = Date.now()) {
       points.some((n,i) => !Number.isInteger(n) || n < 0 || n > (i%2 ? 400 : 600)) ||
       s.lines.length >= 1600) throw new GameError('INVALID_GAME_ACTION');
   const line = {color, size, points};
+  if(payload.start!==false||!s.lines.length)s.strokeOffsets.push(s.lines.length);
   s.lines.push(line);
   return line;
 }
@@ -79,7 +81,11 @@ function act(s, player, payload, now = Date.now()) {
   const {action, word} = payload;
   if (player.id === s.drawer) {
     if (s.phase === 'PICK' && action === 'pick' && s.choices.includes(word)) return draw(s, word, now);
-    if (s.phase === 'DRAW' && action === 'clear') { s.lines = []; return; }
+    if (s.phase === 'DRAW' && action === 'clear') { s.lines = []; s.strokeOffsets=[]; return; }
+    if (s.phase === 'DRAW' && action === 'undo' && s.strokeOffsets.length) {
+      s.lines.length=s.strokeOffsets.pop();
+      return;
+    }
   } else if (s.phase === 'DRAW' && action === 'guess' && !s.guessed.includes(player.id)
       && typeof word === 'string' && word.trim() && word.length <= 30) {
     const correct = normalizeArabic(word) === normalizeArabic(s.answer);

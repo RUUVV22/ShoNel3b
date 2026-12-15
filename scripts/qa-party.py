@@ -42,6 +42,15 @@ def shot(p, name):
         check_scene(p)
 
 
+def wide_shot(p,name):
+    original=p.viewport_size
+    p.set_viewport_size({'width':1366,'height':768})
+    p.wait_for_timeout(450)
+    shot(p,name+'-desktop')
+    p.set_viewport_size(original)
+    p.wait_for_timeout(280)
+
+
 def compare(p, name):
     click(p,'العرض المختصر')
     button(p,'العرض المسرحي').wait_for()
@@ -65,6 +74,7 @@ def create(browser, n):
     button(p,'أنشئ غرفة للّمة').wait_for()
     if n==20:
         shot(p,'home')
+        wide_shot(p,'home')
         click(p,'العرض المختصر')
         p.reload()
         button(p,'العرض المسرحي').wait_for()
@@ -110,6 +120,19 @@ def create(browser, n):
     return p,code
 
 
+def agent(p,code):
+    click(p,'Codenames')
+    click(p,'دور Guest 2')
+    click(p,'يلا نلعب!')
+    button(p,'إعادة توزيع الفرق').wait_for()
+    server.stdin.write(code+' clue\n')
+    server.stdin.flush()
+    assert server.stdout.readline().strip()=='played'
+    p.get_by_text('التلميح الحالي',exact=True).wait_for()
+    p.wait_for_timeout(1600)
+    wide_shot(p,'agent')
+
+
 def teams(p,code):
     click(p,'Codenames')
     for team in ['RED','BLUE']:
@@ -124,6 +147,7 @@ def teams(p,code):
     button(p,'إعادة توزيع الفرق').wait_for()
     p.wait_for_timeout(1650)
     shot(p,'codenames')
+    wide_shot(p,'codenames')
     compare(p,'codenames')
     click(p,'العودة')
     click(p,'كمّل مع شِلّتك')
@@ -150,6 +174,7 @@ def mystery(p,code):
     expect(board_area.get_by_role('button',name=re.compile('^مربع '))).to_have_count(69)
     expect(board_area.get_by_role('button')).to_have_count(77)
     shot(p,'manor')
+    wide_shot(p,'manor')
     click(p,'بطاقاتي')
     shot(p,'cards')
     click(p,'إغلاق')
@@ -168,6 +193,7 @@ def mystery(p,code):
     click(p,'تأكيد الحركة')
     p.set_viewport_size({'width':1366,'height':980})
     shot(p,'manor-wide')
+    wide_shot(p,'manor-wide')
     compare(p,'manor-wide')
     click(p,'اتهام نهائي')
     shot(p,'accuse')
@@ -200,6 +226,7 @@ def village(p,code):
     shot(p,'village-portrait')
     p.set_viewport_size({'width':844,'height':390})
     shot(p,'village-landscape')
+    wide_shot(p,'village-landscape')
     compare(p,'village-landscape')
     click(p,'خيارات الغرفة')
     click(p,'الرئيسية وحفظ مقعدي')
@@ -208,20 +235,28 @@ def village(p,code):
 
 
 def full_table(p,code):
+    check_chairs(p,16)
+
+
+def check_chairs(p,n):
+    needed=n+3
     click(p,'Scorpion Night')
     click(p,'يلا نلعب!')
     cards=p.locator('[data-testid^="role-"]')
-    expect(cards).to_have_count(19)
-    for i in range(19):
+    cards.first.wait_for()
+    if n==16: expect(cards).to_have_count(19)
+    assert cards.count()>=needed
+    for i in range(needed):
         cards.nth(i).click()
-        p.get_by_text(f'{i+1} من 19', exact=True).wait_for()
+        p.get_by_text(f'{i+1} من {needed}', exact=True).wait_for()
         p.wait_for_timeout(100)
     click(p,'اعتمد البطاقات ووزّعها')
     seats=p.locator('[data-testid^="seat-"]')
-    expect(seats).to_have_count(16)
-    expect(p.get_by_test_id('chair')).to_have_count(16)
+    expect(seats).to_have_count(n)
+    expect(p.get_by_test_id('chair')).to_have_count(n)
     p.wait_for_timeout(1500)
-    for w,h in [(390,844),(568,320),(844,390),(1366,840)]:
+    sizes=[(390,844),(568,320),(844,390),(1366,840)] if n==16 else [(568,320),(844,390)]
+    for w,h in sizes:
         p.set_viewport_size({'width':w,'height':h})
         p.wait_for_timeout(550)
         bounds=seats.evaluate_all("els=>els.map(e=>e.getBoundingClientRect().toJSON())")
@@ -230,11 +265,14 @@ def full_table(p,code):
             for b in bounds[:i]:
                 assert (a['left']>=b['right'] or a['right']<=b['left'] or
                         a['bottom']<=b['top'] or a['top']>=b['bottom']), (w,h,a,b)
-        if w==844: shot(p,'full-table')
+        if w==844 and n==16: shot(p,'full-table')
+        elif w==844 and n in (5,9,13): shot(p,'table-'+str(n))
         else: check_scene(p)
         if w==1366: shot(p,'banquet')
+    print('verified seats',n,flush=True)
     click(p,'شوف بطاقتك')
     button(p,'حفظت دوري • جاهز').wait_for()
+    p.get_by_text('بطاقتك السرّية',exact=True).wait_for()
 
 
 def draw(p,code):
@@ -261,7 +299,35 @@ def draw(p,code):
         p.mouse.move(x+a,y+b,steps=12)
     p.mouse.up()
     pad.locator('polyline').first.wait_for()
+    # Wait for both browsers to receive the end of the gesture.
+    def paths(page):
+        return page.get_by_test_id('sketchpad').locator('polyline').evaluate_all(
+            "els=>els.map(e=>e.getAttribute('points'))")
+    def wait_for_end(page,x,y):
+        page.wait_for_function("""([x,y])=>{
+          const pad=document.querySelector('[data-testid="sketchpad"]')
+          const last=Array.from(pad?.querySelectorAll('polyline')||[]).pop()
+          if(!last)return false
+          const points=last.points
+          const pt=points.getItem(points.numberOfItems-1)
+          return Math.abs(pt.x-x)<4 && Math.abs(pt.y-y)<4
+        }""",arg=[x*600/box['width'],y*600/box['width']],timeout=4000)
+    wait_for_end(guest,150,85)
+    wait_for_end(p,150,85)
+    before=paths(guest)
+    assert paths(p)==before
+    p.mouse.move(x+12,y+20)
+    p.mouse.down()
+    p.mouse.move(x+32,y+25,steps=10)
+    p.mouse.up()
+    wait_for_end(guest,32,25)
+    assert len(paths(guest))>len(before)
+    click(p,'تراجع')
+    for client in [p,guest]:
+        expect(client.get_by_test_id('sketchpad').locator('polyline')).to_have_count(len(before))
+        assert paths(client)==before
     shot(p,'draw')
+    wide_shot(p,'draw')
     compare(p,'draw')
     pad.locator('polyline').first.wait_for()
     p.reload()
@@ -283,11 +349,14 @@ with subprocess.Popen(['node','scripts/qa-party.cjs'],stdin=subprocess.PIPE,stdo
     assert server.stdout.readline().strip()=='ready'
     with sync_playwright() as pw:
         browser=pw.webkit.launch(executable_path=os.getenv('WEBKIT_BINARY')) if 'webkit' in sys.argv else pw.chromium.launch(channel='chrome',args=['--enable-unsafe-swiftshader'])
-        for test,n in [(teams,20),(mystery,3),(village,4),(draw,2),(full_table,16)]:
+        scenarios=[(teams,20),(agent,6),(mystery,3),(village,4),(draw,2),(full_table,16)]
+        if 'check_chairs' in sys.argv:
+            scenarios.extend((check_chairs,i) for i in range(4,17))
+        for test,n in scenarios:
             if set(sys.argv[1:])-{'webkit'} and test.__name__ not in sys.argv: continue
             page,room=create(browser,n)
             try:
-                test(page,room)
+                test(page,n if test==check_chairs else room)
             except Exception as e:
                 shot(page,'failed-'+test.__name__)
                 print(str(e)[:600], page.locator('body').inner_text()[-400:], flush=True)

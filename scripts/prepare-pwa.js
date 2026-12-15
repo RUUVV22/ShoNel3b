@@ -20,8 +20,8 @@ if (!fs.existsSync(path.join(outputDir, 'index.html'))) {
   throw new Error('Run the Expo web export before preparing the PWA.');
 }
 
-fs.copyFileSync(path.join(projectRoot, 'assets', 'pwa-icon-192.png'), path.join(outputDir, 'pwa-icon-192.png'));
-fs.copyFileSync(path.join(projectRoot, 'assets', 'pwa-icon-512.png'), path.join(outputDir, 'pwa-icon-512.png'));
+fs.copyFileSync(path.join(projectRoot, 'assets', 'midnight', 'pwa-icon-192.png'), path.join(outputDir, 'pwa-icon-192.png'));
+fs.copyFileSync(path.join(projectRoot, 'assets', 'midnight', 'pwa-icon-512.png'), path.join(outputDir, 'pwa-icon-512.png'));
 
 const manifest = {
   name: 'شو نلعب؟',
@@ -33,8 +33,8 @@ const manifest = {
   scope: './',
   display: 'standalone',
   orientation: 'any',
-  theme_color: '#351326',
-  background_color: '#FFF0CF',
+  theme_color: '#071528',
+  background_color: '#071528',
   icons: [
     { src: './pwa-icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
     { src: './pwa-icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' },

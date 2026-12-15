@@ -30,8 +30,8 @@ export function LayoutChoice({layout}){
     accessibilityLabel={layout.compact?t('العرض المسرحي','Theatre layout'):t('العرض المختصر','Compact layout')}
     onPress={layout.toggle} style={({pressed})=>({
       width:38,height:38,borderRadius:13,alignItems:'center',justifyContent:'center',
-      backgroundColor:pressed?colors.cream:colors.mustard,borderWidth:1.5,borderColor:colors.plum,
+      backgroundColor:pressed?'#07665e':'#0a1829ec',borderWidth:1.5,borderColor:'#e3c791a9',
     })}>
-    <Ionicons size={20} color={colors.plum} name={layout.compact?'grid-outline':'albums-outline'}/>
+    <Ionicons size={20} color={colors.cream} name={layout.compact?'grid-outline':'albums-outline'}/>
   </Pressable>;
 }

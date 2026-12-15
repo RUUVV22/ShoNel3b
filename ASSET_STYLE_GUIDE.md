@@ -1,6 +1,18 @@
 # Sho Nel3b? — Asset & Art Style Guide
 
-**Status:** Approved visual direction for all new game art, menus, logos and cards.
+## Current direction — Midnight courtyard
+
+The approved reference screens supersede the original retro style below. Use the [app captures](output/playwright/party/gallery.html) for the current layouts and `assets/midnight/` for the original production artwork. Keep the Arabic spelling, image quality, legibility and interaction checks from the earlier guide.
+
+- Use ink navy #091628, warm ivory #FFF1D7, brushed gold #E9BA72, turquoise #19BDAE and orange #ED654C. Use a turquoise gradient for primary actions and outlined navy for secondary ones.
+- Represent people with featureless silhouettes. Identify players through names, color and turn indicators. No detailed faces in avatars, covers, pawns or role cards.
+- Compose four portrait posters from right to left. Keep Arabic labels live and responsive. Adapt to two columns when the viewport is tall.
+- Keep chairs on the outside of the oval rail and the cards on the felt. Use the same positions for interaction, dealing and exchange animations. Preserve the three center cards.
+- Keep the palace courtyard passable according to the server plan. Keep the drawing canvas and word grid clear of the action panel. Test RTL and narrow landscape layouts.
+
+## Archived retro artwork
+
+The following notes describe the previous asset family and apply only to maintaining those legacy files.
 **Product:** شو نلعب؟ / Sho Nel3b?
 
 This guide is the repository's shared visual contract. Before generating or changing art, look at the four existing illustrated game logos in `assets/game-logos/` as a matching set:

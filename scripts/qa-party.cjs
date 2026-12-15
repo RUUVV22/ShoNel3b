@@ -14,6 +14,20 @@ async function main(){
   console.log('ready');
   for await (const line of createInterface({input:process.stdin})) {
     const [roomCode,howMany]=line.split(' ');
+    if(howMany==='clue'){
+      // Play from the guest seats so the browser can verify the agent view.
+      const room=server.roomManager.requireRoom(roomCode);
+      const {currentTeam,board}=room.gameSession;
+      const guest=role=>clients.find(socket=>room.players.some(p=>
+        p.socketId===socket.id&&p.team===currentTeam&&p.role===role));
+      const word=['سماء','مجرات','كواكب'].find(w=>!board.some(c=>c.word===w));
+      await ack(guest('SPYMASTER'),'game:give-clue',{word,count:3});
+      for(const card of board.filter(c=>c.type===currentTeam).slice(0,2)){
+        await ack(guest('AGENT'),'game:select-card',{cardId:card.id});
+      }
+      console.log('played');
+      continue;
+    }
     for(let i=1;i<Number(howMany);i++){
       const socket=io('http://127.0.0.1:3197',{transports:['websocket']});
       clients.push(socket);

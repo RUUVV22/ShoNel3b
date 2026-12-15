@@ -5,39 +5,46 @@
 <title>شو نلعب؟ | معرض الواجهات</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#fff0cf;color:#351326;font-family:Tahoma,Arial,sans-serif}
-header{background:#351326;color:#fff0cf;padding:22px max(4vw,16px);border-bottom:5px solid #f2b529}
-h1{font-size:24px;margin:0 0 8px;color:#f2b529}
+body{margin:0;background:#0e1e34;color:#fff0cf;font-family:Tahoma,Arial,sans-serif}
+header{background:#081425;color:#fff0cf;padding:22px max(4vw,16px);border-bottom:5px solid #eac47c}
+h1{font-size:24px;margin:0 0 8px;color:#eac47c}
 p{margin:0;line-height:1.7;font-size:15px}
 nav{display:flex;gap:8px;flex-wrap:wrap;padding:18px 0}
-button{font-weight:700;font-family:inherit;font-size:15px;cursor:pointer;color:inherit;background:#fff7e6;border:1px solid #351326;padding:10px 16px;border-radius:20px}
-button[aria-pressed=true]{background:#351326;color:#fff0cf}
-button:hover,button:focus-visible{box-shadow:0 0 0 3px #f2b529}
+button{font-weight:700;font-family:inherit;font-size:15px;cursor:pointer;color:inherit;background:#122c42;border:1px solid #64859b;padding:10px 16px;border-radius:20px}
+button[aria-pressed=true]{background:#007871;color:#fff0cf}
+button:hover,button:focus-visible{box-shadow:0 0 0 3px #eac47c}
 main{width:min(96%,1620px);margin:auto;padding:0 2% 24px}
+video{display:block;margin:24px auto;width:min(100%,880px);border-radius:16px;border:2px solid #081425}
+video[hidden]{display:none}
 section{display:grid;gap:22px;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+#hero{margin-bottom:30px}
+#hero img{border:1px solid #c19c62}
 figure{margin:0;text-align:center;min-width:0}
 figcaption{font-weight:bold;margin-bottom:12px}
-img{max-width:100%;max-height:72vh;border-radius:16px;border:2px solid #351326;box-shadow:0 5px 0 #35132630;background:#351326}
+img{max-width:100%;max-height:72vh;border-radius:16px;border:2px solid #081425;box-shadow:0 5px 0 #08142530;background:#081425}
 #more{margin-top:30px;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}
 .wide{position:relative;display:block;aspect-ratio:844/390}
 .wide img,#more .wide img{position:absolute;top:50%;left:50%;height:auto;width:46.20853%;max-height:none;transform:translate(-50%,-50%) rotate(-90deg)}
 #more img{max-height:46vh}
 @media(max-width:760px){section{grid-template-columns:1fr}button{padding:8px 11px}nav{gap:6px}}
 </style>
-<header><h1>شو نلعب؟</h1><p>لقطات من جولات تجريبية. قارن العرضين وافتح أي صورة بحجمها الكامل. داخل اللعبة، زر البطاقات الأصفر يبدّل العرض ويحفظ اختيارك.</p></header>
+<header><h1>شو نلعب؟</h1><p>لقطات من جولات تجريبية. قارن العرضين وافتح أي صورة بحجمها الكامل. داخل اللعبة، زر البطاقات يبدّل العرض ويحفظ اختيارك.</p></header>
 <main>
 <nav aria-label="الشاشات"></nav>
+<div id="hero"></div>
 <section id="pair"></section>
+<video controls playsinline preload="none" poster="deal.png" src="deal.mp4" aria-label="توزيع البطاقات وكشف الدور لستة لاعبين"></video>
 <section id="more"></section>
 </main>
 <script>
 const pages=[
- ['ليلة العقارب','village-landscape',['توزيع الورق','deal'],['١٦ لاعب على الهاتف','full-table'],['١٦ لاعب على الكمبيوتر','banquet']],
+ ['الرئيسية','home'],
+ ['ليلة العقارب','village-landscape',['توزيع الورق','deal'],['٥ لاعبين','table-5'],['٩ لاعبين','table-9'],['١٣ لاعبًا','table-13'],['١٦ لاعبًا على الهاتف','full-table'],['١٦ لاعبًا على الكمبيوتر','banquet']],
  ['تجهيز الأدوار','setup'],
  ['مين وراها','manor-wide',['بطاقاتي','cards'],['الدفتر','notes'],['اختيار المسار','tiles'],['الاتهام','accuse']],
- ['كود نيمز','codenames',['توزيع الفرق','teams']],
+ ['كود نيمز','codenames',['منظور القائد','codenames-desktop'],['توزيع الفرق','teams']],
  ['ارسمها','draw',['التخمين','guess'],['بعد إعادة التحميل','restored-sketch']],
- ['الرئيسية','home'],['إنشاء غرفة','create'],['الانضمام','join'],
+ ['إنشاء غرفة','create'],['الانضمام','join'],
  ['غرفة الشلّة','lobby',['بطاقة الدعوة','invite']],['طريقة اللعب','help']
 ];
 function photo(title,id){
@@ -55,7 +62,12 @@ function photo(title,id){
 function show(){
  const [,id,...extra]=pages.find(row=>row[1]===location.hash.slice(1))||pages[0];
  document.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.value===id));
+ const feature={home:'home-desktop','village-landscape':'six','manor-wide':'manor-desktop',draw:'draw-desktop',codenames:'agent-desktop'}[id];
+ document.querySelector('#hero').replaceChildren(...(feature?[photo('العرض الأفقي',feature)]:[]));
  document.querySelector('#pair').replaceChildren(photo('العرض المسرحي',id),photo('العرض المختصر',id+'-compact'));
+ const video=document.querySelector('video');
+ video.hidden=id!=='village-landscape';
+ if(video.hidden)video.pause();
  document.querySelector('#more').replaceChildren(...extra.map(row=>photo(...row)));
 }
 for(const [title,id] of pages){

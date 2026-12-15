@@ -1,26 +1,33 @@
 import React from 'react';
-import {Image, View, StyleSheet} from 'react-native';
+import {Image,StyleSheet,View} from 'react-native';
+import {LinearGradient} from 'expo-linear-gradient';
+import {Ionicons} from '@expo/vector-icons';
+import {ArabicText} from './ArabicText';
+import {useLanguage} from '../context/LanguageContext';
 
-// The original illustrated PNGs are bundled as static native/web assets.
-// Game IDs stay stable for existing rooms and backend protocol compatibility.
-const GAME_ART = {
-  CODENAMES: require('../../assets/game-logos/codenames_logo.png'),
-  WEREWOLF: require('../../assets/game-logos/werewolf_logo.png'),
-  DRAWING: require('../../assets/game-logos/drawing_logo.png'),
-  MEN_WARAHA: require('../../assets/mystery/logo.png'),
-};
-
-export function GameLogo({id='CODENAMES',size=80,compact=false,fluid=false,style}){
-  const source=GAME_ART[id] || GAME_ART.CODENAMES;
-  const width=compact ? Math.round(size*1.48) : Math.round(size*2.85);
-  const height=compact ? size : Math.round(width*2/3);
-  return <View style={[styles.frame,compact&&styles.compact,fluid&&{width:"100%",aspectRatio:1.5},style]}>
-    <Image source={source} resizeMode="contain" accessibilityLabel={
-      {WEREWOLF:'ليلة العقارب', DRAWING:'ارسمها', MEN_WARAHA:'مين وراها', CODENAMES:'كود نيمز'}[id]
-    } style={fluid?{...StyleSheet.absoluteFillObject,width:"100%",height:"100%"}:{width,height,borderRadius:compact?9:15}} />
-  </View>;
+export const library=[
+ ['WEREWOLF','ليلة العقارب','Scorpion Night','4 – 16',require('../../assets/midnight/cover3.jpg')],
+ ['MEN_WARAHA','مين وراها','Who did it?','3 – 6',require('../../assets/midnight/cover2.jpg')],
+ ['CODENAMES','كود نيمز','Codenames','4 – 20',require('../../assets/midnight/cover1.jpg')],
+ ['DRAWING','ارسمها','Draw It!','2 – 20',require('../../assets/midnight/cover0.jpg')]
+];
+export function GameLogo({id,size=80,compact=false,fluid=false,style,poster=false,font=18}){
+ const {t}=useLanguage();
+ const [,ar,en,count,source]=library.find(g=>g[0]===id)||library[0];
+ return <View style={[styles.frame,fluid?{width:'100%',aspectRatio:poster?.72:1.5}:{width:size*1.48,height:size},style]}>
+   <Image accessibilityLabel={ar} source={source} resizeMode="cover" style={[StyleSheet.absoluteFill,{width:'100%',height:'100%'}]}/>
+   {!compact&&<LinearGradient colors={['transparent','#050b1590','#06111dfc']} locations={[0,.54,1]} style={styles.caption}>
+    <ArabicText weight="extraBold" adjustsFontSizeToFit numberOfLines={1} style={[styles.name,{fontSize:font}]}>{t(ar,en)}</ArabicText>
+    {poster&&<View style={styles.count}>
+     <Ionicons name="people" color="#fff0d4" size={font*.64}/>
+     <ArabicText weight="bold" style={{color:'#fff0d4',fontSize:font*.56,writingDirection:'ltr'}}>{count}</ArabicText>
+    </View>}
+   </LinearGradient>}
+ </View>
 }
 const styles=StyleSheet.create({
- frame:{alignSelf:'center',borderRadius:19,overflow:'hidden',borderWidth:2,borderColor:'#351326',backgroundColor:'#FFF0CF'},
- compact:{borderRadius:12,borderBottomWidth:4}
+ frame:{alignSelf:'center',borderRadius:17,borderWidth:1.5,borderColor:'#edca8d',overflow:'hidden',backgroundColor:'#071729'},
+ caption:{position:'absolute',bottom:0,width:'100%',height:'53%',justifyContent:'flex-end',alignItems:'center',paddingBottom:'6%',paddingHorizontal:4},
+ count:{flexDirection:'row-reverse',alignItems:'center',gap:9},
+ name:{color:'#fff1da',textAlign:'center',textShadowColor:'#000',textShadowRadius:5,textShadowOffset:{width:0,height:2}}
 });

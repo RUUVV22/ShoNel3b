@@ -138,3 +138,17 @@ test('drawing deadlines cover every player once, including missed picks and disc
   m.returnToLobby('s0');
   assert.equal(m.drawingTimers.size,0);
 });
+
+test('drawer undo removes a complete streamed gesture and clear resets history',t=>{
+  const {m,s,view}=party(t,'DRAWING');
+  m.gameAction('s0',{...scope,action:'pick',word:s.choices[0]});
+  for(const start of [true,true,false,false]) m.drawingStroke('s0',{...line,start});
+  const undo={...scope,action:'undo'};
+  assert.throws(()=>m.gameAction('s1',undo));
+  assert.throws(()=>m.gameAction('s0',{...undo,turn:1}));
+  m.gameAction('s0',undo);
+  assert.equal(view(1).drawing.lines.length,1);
+  m.gameAction('s0',{...scope,action:'clear'});
+  assert.throws(()=>m.gameAction('s0',undo));
+  assert.equal(view(1).drawing.lines.length,0);
+});

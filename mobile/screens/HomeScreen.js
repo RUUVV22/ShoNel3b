@@ -1,18 +1,18 @@
-import {Playbill} from '../components/Playbill';
+import {SoundKey} from '../components/Midnight';
+import {CharacterAvatar} from '../components/CharacterAvatar';
+import {useWindowDimensions} from 'react-native';
 import {LayoutChoice,useLayoutChoice} from '../components/LayoutChoice';
-import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Pressable, StyleSheet, View } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { ScreenContainer } from '../components/ScreenContainer';
-import { BrandLogo } from '../components/BrandLogo';
 import { ArabicText } from '../components/ArabicText';
 import { PrimaryButton } from '../components/PrimaryButton';
 import { ConnectionPill } from '../components/ConnectionPill';
 import { FormField } from '../components/FormField';
 import { InstallAppButton } from '../components/InstallAppButton';
 
-import { GameLogo } from '../components/GameLogo';
-import { PaperTexture } from '../components/PaperTexture';
+import { library,GameLogo } from '../components/GameLogo';
 import { useGame } from '../context/GameContext';
 import { useLanguage } from '../context/LanguageContext';
 import { STATUS } from '../constants/game';
@@ -25,48 +25,36 @@ export function HomeScreen({ navigation }) {
   const { language, changeLanguage, t } = useLanguage();
   const [editingServer, setEditingServer] = useState(false);
   const [serverDraft, setServerDraft] = useState(serverUrl);
-  const heroScale = useRef(new Animated.Value(0.94)).current;
-  useEffect(() => setServerDraft(serverUrl), [serverUrl]);
-  useEffect(() => {
-    Animated.spring(heroScale, { toValue: 1, friction: 6, tension: 68, useNativeDriver: true }).start();
-  }, [heroScale]);
+  useEffect(()=>setServerDraft(serverUrl),[serverUrl]);
+  const {width,height}=useWindowDimensions();
+  const wide=width>height&&width>600;
+  const shelf=Math.min(1510,width-(wide?64:28),wide?height*1.72:620);
+  const tile=(shelf-(wide?30:10))/(wide?4:2);
+  const thumb=Math.min(tile*1.42,wide?Math.max(148,height-(session?230:190)):310);
+  const tiny=height<530&&wide;
+  const [picked,setPicked]=useState(null);
   const continueGame = () => {
     if (!gameState) return;
     navigation.navigate(gameState.status === STATUS.LOBBY ? 'Lobby' : 'Game');
   };
   return (
-    <ScreenContainer contentStyle={styles.content}>
-      <View style={styles.topBar}>
-        <View style={styles.languageRow}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Arabic" onPress={() => changeLanguage('ar')}
-            style={[styles.langOption, language === 'ar' && styles.langSelected]}>
-            <ArabicText weight="bold" style={[styles.langText, language === 'ar' && styles.langSelectedText]}>عربي</ArabicText>
-          </Pressable>
-          <Pressable accessibilityRole="button" accessibilityLabel="English" onPress={() => changeLanguage('en')}
-            style={[styles.langOption, language === 'en' && styles.langSelected]}>
-            <ArabicText weight="bold" style={[styles.langText, language === 'en' && styles.langSelectedText]}>EN</ArabicText>
-          </Pressable>
+    <ScreenContainer contentStyle={[styles.content,{maxWidth:shelf+(width<440?20:width<820?32:48),paddingBottom:18,justifyContent:'center'}]}>
+      <View style={[styles.topBar,{marginBottom:tiny?8:18}]}>
+        <View style={styles.topRight}>
+          <CharacterAvatar name="عمر" size={width<360?35:tiny?42:wide?74:50} index={5}/>
+          <View style={{marginHorizontal:7}}>
+            <ArabicText weight="extraBold" style={{fontSize:width<360?21:tiny?25:wide?48:29,color:colors.cream}}>{t('شو نلعب؟','Sho Nel3b?')}</ArabicText>
+            <ArabicText weight="bold" style={{fontSize:tiny?13:wide?21:14,color:colors.cream,textAlign:'center'}}>{t('اختار لعبتك','Choose your game')}</ArabicText>
+          </View>
         </View>
         <View style={styles.topRight}>
           <LayoutChoice layout={layout}/>
-          <ConnectionPill status={connectionStatus} />
-          <Pressable accessibilityRole="button" accessibilityLabel="Server settings" onPress={() => setEditingServer(v => !v)} style={styles.settings}>
-            <Ionicons name="settings-outline" size={21} color={colors.cream} />
+          <Pressable accessibilityRole="button" accessibilityLabel="Server settings" onPress={()=>setEditingServer(v=>!v)} style={styles.settings}>
+            <Ionicons name="settings-outline" size={21} color={colors.cream}/>
           </Pressable>
+          <SoundKey size={38}/>
         </View>
       </View>
-
-      <Animated.View style={[styles.hero, layout.compact&&{minHeight:90,padding:8,borderRadius:18}, { transform: [{ scale: heroScale }] }]}>
-        <PaperTexture dark />
-        {!layout.compact&&<Playbill/>}
-        <View style={{position:'absolute',top:6,left:6,right:6,bottom:6,borderWidth:1,borderColor:'#f2b52985',borderRadius:layout.compact?12:24}}/>
-        <BrandLogo size={layout.compact?82:142} />
-        <ArabicText style={styles.heroBody}>
-          {t('غرفة وحدة، أصحابك كلهم، وألعاب ما بتخلص.', 'One room. All your friends. Endless fun.')}
-        </ArabicText>
-        {!layout.compact&&<View style={styles.confettiBar}><View style={styles.confettiCoral}/><View style={styles.confettiMustard}/><View style={styles.confettiCream}/></View>}
-      </Animated.View>
-
       {editingServer ? (
         <View style={styles.serverPanel}>
           <ArabicText weight="extraBold" style={styles.serverTitle}>{t('عنوان سيرفر اللعب', 'GAME SERVER ADDRESS')}</ArabicText>
@@ -80,77 +68,40 @@ export function HomeScreen({ navigation }) {
         </View>
       ) : null}
 
-      <View style={styles.actions}>
-        {session ? (
-          <PrimaryButton title={gameState ? t('كمّل مع شِلّتك', 'Back to my room') : t('بنرجّع الغرفة...', 'Restoring room...')}
-            icon="refresh-circle-outline" disabled={!gameState} onPress={continueGame} />
-        ) : null}
-        <PrimaryButton title={t('أنشئ غرفة للّمة', 'Create a party room')} icon="add-circle-outline"
-          variant="red" onPress={() => navigation.navigate('CreateRoom')} />
-        <PrimaryButton title={t('انضم للشِلّة', 'Join your friends')} icon="enter-outline"
-          variant="gold" onPress={() => navigation.navigate('JoinRoom')} />
+      <View style={{flexDirection:'row',flexWrap:'wrap',justifyContent:'center',gap:10}}>
+       {library.map(([id,ar,en])=><Pressable key={id} accessibilityRole="button" accessibilityLabel={t(ar,en)}
+        accessibilityState={{selected:picked===id}} onPress={()=>setPicked(prev=>prev===id?null:id)}
+        style={({pressed})=>({width:tile,opacity:pressed?.8:1,transform:[{translateY:picked===id?-5:0}]})}>
+         <GameLogo fluid poster id={id} font={Math.min(40,Math.max(17,tile*.146))}
+          style={{height:layout.compact?thumb*.73:thumb,aspectRatio:undefined,borderColor:picked===id?'#27ffea':'#e7bc78',borderWidth:picked===id?3:1.5,borderRadius:Math.min(26,tile*.1)}}/>
+       </Pressable>)}
       </View>
-
-      <View style={styles.gameShelf}>
-        <View style={styles.gameShelfHeading}>
-          <ArabicText weight="extraBold" style={styles.shelfTitle}>{t('على الطاولة', 'ON THE TABLE')}</ArabicText>
-          <View style={styles.shelfPill}><ArabicText weight="bold" style={styles.shelfPillText}>04 / 04</ArabicText></View>
-        </View>
-        <View style={styles.boxes}>{[
-          { id: 'CODENAMES', ar: 'تلميحة وحدة... ومليون احتمال!', en: 'One clue. A million possibilities.' },
-          { id: 'WEREWOLF', ar: 'أسرار قرية العقارب، مين رح ينجو؟', en: 'Scorpion Night: hidden roles and mystery' },
-          { id: 'DRAWING', ar: 'ارسمها وخليهم يحزروها', en: 'Draw the secret word.' },
-          { id: 'MEN_WARAHA', ar: 'مين أخفى صندوق الحارة؟', en: 'Find the missing chest.' },
-        ].map(game => (
-          <View key={game.id} style={[styles.gameShelfTile,layout.compact&&{flexBasis:'100%',flexDirection:'row-reverse',alignItems:'center',gap:14}]}>
-            <GameLogo id={game.id} fluid={!layout.compact} compact={layout.compact} size={50}/>
-            <ArabicText style={styles.gameShelfDesc}>{t(game.ar, game.en)}</ArabicText>
-          </View>
-        ))}</View>
-        <ArabicText style={styles.comingSoon}>{t('أربع ألعاب، غرفة وحدة، ونفس الشِلّة!', 'Four games, one room, all your friends!')}</ArabicText>
+      {session&&<PrimaryButton style={{marginTop:10}} title={gameState?t('كمّل مع شِلّتك','Back to my room'):t('بنرجّع الغرفة...','Restoring room...')} icon="refresh-circle-outline" disabled={!gameState} onPress={continueGame}/>}
+      <View style={{flexDirection:wide?'row':'column',alignSelf:'center',width:wide?'75%':'100%',gap:12,marginTop:tiny?10:21}}>
+        <PrimaryButton style={wide?{flex:1}:null} compact={tiny} accessibilityLabel={t('أنشئ غرفة للّمة','Create a party room')} title={t('أنشئ غرفة','Create room')} onPress={()=>navigation.navigate('CreateRoom',{gameId:picked})}/>
+        <PrimaryButton style={wide?{flex:1}:null} compact={tiny} accessibilityLabel={t('انضم للشِلّة','Join your friends')} title={t('انضم لغرفة','Join room')} variant="ghost" onPress={()=>navigation.navigate('JoinRoom')}/>
       </View>
-      <View style={styles.bottomActions}>
+      <View style={[styles.bottomActions,{flexDirection:'row',flexWrap:'wrap',marginTop:13}]}>
+        <ConnectionPill status={connectionStatus}/>
+        <Pressable accessibilityRole="button" accessibilityLabel={language==='ar'?'English':'عربي'} onPress={()=>changeLanguage(language==='ar'?'en':'ar')}><ArabicText weight="bold">{language==='ar'?'EN':'عربي'}</ArabicText></Pressable>
         <Pressable onPress={() => navigation.navigate('HowToPlay')} style={styles.helpButton}>
-          <Ionicons name="help-circle-outline" color={colors.plum} size={17} />
+          <Ionicons name="help-circle-outline" color={colors.cream} size={17} />
           <ArabicText weight="bold" style={styles.helpText}>{t('كيف نلعب كود نيمز؟', 'How to play Codenames')}</ArabicText>
         </Pressable>
-        <InstallAppButton />
+        {editingServer&&<InstallAppButton />}
       </View>
     </ScreenContainer>
   );
 }
 const styles = StyleSheet.create({
   content: { maxWidth: 670, width: '100%', alignSelf: 'center' },
-  topBar: { flexDirection: 'row-reverse', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 },
-  topRight: { flexDirection: 'row-reverse', gap: 4, alignItems: 'center' },
-  languageRow: { flexDirection: 'row-reverse', alignItems: 'center', gap: 5, backgroundColor: colors.plum, borderRadius: radius.pill, padding: 4 },
-  langOption: { paddingVertical: 5, paddingHorizontal: 10, borderRadius: radius.pill },
-  langSelected: { backgroundColor: colors.mustard },
-  langText: { color: colors.cream, fontSize: 12 },
-  langSelectedText: { color: colors.plum },
+  topBar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 },
+  topRight: { flexDirection: 'row', gap: 4, alignItems: 'center' },
   settings: { width: 38, height: 38, borderRadius: 12, backgroundColor: colors.plum, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: colors.plum },
-  hero: { alignItems: 'center', backgroundColor: colors.plum, overflow: 'hidden', padding: spacing.lg,
-    borderColor: colors.plum, borderWidth: 3, borderBottomWidth: 9, borderRadius: 34, minHeight: 180,
-    shadowColor: colors.plum, shadowOffset: { width: 6, height: 6 }, shadowOpacity: 0.27, shadowRadius: 0 },
-  heroBody: { textAlign: 'center', color: colors.paperMuted, fontSize: 13, marginTop: 3 },
-  confettiBar: { flexDirection: 'row', gap: 7, marginTop: spacing.md },
-  confettiCoral: { height: 6, width: 39, backgroundColor: colors.coral, borderRadius: 6 },
-  confettiMustard: { height: 6, width: 39, backgroundColor: colors.mustard, borderRadius: 6 },
-  confettiCream: { height: 6, width: 39, backgroundColor: colors.cream, borderRadius: 6 },
-  actions: { marginTop: 16, gap: 9 },
   serverPanel: { backgroundColor: colors.plum, borderRadius: radius.lg, padding: spacing.lg, gap: spacing.md, marginTop: spacing.lg },
   serverTitle: { color: colors.cream, fontSize: 18 },
   serverHelp: { color: colors.paperMuted, fontSize: 12 },
-  gameShelf: { marginTop: 20,paddingHorizontal:4 },
-  gameShelfHeading: { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', marginBottom: spacing.md },
-  shelfTitle: { color: colors.plum, fontSize: 19 },
-  shelfPill: { backgroundColor: colors.plum, borderRadius: radius.pill, paddingHorizontal: 12, paddingVertical: 4 },
-  shelfPillText: { color: colors.cream, fontSize: 11 },
-  boxes: {flexDirection:'row-reverse',flexWrap:'wrap',gap:12},
-  gameShelfTile: { flexBasis:'46%',flexGrow:1, minWidth:0,gap:5 },
-  gameShelfDesc: { flexShrink:1,color: colors.plum, fontSize: 13, textAlign: 'center' },
-  comingSoon: { color: colors.inkMuted, fontSize: 12, textAlign: 'center', marginTop: spacing.md },
   bottomActions: { alignItems: 'center', justifyContent: 'center', gap: spacing.md, marginTop: spacing.xl },
-  helpButton: { flexDirection: 'row-reverse', alignItems: 'center', gap: spacing.sm },
-  helpText: { color: colors.plum, fontSize: 13 },
+  helpButton: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  helpText: { color: colors.cream, fontSize: 13 },
 });

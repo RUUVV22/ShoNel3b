@@ -5,9 +5,9 @@
     "version": "1.0.0",
     "orientation": "default",
     "scheme": "shonel3b",
-    "icon": "./assets/Warm retro Arabic-only game logo.png",
+    "icon": "./assets/midnight/app.png",
     "userInterfaceStyle": "light",
-    "backgroundColor": "#FFF0CF",
+    "backgroundColor": "#071528",
     "plugins": [
       "expo-font",
       "expo-asset",
@@ -34,7 +34,7 @@
       "supportsTablet": true,
       "requireFullScreen": true,
       "bundleIdentifier": "com.arabiccodenames.game",
-      "icon": "./assets/Warm retro Arabic-only game logo.png",
+      "icon": "./assets/midnight/app.png",
       "infoPlist": {
         "CFBundleDevelopmentRegion": "ar",
         "NSCameraUsageDescription": "نحتاج إلى الكاميرا لمسح رمز الغرفة"
@@ -43,8 +43,8 @@
     "android": {
       "package": "com.arabiccodenames.game",
       "adaptiveIcon": {
-        "backgroundColor": "#351326",
-        "foregroundImage": "./assets/Warm retro Arabic-only game logo.png"
+        "backgroundColor": "#071528",
+        "foregroundImage": "./assets/midnight/app.png"
       },
       "permissions": [
         "CAMERA"
@@ -83,7 +83,7 @@
     "web": {
       "bundler": "metro",
       "output": "single",
-      "favicon": "./assets/Warm retro Arabic-only game logo.png",
+      "favicon": "./assets/midnight/app.png",
       "name": "شو نلعب؟",
       "shortName": "شو نلعب",
       "description": "ألعاب جماعية أونلاين مع الأصحاب في غرفة واحدة",
@@ -93,14 +93,14 @@
       "startUrl": ".",
       "scope": ".",
       "orientation": "any",
-      "themeColor": "#351326",
-      "backgroundColor": "#FFF0CF",
+      "themeColor": "#071528",
+      "backgroundColor": "#071528",
       "barStyle": "black-translucent",
       "preferRelatedApplications": false,
       "splash": {
-        "image": "./assets/Warm retro Arabic-only game logo.png",
+        "image": "./assets/midnight/app.png",
         "resizeMode": "contain",
-        "backgroundColor": "#FFF0CF"
+        "backgroundColor": "#071528"
       }
     }
   }

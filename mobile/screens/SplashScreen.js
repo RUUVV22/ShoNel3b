@@ -1,7 +1,6 @@
-import {Playbill} from '../components/Playbill';
+import {Scene} from '../components/Midnight';
 import React, { useEffect, useRef } from 'react';
-import { Animated, StyleSheet, View } from 'react-native';
-import { BrandLogo } from '../components/BrandLogo';
+import { Animated, Image, StyleSheet, View } from 'react-native';
 import { PaperTexture } from '../components/PaperTexture';
 import { ArabicText } from '../components/ArabicText';
 import { useLanguage } from '../context/LanguageContext';
@@ -23,12 +22,9 @@ export function SplashScreen({ navigation }) {
 
   return (
     <View style={styles.screen}>
-      <PaperTexture />
-      <View style={styles.sunTop} />
-      <View style={styles.sunBottom} />
+      <Scene/>
       <Animated.View style={[styles.poster, { opacity: fade, transform: [{ scale: pop }] }]}>
-        <Playbill/>
-        <BrandLogo size={196} />
+        <Image source={require('../../assets/midnight/app.png')} style={{width:184,height:184,borderRadius:46,marginBottom:18}}/>
         <View style={styles.rule} />
         <ArabicText weight="extraBold" style={styles.subtitle}>{t('لمّة أحلى، ألعاب أكثر!', 'MORE GAMES. MORE MEMORIES.')}</ArabicText>
         <ArabicText style={styles.body}>{t('جمّع الشِلّة واختاروا اللعبة', 'Get the gang together and pick a game')}</ArabicText>
@@ -44,8 +40,8 @@ export function SplashScreen({ navigation }) {
 }
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.cream, alignItems: 'center', justifyContent: 'center', padding: spacing.lg, overflow: 'hidden' },
-  poster: { alignItems: 'center', justifyContent: 'center', width: '100%', maxWidth: 480, overflow:'hidden',minHeight: 340, borderWidth: 3, borderBottomWidth: 9, borderColor: colors.plum,
-    borderRadius: 36, backgroundColor: colors.plum, padding: spacing.lg, shadowColor: colors.plum, shadowOpacity: 0.32, shadowRadius: 0, shadowOffset: { width: 7, height: 9 } },
+  poster: { alignItems: 'center', justifyContent: 'center', width: '100%', maxWidth: 480, overflow:'hidden',minHeight: 340, borderWidth: 3, borderBottomWidth: 1,borderColor:colors.gold,
+    borderRadius: 36, backgroundColor:'#071527cb',padding: spacing.lg, shadowColor: colors.plum, shadowOpacity: 0.32, shadowRadius: 0, shadowOffset: { width: 7, height: 9 } },
   tape: { width: 90, height: 15, backgroundColor: colors.mustard, position: 'absolute', top: -10, transform: [{ rotate: '-4deg' }], borderWidth: 1.5, borderColor: colors.plum },
   sunTop: { position: 'absolute', width: 180, height: 180, borderRadius: 90, backgroundColor: colors.mustard, top: -76, right: -65, borderWidth: 3, borderColor: colors.plum },
   sunBottom: { position: 'absolute', width: 185, height: 185, borderRadius: 94, backgroundColor: colors.coral, bottom: -95, left: -65, borderWidth: 3, borderColor: colors.plum },
@@ -54,5 +50,5 @@ const styles = StyleSheet.create({
   body: { color: colors.paperMuted, fontSize: 14, textAlign: 'center', marginTop: 6 },
   tokens: { flexDirection: 'row', gap: 9, marginTop: spacing.xl },
   token: { width: 21, height: 21, borderRadius: 11, borderWidth: 2, borderColor: colors.cream },
-  footer: { position: 'absolute', bottom: 24, color: colors.inkMuted, fontSize: 11, letterSpacing: 2, textAlign: 'center' },
+  footer: { position: 'absolute', bottom: 24, color: colors.cream, fontSize: 11, letterSpacing: 2, textAlign: 'center' },
 });
