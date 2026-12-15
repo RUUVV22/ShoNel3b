@@ -20,7 +20,7 @@ SIZE = {'width': 1280, 'height': 1024}
 # No access to the running game's private state or extra endpoints.
 FIXTURE = """
 const {createGameServer}=require('./server/src/createServer');
-let seed=6;
+let seed=1187;
 function random(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;}
 const server=createGameServer({roomManager:{random}});
 server.app.use(require('express').static('.qa_tmp/web',{etag:false,lastModified:false}));
@@ -124,10 +124,10 @@ def play(pages,cuts):
     press(host,'بطاقاتي',2300)
     see(host,'أوراقك السرية (6)')
     press(host,'إغلاق')
-    cut(host,'دور نور في حمّام الحارة')
-    walk(host,'حمّام الحارة')
+    cut(host,'دور نور في جناح المختار')
+    walk(host,'جناح المختار')
     propose(host,'سالم','فانوس قديم')
-    evidence(host,second,'حمّام الحارة')
+    evidence(host,second,'جناح المختار')
     press(host,'دفتري')
     host.get_by_role('tab',name='الأماكن',exact=True).last.click()
     wait(host,1500)
@@ -137,26 +137,26 @@ def play(pages,cuts):
     cut(second,'دور ليلى في دكّان الحارة')
     walk(second,'دكّان الحارة')
     propose(second,'هند','مطرقة نجّار')
-    evidence(second,third,'هند')
+    evidence(second,third,'مطرقة نجّار')
     press(second,'أنهِ دوري',450)
     cut(third,'دور آدم في مقهى الحارة')
     walk(third,'مقهى الحارة')
     propose(third,'زينب','مفتاح نحاسي')
     evidence(third,host,'مفتاح نحاسي')
     press(third,'أنهِ دوري',450)
-    cut(host,'الممر السرّي إلى سطح أحد البيوت')
-    press(host,'ممر سرّي إلى سطح أحد البيوت',1400)
-    see(host,'المكان الحالي: سطح أحد البيوت')
+    cut(host,'الممر السرّي إلى المكتبة')
+    press(host,'ممر سرّي إلى المكتبة',1400)
+    see(host,'المكان الحالي: المكتبة')
     propose(host,'سالم','فانوس قديم')
     see(host,'ما حد معه دليل مطابق')
     wait(host,1300)
     cut(host,'الاتهام النهائي')
     press(host,'اتهام نهائي',1200)
-    for name in ['سالم','سطح أحد البيوت','فانوس قديم']:
+    for name in ['سالم','المكتبة','فانوس قديم']:
         press(host,name,820,'radio')
     press(host,'أكيد، قدّم اتهامي',400)
     for p in pages:
-        for text in ['انكشفت الحقيقة!','نور حل القضية!','مين؟ سالم','وين؟ سطح أحد البيوت','بأي غرض؟ فانوس قديم']:
+        for text in ['انكشفت الحقيقة!','نور حل القضية!','مين؟ سالم','وين؟ المكتبة','بأي غرض؟ فانوس قديم']:
             see(p,text)
     cut(host,'النتيجة')
     snap(host,'result')

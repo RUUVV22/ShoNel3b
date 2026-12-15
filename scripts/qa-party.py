@@ -106,10 +106,17 @@ def teams(p,code):
 
 def mystery(p,code):
     click(p,'WHO DID IT?')
+    click(p,'اتجاه شاشتي • أفقي')
+    button(p,'اتجاه شاشتي • تلقائي').wait_for()
+    click(p,'اتجاه شاشتي • تلقائي')
+    button(p,'اتجاه شاشتي • أفقي').wait_for()
     p.get_by_text('سالم',exact=True).first.click()
     click(p,'يلا نلعب!')
     board=p.locator('canvas[data-board=manor]')
     board.wait_for()
+    board_area=p.get_by_test_id('manor-board')
+    expect(board_area.get_by_role('button',name=re.compile('^مربع '))).to_have_count(69)
+    expect(board_area.get_by_role('button')).to_have_count(77)
     shot(p,'manor')
     click(p,'بطاقاتي')
     shot(p,'cards')
@@ -119,6 +126,9 @@ def mystery(p,code):
     shot(p,'notes')
     click(p,'إغلاق')
     click(p,'ارمِ النردين')
+    click(p,'مربع 2,3')
+    button(p,'تأكيد الحركة').wait_for()
+    shot(p,'tiles')
     click(p,'حمّام الحارة')
     shot(p,'focus')
     if button(p,'قرّبني ضمن الرمية').is_visible():

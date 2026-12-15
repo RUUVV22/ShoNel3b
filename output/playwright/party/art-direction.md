@@ -9,3 +9,15 @@ Create a single 1536x1024 landscape 3:2 original illustrated tabletop party game
 ## assets/mystery/portrait_{salim,zainab,nabil,hind,om_yazan,faris}.jpg
 
 Single full-bleed 1536x1024 sprite atlas for an original illustrated board game in a warm historic Arab manor. STRICT alignment: exactly THREE columns, TWO rows of equal 512x512 square tiles touching edge-to-edge. One centered large head and shoulders bust in EACH cell, no overlap, no text, no letters, no writing, no margins, no dividers or frames, no rounded corners. Six distinct beautifully painted expressive playable character portrait icons, rich gouache storybook illustration and dark plum ink edges, carved facial features, warm golden lantern rim lighting from left, subtle parchment texture, darker atmospheric softly blurred warm wooden interior and arches behind. Fully clothed historical Levantine attire, palpable personalities. TOP row LEFT to RIGHT: 1. SALIM elderly Arab antiques dealer with white moustache and burgundy fez, suspicious eyebrow, amber vest. 2. ZAINAB clever young adult female lantern maker with black hair tied back, plum scarf, brass earring and work apron. 3. NABIL cheerful stout male baker with full brown beard, ivory baker's cap. BOTTOM row LEFT to RIGHT: 4. HIND enigmatic elegant female storyteller with thick black curls and mustard headband. 5. UM YAZAN kind elderly Arab woman with round spectacles and coral hijab. 6. FARIS strong young male carpenter with stubble and short dark hair, leather vest. Each face occupies much of its tile and is centered to be readable as a tiny circular game token. Palette plum #351326 coral #E75A3C mustard #F2B529 cream #FFF0CF. Do not include any title.
+
+## القصر والقرية
+
+اعتمدت صورة القصر المربعة على توزيع الغرف في الصورة المرفقة من صاحب المشروع. أُعيد تصميم الفراغات بأخشاب منحوتة وفوانيس وفرش دمشقي في ImageGen. بقيت الزخرفة المسطحة وسط الساحة خارج مربعات الحركة. تتبع بطاقات الأماكن الثمانية حدود الغرف نفسها. تستخدم القرية خامة ليلية أصلية لمدينة عربية مضاءة على تلة، مع هلال ونجوم وطاولة جوز مطعمة بالنحاس.
+
+- [خامة القصر](../../../assets/tabletops/palace.jpg)
+- [خامة القرية](../../../assets/tabletops/sky.jpg)
+- [مخطط البلاط والأبواب](../../../server/src/games/floorplan.json)
+- [مصدر القصر](../../blender/manor.blend)
+- [مصدر القرية](../../blender/village.blend)
+
+الإضاءة والتفاصيل المعمارية الدقيقة جزء من الخامتين المسقطتين على المشاهد. تعتمد الكاميرا على منظور علوي ثابت مع تقريب الغرفة، ولا تدعم التجول الحر.

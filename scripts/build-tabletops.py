@@ -25,6 +25,7 @@ def start():
     shapes.clear()
 
 
+
 def material(hexcode):
     if hexcode not in materials:
         m = bpy.data.materials.new(hexcode)
@@ -210,29 +211,33 @@ def room(i,x,y):
 
 
 def manor():
-    put(0,0,-.48,15.75,12.58,.38,plum)
-    put(0,0,-.14,15.59,12.46,.07,gold)
-    put(0,0,-.07,15.43,12.35,.07,dark)
-    for row in range(3):
-        for col in range(3):
-            room(row*3+col,(4*col-3.28)*1.12,4*row-4.48)
-    for r in range(3):
-        for n in range(13):
-            x,y=(n-6.25)*1.12,4*r-2.48
-            put(x,y,0,1.075,.95,.053,sand if (r+n)%2 else 'f2c581')
-            put(x,y,.054,.25,.25,.008,wood,angle=pi/4)
-            if n==12: continue
-            if n%4!=1 or r==0: continue
-            for k in range(1,4):
-                put(x,y-k,0,.59,.95,.055,sand if k%2 else 'f2c581')
+    plan=json.loads((ROOT/'server/src/games/floorplan.json').read_text(encoding='utf8'))
+    span=16.6/plan['size']
+    def coords(u,v):
+        return (u-plan['size']/2)*span,(v-plan['size']/2)*span/.8
+    put(0,0,-.27,16.6,20.75,.22,dark)
+    for plot,style in zip(plan['rooms'],[3,0,1,2,4,8,7,5]):
+        a,b,c,d=plot['rect']
+        cx,cy=coords((a+c)/2,(b+d)/2)
+        before=set(scene.objects)
+        room(style,0,0)
+        sx,sy=(c-a)*span/3.88,(d-b)*span/(3.05*.8)
+        for obj in set(scene.objects)-before:
+            obj.location.x=cx+obj.location.x*sx
+            obj.location.y=-cy+obj.location.y*sy
+            obj.scale.x*=sx
+            obj.scale.y*=sy
+    dx,dy=plan['pitch']
+    for r,row in enumerate(plan['rows']):
+        for col,tile in enumerate(row):
+            if tile!='1': continue
+            x,y=coords(plan['origin'][0]+col*dx,plan['origin'][1]+r*dy)
+            put(x,y,-.045,dx*span-.012,dy*span/.8-.012,.045,sand)
+            put(x,y,0,.068,.068,.012,dark,angle=pi/4)
     for i in range(9):
-        x=-7.11
-        y=i-5.3
-        if i in [2,3,6,7]: continue
-        if i%3: tree(x,y,1.16)
-        else:
-            put(x,y,.05,.4,.4,.65,wood)
-            lamp(x,y,.7)
+        for side in [-1,1]:
+            tree(side*7.96,i*2.2-9,.85)
+            lamp(side*7.66,i*2.2-8.5,0)
 
 
 def village():
@@ -307,10 +312,30 @@ def export(name):
     scene.cycles.use_denoising=True
     scene.view_settings.view_transform='Standard'
     scene.render.resolution_x=1280
-    scene.render.resolution_y=880 if name=='manor' else 640
+    scene.render.resolution_y=1280 if name=='manor' else 640
     scene.render.resolution_percentage=100
     scene.render.image_settings.file_format='JPEG'
     scene.render.filepath=str(OUT/(name+'.jpg'))
+    # Match the fixed projection of the Three.js viewer, including the backdrop.
+    art = bpy.data.images.load(str(OUT / ('palace.jpg' if name=='manor' else 'sky.jpg')))
+    art.pack()
+    bpy.ops.mesh.primitive_plane_add(size=45,location=(0,0,-4))
+    backdrop=bpy.context.object
+    backdrop.data.materials.append(material(dark))
+    for mat in list(materials.values()):
+        nodes=mat.node_tree.nodes
+        links=mat.node_tree.links
+        for old in list(nodes):
+            if old.type in ('TEX_COORD','TEX_IMAGE'):
+                nodes.remove(old)
+        coords=nodes.new('ShaderNodeTexCoord')
+        photo=nodes.new('ShaderNodeTexImage')
+        photo.image=art
+        links.new(coords.outputs['Window'],photo.inputs['Vector'])
+        shader=nodes.get('Principled BSDF')
+        links.new(photo.outputs['Color'],shader.inputs['Base Color'])
+        links.new(photo.outputs['Color'],shader.inputs['Emission Color'])
+        shader.inputs['Emission Strength'].default_value=.52
     bpy.context.preferences.filepaths.save_version=0
     bpy.ops.wm.save_as_mainfile(filepath=str(SOURCE/(name+'.blend')),compress=True)
     bpy.ops.render.render(write_still=True)

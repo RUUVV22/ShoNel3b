@@ -31,8 +31,8 @@ test('real multiplayer room completes a deduction case with loss, solution revea
   for(let i=0;i<3;i++){
     const view=backend.roomManager.serializeFor(created.roomCode,ids[i]).mystery;
     assert.equal(view.solution,undefined);
-    assert.equal(view.hand.length,6);
-    assert.equal(view.cards.length,21);
+    assert.equal(view.hand.length,[6,6,5][i]);
+    assert.equal(view.cards.length,20);
     assert.equal(view.revealedTo.length,0);
   }
   const wrong=mystery.suspects.find(x=>'S:'+x.id!==room.gameSession.solution[0]).id;

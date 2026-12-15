@@ -100,7 +100,7 @@ export const GameCard = memo(function GameCard({ card, width, disabled, selectin
         onPress={() => onPress(card.id)}
         style={({ pressed }) => [
           styles.card,
-          { width, height: Math.max(46, width * 0.78) },
+          { width, height: Math.max(38, width * 0.78) },
           (disabled || card.revealed) && !card.revealed && !card.type && styles.disabled,
           card.revealed && styles.revealedCard,
           pressed && styles.pressed,

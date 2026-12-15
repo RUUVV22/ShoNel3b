@@ -2,7 +2,7 @@
 const {STATUS}=require('../game/constants');
 const {GameError}=require('../game/errors');
 
-const metadata={id:'MEN_WARAHA',title:'مين وراها',englishTitle:'WHO DID IT?',subtitle:'سر القصر',description:'حققوا في اختفاء صندوق الحارة بين تسع غرف في قصر المختار.',englishDescription:'Investigate a missing treasure in the nine rooms of the manor.',minPlayers:3,maxPlayers:6};
+const metadata={id:'MEN_WARAHA',title:'مين وراها',englishTitle:'WHO DID IT?',subtitle:'سر القصر',description:'حققوا في اختفاء صندوق الحارة بين ثماني غرف في قصر المختار.',englishDescription:'Investigate a missing treasure in the eight rooms of the manor.',minPlayers:3,maxPlayers:6};
 const suspects=[
  {id:'SALIM',name:'سالم',englishName:'Salim',color:'#B94B3E',role:'بائع التحف'},
  {id:'ZAINAB',name:'زينب',englishName:'Zainab',color:'#65458B',role:'صانعة الفوانيس'},
@@ -11,17 +11,8 @@ const suspects=[
  {id:'OM_YAZAN',name:'أم يزن',englishName:'Um Yazan',color:'#A34E71',role:'جارة الجميع'},
  {id:'FARIS',name:'فارس',englishName:'Faris',color:'#5A6640',role:'صاحب الورشة'},
 ];
-const locations=[
- {id:'HAMMAM',name:'حمّام الحارة',englishName:'Neighborhood Hammam',x:3,y:2},
- {id:'DUKKAN',name:'دكّان الحارة',englishName:'Corner Shop',x:7,y:2},
- {id:'CAFE',name:'مقهى الحارة',englishName:'Tea Café',x:11,y:2},
- {id:'SQUARE',name:'ساحة الحارة',englishName:'Village Square',x:3,y:6},
- {id:'MUKHTAR',name:'بيت المختار',englishName:'Mukhtar House',x:7,y:6},
- {id:'BAKERY',name:'الفرن',englishName:'Bakery',x:11,y:6},
- {id:'BARBER',name:'محل الحلاق',englishName:'Barber Shop',x:3,y:10},
- {id:'CARPENTER',name:'ورشة النجّار',englishName:'Carpenter Workshop',x:7,y:10},
- {id:'ROOFTOP',name:'سطح أحد البيوت',englishName:'Rooftop',x:11,y:10},
-];
+const layout=require('./floorplan.json');
+const locations=layout.rooms;
 const items=[
  {id:'LANTERN',name:'فانوس قديم',englishName:'Old Lantern'},
  {id:'KEY',name:'مفتاح نحاسي',englishName:'Brass Key'},
@@ -38,10 +29,11 @@ const cards={
 const allCards=[...cards.suspects,...cards.locations,...cards.items];
 const cardMap=Object.fromEntries(allCards.map(c=>[c.id,c]));
 const squares=new Set();
-for(const y of [3,7,11])for(let x=1;x<=11;x++)squares.add(x+','+y);
-for(const x of [2,6,10])for(let y=3;y<=11;y++)squares.add(x+','+y);
+layout.rows.forEach((row,r)=>[...row].forEach((cell,c)=>{
+ if(cell==='1')squares.add((c+1)+','+(r+layout.firstRow));
+}));
 const doors=Object.fromEntries(locations.map(l=>[l.x+','+l.y,l.id]));
-const startTiles=[[1,3],[5,3],[9,3],[1,7],[5,7],[9,7]];
+const startTiles=[[1,3],[6,6],[8,5],[2,8],[6,13],[4,15]];
 const key=(x,y)=>x+','+y;
 const parse=k=>k.split(',').map(Number);
 function neighbors(tile){
@@ -49,7 +41,7 @@ function neighbors(tile){
  return [[x-1,y],[x+1,y],[x,y-1],[x,y+1]]
   .map(([a,b])=>key(a,b)).filter(k=>squares.has(k)||doors[k]);
 }
-const passages={'3,2':'11,10','11,10':'3,2','11,2':'3,10','3,10':'11,2'};
+const passages={'0,4':'9,13','9,13':'0,4','9,6':'0,14','0,14':'9,6'};
 function routesFor(s,id){
  const occupied=new Set(Object.entries(s.positions).filter(([other,tile])=>
    other!==id && !doors[tile] && s.canAccuse[other]).map(([,tile])=>tile));

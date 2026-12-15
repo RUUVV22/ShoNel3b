@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { ScrollView, Alert, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { ScreenContainer } from '../components/ScreenContainer';
 import { GameHeader } from '../components/GameHeader';
 import { GameLogo } from '../components/GameLogo';
@@ -16,7 +16,7 @@ import { soundService } from '../services/sounds';
 import { colors, teamColor } from '../theme/colors';
 import { radius, spacing } from '../theme/layout';
 
-export function GameScreen({ navigation }) {
+export function GameScreen({ navigation,viewport }) {
   const {
     actions,
     busyAction,
@@ -24,7 +24,7 @@ export function GameScreen({ navigation }) {
     muted,
     toggleMute,
   } = useGame();
-  const { width, height } = useWindowDimensions();
+  const {width,height}=viewport;
   const [selectingCardId, setSelectingCardId] = useState(null);
   const pendingSelection = useRef(false);
   useEffect(() => () => { pendingSelection.current = false; }, []);
@@ -37,14 +37,11 @@ export function GameScreen({ navigation }) {
   const isSpymaster = me?.role === ROLE.SPYMASTER;
   const canSelect = gameState?.status === STATUS.ACTIVE && isMyTurn && !isSpymaster && Boolean(gameState.clue);
   // React Native / web share this layout; size by available viewport, not user agent.
-  const desktopLayout = width >= 1050;
+  const desktopLayout = width > height;
   const horizontalGutters = width < 440 ? 20 : width < 820 ? 32 : 48;
   const innerGutters = spacing.md * 2 + 16; // screen and tabletop padding
   const mobileBoardSpace = Math.max(250, width - horizontalGutters - innerGutters);
-  const landscapeLimit = height < width && height < 560 ? Math.max(260, (height - 80) * 1.25) : 720;
-  const boardWidth = Math.floor(desktopLayout
-    ? Math.min(width - 430, Math.max(520, (height - 120) * 1.28), 1080)
-    : Math.min(mobileBoardSpace, landscapeLimit));
+  const boardWidth=Math.floor(desktopLayout?Math.max(224,Math.min(width-300,(height-42)*1.21,980)):Math.min(mobileBoardSpace,(height-160)*1.2));
   const cardGap = width < 370 ? 4 : width < 650 ? 5 : width < 1024 ? 7 : 9;
   const cardWidth = (boardWidth - cardGap * 4) / 5;
   const playerRole = isSpymaster ? 'قائد الفريق — ترى هويات البطاقات' : 'لاعب — اختر كلمات فريقك';
@@ -156,39 +153,16 @@ export function GameScreen({ navigation }) {
     </>
   );
 
+  const controls=<ScrollView style={{flex:1,alignSelf:'stretch'}} contentContainerStyle={{padding:8,gap:5,paddingBottom:36}} keyboardShouldPersistTaps="handled">
+      <GameHeader title={'كود نيمز • '+gameState.round} subtitle={gameState.roomId+' • '+playerRole}
+        onBack={navigation.goBack} rightIcon={muted?'volume-mute-outline':'volume-high-outline'} onRightPress={toggleMute}/>
+      {scores}{turn}{clueControls}
+      {me.isHost&&<PrimaryButton compact variant="ghost" title="إعادة توزيع الفرق" icon="people-outline" onPress={redistribute} disabled={Boolean(busyAction||selectingCardId)}/>}
+  </ScrollView>;
   return (
-    <ScreenContainer contentStyle={[styles.screen, desktopLayout && styles.wideScreen]}>
-      <GameHeader
-        title={`كود نيمز | الجولة ${gameState.round}`}
-        subtitle={`${gameState.roomId} • ${playerRole}`}
-        onBack={navigation.goBack}
-        rightIcon={muted ? 'volume-mute-outline' : 'volume-high-outline'}
-        onRightPress={toggleMute}
-      />
-
-      {me.isHost && <PrimaryButton compact variant="ghost" title="إعادة توزيع الفرق"
-        icon="people-outline" onPress={redistribute} disabled={Boolean(busyAction || selectingCardId)} />}
-      <TurnTransitionOverlay team={gameState.currentTeam} />
-      {desktopLayout ? (
-        <View style={styles.desktopColumns}>
-          {board}
-          <View style={styles.sidebar}>
-            <GameLogo id="CODENAMES" size={62} style={styles.logo} />
-            {scores}
-            {turn}
-            {clueControls}
-          </View>
-        </View>
-      ) : (
-        <>
-          <GameLogo id="CODENAMES" size={width < 440 ? 45 : 62} style={styles.logo} />
-          {scores}
-          {turn}
-          {board}
-          {clueControls}
-        </>
-      )}
-
+    <View style={{flex:1,backgroundColor:colors.cream,padding:6,alignItems:'center',justifyContent:'center',flexDirection:desktopLayout?'row-reverse':'column'}}>
+      {board}{controls}
+      <TurnTransitionOverlay team={gameState.currentTeam}/>
       <GameResultModal
         visible={gameState.status === STATUS.FINISHED}
         winner={gameState.winner}
@@ -199,7 +173,7 @@ export function GameScreen({ navigation }) {
         onBack={navigation.goBack}
         onLobby={actions.returnToLobby}
       />
-    </ScreenContainer>
+    </View>
   );
 }
 
@@ -213,7 +187,7 @@ const styles = StyleSheet.create({
   center: { alignItems: 'center', justifyContent: 'center' },
   muted: { color: colors.plum },
   tabletop: { alignSelf: 'center', backgroundColor: colors.plum, borderColor: colors.plum,
-    borderWidth: 2, borderBottomWidth: 6, borderRadius: radius.lg, padding: 6, marginBottom: spacing.lg,
+    borderWidth: 2, borderBottomWidth: 6, borderRadius: radius.lg, padding: 6, marginBottom: 0,
     shadowColor: colors.plum, shadowOffset: { width: 3, height: 4 }, shadowOpacity: 0.22, shadowRadius: 0 },
   scoreRow: { flexDirection: 'row-reverse', gap: spacing.md, marginBottom: spacing.lg },
   score: { flex: 1, minHeight: 43, flexDirection: 'row-reverse', alignItems: 'center', gap: 5, paddingHorizontal: spacing.sm,

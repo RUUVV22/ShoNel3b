@@ -1,5 +1,5 @@
 import React, {memo, useEffect, useRef, useState} from 'react';
-import {Platform, Pressable, StyleSheet, TextInput, View} from 'react-native';
+import {Platform, ScrollView, Pressable, StyleSheet, TextInput, View} from 'react-native';
 import Svg, {Polyline} from 'react-native-svg';
 import {Ionicons} from '@expo/vector-icons';
 import {ScreenContainer} from '../components/ScreenContainer';
@@ -67,7 +67,7 @@ function Sketchpad({lines, editable, stroke, clear}) {
   </>;
 }
 
-export function DrawingScreen({navigation}) {
+export function DrawingScreen({navigation,viewport}) {
   const {gameState,actions,busyAction}=useGame();
   const {drawing:d,currentPlayerId:me,players,serverTime,hostId}=gameState;
   const [guess,setGuess]=useState('');
@@ -93,9 +93,10 @@ export function DrawingScreen({navigation}) {
     if ((await send('guess',guess.trim())).ok) setGuess('');
   };
   const ranking=[...d.players].sort((a,b)=>d.scores[b]-d.scores[a]);
-  return <ScreenContainer keyboard contentStyle={st.root}>
-    <GameHeader title="ارسمها" subtitle={'الغرفة '+gameState.roomId+'  •  الجولة '+d.round} onBack={navigation.goBack}/>
-    <View style={st.panel}>
+  const wide=viewport.width>viewport.height;
+  const padWidth=Math.min(viewport.width-(wide?248:10),Math.max(230,(viewport.height-(wide?169:286))*1.48),900);
+  return <View style={{flex:1,flexDirection:wide?'row-reverse':'column',alignItems:'center',backgroundColor:colors.cream,padding:5}}>
+    <View style={[st.panel,{width:padWidth,maxHeight:viewport.height-10,gap:4,padding:5}]}>
       <ArabicText weight="extraBold" style={st.heading}>
         {done?'النتيجة النهائية':(drawer?'إنت الرسّام':name(d.drawer)+' يرسم')+'  ·  '+(d.turn+1)+' من '+d.players.length+'  ·  '+remaining+' ث'}
       </ArabicText>
@@ -112,6 +113,10 @@ export function DrawingScreen({navigation}) {
             value={guess} onChangeText={setGuess} onSubmitEditing={submit} returnKeyType="send"/>
           <PrimaryButton compact title="خمّن" onPress={submit} disabled={!guess.trim() || !!busyAction}/>
         </View>)}
+    </View>
+    <ScrollView style={{flex:1,alignSelf:'stretch'}} keyboardShouldPersistTaps="handled" contentContainerStyle={{gap:7,padding:6,paddingBottom:38}}>
+    <GameHeader title="ارسمها" subtitle={gameState.roomId+' • '+d.round} onBack={navigation.goBack}/>
+    <View style={d.messages.length?st.panel:null}>
       {d.messages.slice(0,5).map((m,i)=><ArabicText key={i} style={m.correct?st.heading:st.center}>
         {name(m.id)} {m.correct?'عرف الكلمة': ' • '+m.text}
       </ArabicText>)}
@@ -125,7 +130,7 @@ export function DrawingScreen({navigation}) {
       <ArabicText weight="bold" style={st.name}>{name(id)}{me===id?' • أنت':''}</ArabicText>
       <ArabicText weight="extraBold" style={st.name}>{d.scores[id]}</ArabicText>
     </View>)}
-  </ScreenContainer>;
+    </ScrollView></View>;
 }
 const st=StyleSheet.create({
   root:{width:'100%',maxWidth:780,alignSelf:'center',gap:9},

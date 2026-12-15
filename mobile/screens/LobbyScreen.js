@@ -1,3 +1,4 @@
+import {OrientationChoice} from '../components/GameStage';
 import React, { useEffect, useRef } from 'react';
 import { Alert, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -161,6 +162,7 @@ export function LobbyScreen({ navigation }) {
           </Pressable>
         );
       })}
+      {selectedGame && !showAll && <OrientationChoice key={selectedGame.id} id={selectedGame.id}/>}
       {selectedGame && <PrimaryButton compact variant="ghost" icon={showAll?'chevron-up':'chevron-down'}
         title={showAll?t('العودة للتحضير','Back to setup'):t('الدعوة واللاعبون والألعاب','Invites, players & games')}
         onPress={() => setShowAll(!showAll)} />}

@@ -1,7 +1,7 @@
 import React,{useEffect,useRef,useState} from 'react';
 import {Animated,Alert,Image,Platform,Pressable,ScrollView,StyleSheet,View} from 'react-native';
-import {useSafeAreaInsets} from 'react-native-safe-area-context';
-import * as ScreenOrientation from 'expo-screen-orientation';
+
+
 import {Ionicons} from '@expo/vector-icons';
 import {ArabicText} from '../components/ArabicText';
 import {useGame} from '../context/GameContext';
@@ -15,7 +15,7 @@ import {playScorpionSfx,stopScorpionSfx} from '../services/scorpionSfxPlayer';
 import {SCORPION_AUDIO_MODES,SCORPION_NARRATION} from '../constants/scorpionNarration';
 import SCORPION_CUE_DURATIONS from '../../server/src/games/scorpionCueDurations.json';
 import {playScorpionCue,stopAllScorpionNarration,unlockScorpionNarration} from '../services/scorpionAudio';
-import {useGameViewport} from '../hooks/useGameViewport';
+
 import {colors} from '../theme/colors';
 
 const EMPTY_SELECTION=Object.freeze({type:null,ids:[]});
@@ -77,10 +77,10 @@ function Memory({observations,players}){
    <ArabicText style={st.memoryValue}>{describe(entry.seen)}</ArabicText>
   </View>)}</View>;
 }
-export function WerewolfScreen({navigation}){
+export function WerewolfScreen({navigation,viewport}){
  const {gameState:s,actions,busyAction,muted,toggleMute}=useGame();
- const {width,height}=useGameViewport();
- const insets=useSafeAreaInsets();
+ const {width,height}=viewport;
+
  const [tableSize,setTableSize]=useState(null);
  const game=s?.werewolf;
  const [now,setNow]=useState(Date.now());
@@ -107,7 +107,7 @@ export function WerewolfScreen({navigation}){
  const isHost=Boolean(me?.isHost);
  const sharedSfxAllowed=audioUnlocked&&!muted&&
   (audioMode===SCORPION_AUDIO_MODES.REMOTE||isHost);
- const isPortrait=height>width;
+
  const isBusy=busyAction==='game:action';
  const currentPhase=game?.currentRole;
  const activeRole=currentPhase==='MIMIC'&&game?.copiedRole?game.copiedRole:
@@ -116,9 +116,9 @@ export function WerewolfScreen({navigation}){
  const isSoloScorpioness=game?.phase==='NIGHT'&&game?.currentRole==='SCORPIONS'&&
   (game?.role==='SCORPIONESS'||game?.role==='MIMIC'&&game?.copiedRole==='SCORPIONESS')&&!isPairedScorpion;
  const observations=game?.privateObservation||[];
- const rotatedTable=isPortrait;
- const boardWidth=tableSize?.width||(rotatedTable?height:width);
- const boardHeight=tableSize?.height||(rotatedTable?width:height);
+
+ const boardWidth=tableSize?.width||width;
+ const boardHeight=tableSize?.height||height;
  const centerCardWidth=Math.max(25,Math.min(72,boardWidth*.065,boardHeight*.16/SCORPION_CARD_HEIGHT_PER_WIDTH));
  const centerCardHeight=centerCardWidth*SCORPION_CARD_HEIGHT_PER_WIDTH;
  const centerGap=Math.max(5,boardWidth*.012);
@@ -132,18 +132,6 @@ export function WerewolfScreen({navigation}){
  useEffect(()=>{const timer=setInterval(()=>setNow(Date.now()),250);return()=>clearInterval(timer);},[]);
  useEffect(()=>{if(game?.serverNow)serverOffsetRef.current=game.serverNow-Date.now();},[game?.serverNow]);
  useEffect(()=>{if(muted||audioMode===SCORPION_AUDIO_MODES.SAME_ROOM&&!isHost)stopAllScorpionNarration();},[muted,audioMode,isHost]);
- useEffect(()=>{
-  if(Platform.OS==='web')return;
-  let alive=true,previous=null;
-  (async()=>{
-   try {
-    previous=await ScreenOrientation.getOrientationLockAsync();
-    if(alive)await ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.LANDSCAPE);
-   } catch {}
-  })();
-  return ()=>{alive=false;if(previous!==null)ScreenOrientation.lockAsync(previous).catch(()=>{});
-   else ScreenOrientation.unlockAsync().catch(()=>{});};
- },[]);
  useEffect(()=>{setReveal(false);setRevealPressedAt(0);setShuffled(false);setMemoryOpen(false);setEventsOpen(false);},[game?.round]);
  useEffect(()=>{
   if(game?.phase!=='REVEAL')return;
@@ -353,14 +341,7 @@ export function WerewolfScreen({navigation}){
     {text:'إلغاء',style:'cancel'},{text:'العودة',onPress:go}
   ]);
  };
- const safePadding=rotatedTable
-   ? {paddingLeft:insets.top,paddingRight:insets.bottom,paddingTop:insets.right,paddingBottom:insets.left}
-   : {paddingLeft:insets.left,paddingRight:insets.right,paddingTop:insets.top,paddingBottom:insets.bottom};
- const landscape=[st.fullScreen,rotatedTable&&{
-    flex:0,position:'absolute',width:height,height:width,
-    left:(width-height)/2,top:(height-width)/2,transform:[{rotate:'90deg'}]
- }];
- const outer=[st.fullScreen,Platform.OS==='web'&&{height,flex:'none'}];
+ const safePadding=null,landscape=st.fullScreen,outer=st.fullScreen;
  if(game.phase==='SETUP')return <View style={outer}><View style={landscape}>
   <View style={[st.safeLayer,safePadding]}><View style={[st.safeLayer,st.setupScreen]}>
   <ScorpionAudioLayer/>
@@ -375,7 +356,7 @@ export function WerewolfScreen({navigation}){
    {isHost?<Pressable accessibilityRole="button" onPress={backToLobby} style={st.audioButton}>
     <ArabicText style={st.audioText}>العودة للوبي</ArabicText></Pressable>:null}
   </View>
-  <WerewolfRoleSetup viewportWidth={rotatedTable?height:width} compactHeight={Math.min(height,width)<460} game={game} editable={isHost} busy={isBusy}
+  <WerewolfRoleSetup viewportWidth={width} compactHeight={Math.min(height,width)<460} game={game} editable={isHost} busy={isBusy}
    onToggle={cardKey=>{
     localSfx(game.selectedCards?.includes(cardKey)?'deselect_card':'select_card');
     actions.gameAction({action:'toggle-card',cardKey});
@@ -386,7 +367,7 @@ export function WerewolfScreen({navigation}){
   <ScorpionAudioLayer/>
   <View style={landscape}>
    <Tabletop board="village" night={game.phase==='NIGHT'}
-    fallback={<Image source={require('../../assets/tabletops/village.jpg')} style={StyleSheet.absoluteFill} resizeMode="stretch"/>}/>
+    fallback={<Image source={require('../../assets/tabletops/sky.jpg')} style={StyleSheet.absoluteFill} resizeMode="stretch"/>}/>
    {game.phase==='NIGHT'?<View pointerEvents="none" style={st.nightShade}/>:null}
    <View style={[st.safeLayer,safePadding]}>
     <View style={st.safeLayer} onLayout={({nativeEvent:{layout}})=>{

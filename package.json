@@ -46,7 +46,7 @@
     "ios": "expo start --ios",
     "web": "node scripts/dev.js --web",
     "web:app": "expo start --web",
-    "build:web": "node scripts/prepare-scorpion-cards.js && node scripts/prepare-scorpion-audio.js && expo export --platform web && node scripts/prepare-pwa.js",
+    "build:web": "node scripts/prepare-scorpion-cards.js && node scripts/prepare-scorpion-audio.js && expo export --platform web --clear && node scripts/prepare-pwa.js",
     "sounds:generate": "node scripts/generate-sounds.js",
     "scorpion:audio:prepare": "node scripts/prepare-scorpion-audio.js",
     "scorpion:assets:prepare": "node scripts/prepare-scorpion-cards.js",

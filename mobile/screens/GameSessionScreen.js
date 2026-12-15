@@ -1,3 +1,4 @@
+import {GameStage} from '../components/GameStage';
 import React, {useEffect} from 'react';
 import { ScreenContainer } from '../components/ScreenContainer';
 import { ArabicText } from '../components/ArabicText';
@@ -25,5 +26,5 @@ export function GameSessionScreen(props) {
       <ArabicText style={{ color: colors.plum }}>اللعبة غير متاحة بعد</ArabicText>
     </ScreenContainer>
   );
-  return <Component {...props} />;
+  return <GameStage id={gameState.selectedGameId} Screen={Component} {...props} />;
 }

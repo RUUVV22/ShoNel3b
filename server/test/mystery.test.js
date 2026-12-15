@@ -46,8 +46,8 @@ for(const n of [3,4,5,6]){
    assert.equal(view.solution,undefined);
    assert.deepEqual(view.hand,session.hands[ids[0]]);
    assert.equal(view.revealedTo.length,0);
-   assert.equal(view.cards.length,21);
-   assert.equal(view.entrances.length,9);
+   assert.equal(view.cards.length,20);
+   assert.equal(view.entrances.length,8);
    assert.equal(view.activePlayerId,ids[0]);
   }finally{manager.clear();}
  });
@@ -80,14 +80,14 @@ test('BFS respects connected four-way paths, walls, and separate location entry'
   }
   assert.equal(path.slice(1,-1).some(tile=>mystery.doors[tile]),false);
  }
- assert.ok(mystery.paths('1,3').get('11,10').length>12);
+ assert.ok(mystery.paths('1,3').get('9,13').length>12);
 });
 test('preview beyond allowance cannot be confirmed; reachable intermediate can',()=>{
  const {manager,room,session}=setup();
  try{
   mystery.act(session,actor(room,0),{action:'roll'},()=>0); // 2 moves
   const start=session.positions[room.players[0].id];
-  mystery.act(session,actor(room,0),{action:'preview',destination:'11,10'});
+  mystery.act(session,actor(room,0),{action:'preview',destination:'9,13'});
   assert.equal(session.preview.reachable,false);
   assert.ok(session.preview.cost>2);
   assert.throws(()=>mystery.act(session,actor(room,0),{action:'move'}),e=>e.code==='INVALID_GAME_ACTION');
@@ -194,15 +194,15 @@ test('corner passage is instead of rolling, invites move the suspect and enable 
  const {manager,room,session:s,ids}=setup();
  try {
   assert.throws(()=>manager.gameAction('s0',{action:'passage'}));
-  s.positions[ids[0]]='3,2';
-  assert.equal(manager.serializeFor(room.roomId,ids[0]).mystery.passage,'ROOFTOP');
+  s.positions[ids[0]]='0,4';
+  assert.equal(manager.serializeFor(room.roomId,ids[0]).mystery.passage,'LIBRARY');
   manager.gameAction('s0',{action:'passage'});
-  assert.equal(s.positions[ids[0]],'11,10');
+  assert.equal(s.positions[ids[0]],'9,13');
   assert.equal(s.phase,'SUGGEST');
   assert.throws(()=>manager.gameAction('s0',{action:'roll'}));
   manager.gameAction('s0',{action:'suggest',suspect:'S:ZAINAB',item:'I:KEY'});
-  assert.equal(s.positions[ids[1]],'11,10');
-  assert.equal(s.itemRooms['I:KEY'],'ROOFTOP');
+  assert.equal(s.positions[ids[1]],'9,13');
+  assert.equal(s.itemRooms['I:KEY'],'LIBRARY');
   if(s.phase==='DISPROVE')mystery.recover(s,room,true);
   manager.gameAction('s0',{action:'end'});
   assert.equal(manager.serializeFor(room.roomId,ids[1]).mystery.mayStay,true);
@@ -220,10 +220,26 @@ test('occupied corridors block movement and a door still accepts multiple invest
  try {
   s.positions[ids[1]]='2,3';
   mystery.act(s,room.players[0],{action:'roll'},()=>.9);
-  assert.throws(()=>manager.gameAction('s0',{action:'preview',destination:'3,2'}));
+  manager.gameAction('s0',{action:'preview',destination:'3,2'});
+  assert.equal(s.preview.cost,5);
+  assert.ok(!s.preview.path.includes('2,3'));
   s.positions[ids[1]]='3,2';
   manager.gameAction('s0',{action:'preview',destination:'3,2'});
   manager.gameAction('s0',{action:'move'});
   assert.equal(s.positions[ids[0]],s.positions[ids[1]]);
  }finally{manager.clear();}
+});
+
+test('eight perimeter rooms surround the tiled hall, with the mosaic and stairs blocked',()=>{
+ const routes=mystery.paths('1,3');
+ assert.equal(mystery.locations.length,8);
+ for(const tile of [...mystery.squares,...Object.keys(mystery.doors)])assert.ok(routes.has(tile),tile);
+ for(const tile of ['2,5','3,6','4,10','5,11','8,8'])assert.ok(!routes.has(tile));
+ for(const tile of ['1,10','7,10','4,8','4,12'])assert.ok(mystery.squares.has(tile));
+ for(const room of mystery.locations){
+   const entrance=room.x+','+room.y;
+   assert.ok(!mystery.squares.has(entrance));
+   assert.equal(mystery.doors[entrance],room.id);
+   assert.ok(mystery.paths(entrance).has('4,12'));
+ }
 });
