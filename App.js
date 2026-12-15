@@ -41,7 +41,7 @@ export default function App() {
       <LanguageProvider>
       <GameProvider>
         <GameAudio />
-        <StatusBar style="dark" />
+        <StatusBar style="light" />
         <AppNavigator />
         <GlobalNotice />
       </GameProvider>

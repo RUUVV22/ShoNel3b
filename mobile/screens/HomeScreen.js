@@ -1,6 +1,7 @@
 import {SoundKey} from '../components/Midnight';
 import {CharacterAvatar} from '../components/CharacterAvatar';
 import {useWindowDimensions} from 'react-native';
+import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {LayoutChoice,useLayoutChoice} from '../components/LayoutChoice';
 import React, { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -27,10 +28,14 @@ export function HomeScreen({ navigation }) {
   const [serverDraft, setServerDraft] = useState(serverUrl);
   useEffect(()=>setServerDraft(serverUrl),[serverUrl]);
   const {width,height}=useWindowDimensions();
-  const wide=width>height&&width>600;
-  const shelf=Math.min(1510,width-(wide?64:28),wide?height*1.72:620);
+  const insets=useSafeAreaInsets();
+  const availableWidth=width-insets.left-insets.right;
+  const availableHeight=height-insets.top-insets.bottom;
+  const horizontalPadding=width<440?10:width<820?16:24;
+  const wide=availableWidth>availableHeight&&availableWidth>600;
+  const shelf=Math.min(1510,availableWidth-2*horizontalPadding,wide?availableHeight*1.72:620);
   const tile=(shelf-(wide?30:10))/(wide?4:2);
-  const thumb=Math.min(tile*1.42,wide?Math.max(148,height-(session?230:190)):310);
+  const thumb=Math.min(tile*1.42,wide?Math.max(138,availableHeight-(session?258:200)):310);
   const tiny=height<530&&wide;
   const [picked,setPicked]=useState(null);
   const continueGame = () => {
@@ -38,7 +43,7 @@ export function HomeScreen({ navigation }) {
     navigation.navigate(gameState.status === STATUS.LOBBY ? 'Lobby' : 'Game');
   };
   return (
-    <ScreenContainer contentStyle={[styles.content,{maxWidth:shelf+(width<440?20:width<820?32:48),paddingBottom:18,justifyContent:'center'}]}>
+    <ScreenContainer contentStyle={[styles.content,{maxWidth:shelf+2*horizontalPadding,padding:0,paddingHorizontal:horizontalPadding,paddingTop:tiny?8:14,paddingBottom:18,justifyContent:'center'}]}>
       <View style={[styles.topBar,{marginBottom:tiny?8:18}]}>
         <View style={styles.topRight}>
           <CharacterAvatar name="عمر" size={width<360?35:tiny?42:wide?74:50} index={5}/>
@@ -71,7 +76,7 @@ export function HomeScreen({ navigation }) {
       <View style={{flexDirection:'row',flexWrap:'wrap',justifyContent:'center',gap:10}}>
        {library.map(([id,ar,en])=><Pressable key={id} accessibilityRole="button" accessibilityLabel={t(ar,en)}
         accessibilityState={{selected:picked===id}} onPress={()=>setPicked(prev=>prev===id?null:id)}
-        style={({pressed})=>({width:tile,opacity:pressed?.8:1,transform:[{translateY:picked===id?-5:0}]})}>
+        style={({pressed})=>({width:Math.floor(tile),opacity:pressed?.8:1,transform:[{translateY:picked===id?-5:0}]})}>
          <GameLogo fluid poster id={id} font={Math.min(40,Math.max(17,tile*.146))}
           style={{height:layout.compact?thumb*.73:thumb,aspectRatio:undefined,borderColor:picked===id?'#27ffea':'#e7bc78',borderWidth:picked===id?3:1.5,borderRadius:Math.min(26,tile*.1)}}/>
        </Pressable>)}

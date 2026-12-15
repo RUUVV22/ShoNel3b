@@ -42,7 +42,7 @@ export function GameStage({id,Screen,...props}){
  {paddingLeft:insets.left,paddingRight:insets.right,paddingTop:insets.top,paddingBottom:insets.bottom};
  const width=rotate?h:w,height=rotate?w:h;
  const bounds={width:width-(padding.paddingLeft+padding.paddingRight),height:height-(padding.paddingTop+padding.paddingBottom)};
- return <View style={{flex:1,overflow:'hidden',backgroundColor:'#170e0b'}}>
+ return <View style={{flex:1,overflow:'hidden',backgroundColor:'#071528'}}>
    <View style={[{position:'absolute',width,height},padding,rotate&&{left:(w-h)/2,top:(h-w)/2,transform:[{rotate:'90deg'}]}]}>
      <Screen {...props} viewport={bounds}/>
      {Platform.OS==='web'&&document.fullscreenEnabled&&<Pressable accessibilityRole="button" accessibilityLabel="ملء الشاشة"

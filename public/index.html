@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="%LANG_ISO_CODE%">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <title>%WEB_TITLE%</title>
+    <style id="expo-reset">
+      html, body, #root {
+        height: 100%;
+        margin: 0;
+        background: #071528;
+        overscroll-behavior: none;
+        touch-action: pan-x pan-y;
+      }
+      html { -webkit-text-size-adjust: 100%; }
+      body { overflow: hidden; }
+      #root { display: flex; flex: 1; }
+      @media (pointer: coarse) {
+        input, textarea, select { font-size: max(16px, 1em) !important; }
+      }
+    </style>
+    <script>
+      // Safari can ignore viewport scale limits. Keep one-finger scroll and drawing.
+      function preventZoom(event) {
+        if (event.cancelable) event.preventDefault();
+      }
+      const captureTouch = { capture: true, passive: false };
+      document.addEventListener('gesturestart', preventZoom, captureTouch);
+      document.addEventListener('gesturechange', preventZoom, captureTouch);
+      document.addEventListener('touchmove', function (event) {
+        if (event.touches.length > 1) preventZoom(event);
+      }, captureTouch);
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+  </body>
+</html>
