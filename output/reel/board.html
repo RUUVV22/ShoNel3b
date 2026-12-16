@@ -1,0 +1,62 @@
+<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>شو نلعب؟ | من الزهق للضحك</title>
+<style>
+@font-face{font-family:T;src:url(../../node_modules/@expo-google-fonts/tajawal/800ExtraBold/Tajawal_800ExtraBold.ttf)}
+*{box-sizing:border-box}body{margin:0;background:#091627;color:#fff1d7;font:20px T}main{max-width:1300px;margin:auto}section{display:grid;grid-template-columns:repeat(4,1fr);gap:20px;padding:24px}header{padding:25px 24px 5px;color:#edbc75;display:flex;justify-content:space-between}article{min-width:0}small{color:#47dfce;font: bold 15px Arial}p{font-size:16px;line-height:1.5;margin:7px 0;color:#cfdae2}h3{margin:6px 0;font-size:18px}img{width:100%;border-radius:12px}canvas{display:block}#preview{direction:ltr;width:540px} @media(max-width:720px){section{grid-template-columns:repeat(2,1fr)}}@page{size: 1260px 850px;margin:0}@media print{body{print-color-adjust:exact}section{grid-template-columns:repeat(4,1fr)}.sheet{break-after:page;height:850px}.sheet:last-child{break-after:auto}#preview{display:none}}
+</style><div id="preview"><canvas width="1080" height="1920"></canvas></div><main></main>
+<script>
+const shots=[
+[0,'الزهق','تقليب ريلز وتنهيدة','لقطة قريبة. إبهامه بكمّل سكرول حتى وهو شبه نايم. ما في موسيقى.'],
+[3,'السؤال','يا إخوااان… شو نلعب؟','من ورا كتفه بنشوف ردّة فعل الثلاثة. صوت الشب بالبرتقالي.'],
+[5.3,'آخر حبّة','أي إشي يا زلمة…','صاحب الطاقية بوقف نص ثانية، وبنكسر الصمت بطقّة بزرة.'],
+[7,'صوت من التلفون','شووو نلعب؟ يلا، جاهزين؟','لمعة فيروزية بتسبق الصوت. عيونه بتفتح مع أول كلمة.'],
+[9.6,'الاكتشاف','ولكوا… لقيتها!','بيفرجيهم التلفون. الكاميرا بتقرّب لحد ما الشاشة تعبي الكادر.'],
+[11,'القائمة','ألعاب طاولة أونلاين','ندخل على واجهة اللعبة. بتبلّش الموسيقى مع ظهور الأغلفة.'],
+[13.5,'اللمّة','اعمل لمّة وابعت الكود لصحابك','نركّز على إنشاء الغرفة ومشاركة الرمز.'],
+[15.5,'الاختيار','من نفس اللمّة، اختاروا لعبتكم!','ضغطة على أول غلاف بتفتح استعراض الألعاب الخمس.'],
+[17,'ليلة العقارب','مين فيكم بخدع الباقي؟','من فوق الطاولة، الورق بتوزّع مع أول ضربة إيقاع.'],
+[19,'مين وراها','مين بحلّ القضية؟','القطعة بتتحرّك على مربعات القصر مع طقّة خشب.'],
+[21,'كود نيمز','بتفهموا عَ بعض من كلمة؟','بطاقة بتنقلب للون الفريق. نقلة سريعة مع صوت الورقة.'],
+[23,'سباق الصور','مين أسرع واحد؟','جواب صح، وبيبلّش عدّاد الفريق الثاني.'],
+[25,'ارسمها','ومين فيكم… رسّام؟','نرسم حصان بأربع خطوط مضحكة. الموسيقى بتقطع فجأة.'],
+[27,'الاعتراض','ولك كيف هاي رسمة حصان؟!','قطع لصاحب النظارة، بيقرّب التلفون من وجهه مش مصدّق.'],
+[29,'الدفاع','حصان يا زلمة! شو ناقصه؟','الشب بالبرتقالي بدافع عن رسمته بكل جدّية.'],
+[30.8,'الضحكة','ناقصه حصان!','ردّ صاحب الطاقية من طرف الكادر. الكل بنفجر ضحك.'],
+[32.5,'القفلة','لمّة وحدة… واللعب عَ كيفكم!','الشعار وحساب اللعبة، والضحكة بتخفّ تدريجيًا.']]
+const c=document.querySelector('canvas'),g=c.getContext('2d');g.scale(2,2)
+const names=['strip0.png','strip1.png','menu.png','../../assets/midnight/profile-ar.png',...['cover3','cover2','cover1','race3','cover0','menu'].map(n=>'../../assets/midnight/'+n+'.jpg'),'../playwright/party/picture-race-lobby.png']
+const images=names.map(n=>{let im=new Image;im.src=n;return im})
+function label(s,y,size,col='#fff1d7'){g.textAlign='center';g.direction='rtl';g.font=size+'px T';g.fillStyle=col;g.fillText(s,270,y,470)}
+function frame(i){
+const [time,title,line]=shots[i];g.fillStyle='#071528';g.fillRect(0,0,540,960)
+const art=[0,1,2,3,4,,,,,,,,,5,6,7][i]
+if(art!=null){
+ const a=images[art>>2],w=a.width/4
+ g.drawImage(a,w*(art%4)+3,3,w-6,a.height-6,0,0,540,960)
+ if(i===4){g.save();g.translate(150,555);g.rotate(.018);g.beginPath();g.roundRect(0,0,145,260,16);g.clip();g.drawImage(images[2],0,0,145,300);g.restore()}
+}else if(i===16){
+ g.drawImage(images[3],0,129,540,540);label(line,710,33);label('@shonel3b',795,32,'#48d5c6');return
+ }else if(i===12){
+ g.drawImage(images[8],0,0,540,810)
+ g.fillStyle='#fff9ea';g.fillRect(34,280,472,363);g.strokeStyle='#1a2435';g.lineWidth=7;g.lineJoin='round';g.lineCap='round'
+ g.stroke(new Path2D('M120 425 Q65 380 60 500 M122 427 Q240 450 310 419 L346 330 L355 362 L376 329 L389 365 L455 406 Q481 448 424 440 L383 424 L366 502 Q215 512 125 490 Z M134 497 L118 580 L140 580 M177 502 L177 566 L195 566 M302 509 L289 584 L310 584 M353 507 L371 562 L392 562 M332 360 L304 362 L325 379 L297 385 L315 393 L286 402'))
+ g.fillStyle='#1a2435';g.beginPath();g.arc(373,388,6,0,Math.PI*2);g.fill()
+}else if(i>=8&&i<=12){
+ g.drawImage(images[i-4],0,0,images[i-4].width,images[i-4].height,0,0,540,870)
+}else{
+ g.globalAlpha=.32;g.drawImage(images[9],0,0,540,960);g.globalAlpha=1;
+ const a=images[i===6?10:2];const h=662,w=h*a.width/a.height
+ g.save();g.beginPath();g.roundRect((540-w)/2,63,w,h,23);g.clip();g.drawImage(a,(540-w)/2,63,w,h);g.restore()
+}
+const grad=g.createLinearGradient(0,640,0,950);grad.addColorStop(0,'#07152800');grad.addColorStop(.56,'#071528eb');grad.addColorStop(1,'#071528');g.fillStyle=grad;g.fillRect(0,640,540,320)
+if(i>=8&&i<=12)label(title,776,50,'#f5c572')
+if(i!==0)label(line,835,34)
+}
+function time(s){return '00:'+String(Math.floor(s)).padStart(2,'0')+(s%1?'.'+Math.round(s%1*10):'')}
+window.ready=Promise.all([...images.map(i=>i.decode()),document.fonts.load('32px T')]).then(()=>{
+let main=document.querySelector('main'),section
+shots.forEach(([t,name,line,note],i)=>{
+ if(i%4===0){const sheet=document.createElement('div');sheet.className='sheet';sheet.innerHTML='<header><b>شو نلعب؟　 /　 '+['القعدة','من التلفون للّمة','تحديات الشلّة','رسمة الحصان','القفلة والشخصيات'][i/4]+'</b><span dir="ltr">02　 /　 9:16　 /　 35s</span></header><section></section>';main.append(sheet);section=sheet.querySelector('section')}
+ frame(i);section.insertAdjacentHTML('beforeend','<article><img src="'+c.toDataURL('image/jpeg',.92)+'"><small dir="ltr">'+time(t)+' – '+time(shots[i+1]?.[0]||35)+'</small><h3>'+name+'</h3><p>'+note+'</p></article>')})
+section.insertAdjacentHTML('beforeend','<article style="grid-column:span 3"><img src="cast.png"><h3>من اليسار　 /　 صاحب الفكرة، المشكّك، الضحّيك، وصاحب القفلة</h3><p>البرتقالي يحكي ببطء بالبداية وبحماس بعد الاكتشاف. صاحب الطاقية بيحكي بنفس البرود حتى بآخر نكتة.</p><p>نسخة إخراجية أولى. أغلفة الألعاب مؤقتة مكان لقطات اللعب. الحوار مكتوب بانتظار التسجيل.</p></article>')
+document.querySelector('#preview').style.display='none';return true})
+</script></html>
