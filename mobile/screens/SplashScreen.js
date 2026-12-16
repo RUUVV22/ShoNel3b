@@ -1,3 +1,4 @@
+import {BrandLogo} from '../components/BrandLogo';
 import {Scene} from '../components/Midnight';
 import React, { useEffect, useRef } from 'react';
 import { Animated, Image, StyleSheet, View } from 'react-native';
@@ -24,7 +25,7 @@ export function SplashScreen({ navigation }) {
     <View style={styles.screen}>
       <Scene/>
       <Animated.View style={[styles.poster, { opacity: fade, transform: [{ scale: pop }] }]}>
-        <Image source={require('../../assets/midnight/app.png')} style={{width:184,height:184,borderRadius:46,marginBottom:18}}/>
+        <BrandLogo size={184} style={{marginBottom:18}}/>
         <View style={styles.rule} />
         <ArabicText weight="extraBold" style={styles.subtitle}>{t('لمّة أحلى، ألعاب أكثر!', 'MORE GAMES. MORE MEMORIES.')}</ArabicText>
         <ArabicText style={styles.body}>{t('جمّع الشِلّة واختاروا اللعبة', 'Get the gang together and pick a game')}</ArabicText>

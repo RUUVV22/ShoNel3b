@@ -1,4 +1,7 @@
-import {Scene,SoundKey,IconKey,mid,Divider} from '../components/Midnight';
+import {soundService} from '../services/sounds';
+import {useLanguage} from '../context/LanguageContext';
+import {GameHelp} from '../components/GameHelp';
+import {SoundKey,IconKey,mid,Divider} from '../components/Midnight';
 import {LayoutChoice} from '../components/LayoutChoice';
 import {CharacterAvatar} from '../components/CharacterAvatar';
 import {useLayoutChoice} from '../components/LayoutChoice';
@@ -15,60 +18,150 @@ import {colors} from '../theme/colors';
 
 const ink = ['#121528','#ed4431','#ffb325','#239757','#1677e6','#7536cb','#fff9eb'];
 const labels = ['أسود','برتقالي','ذهبي','أخضر','أزرق','بنفسجي','ممحاة'];
+// Cut the corners between samples while keeping the exact first and last points.
+function smooth(points){
+  if(points.length===4&&points[0]===points[2]&&points[1]===points[3]){
+    // Some SVG engines omit the round cap on a zero-length segment.
+    return [points[0],points[1],points[0]+.05,points[1]+.05];
+  }
+  if(points.length<=4)return points;
+  const out=points.slice(0,2);
+  for(let i=2;i<points.length;i+=2){
+    const x=points[i-2],y=points[i-1],dx=points[i]-x,dy=points[i+1]-y;
+    out.push(x+dx*.25,y+dy*.25,x+dx*.75,y+dy*.75);
+  }
+  return out.concat(points.slice(-2));
+}
 const Line = memo(function Line({line}) {
-  return <Polyline points={line.points.join(' ')} stroke={ink[line.color]} fill="none"
+  return <Polyline points={smooth(line.points).join(' ')} stroke={ink[line.color]} fill="none"
     strokeWidth={line.size} strokeLinecap="round" strokeLinejoin="round"/>;
 });
 
-function Sketchpad({small,lines, editable, stroke, clear, undo, large}) {
+const ConfirmedLines=memo(function ConfirmedLines({lines}){
+  return lines.map((line,i)=><Line key={i} line={line}/>);
+});
+
+function Sketchpad({small,lines,editable,stroke,clear,undo,large}) {
   const [color,setColor]=useState(0);
   const [size,setSize]=useState(6);
-  const [preview,setPreview]=useState(null);
-  const width=useRef(0);
-  const pending=useRef([]);
-  const begins=useRef(true);
-  const last=useRef(0);
-  const point=({nativeEvent:{locationX,locationY}})=>[locationX,locationY].map((n,i)=>
-    Math.max(0,Math.min(i?400:600,Math.round(n*600/width.current))));
-  const append=(e,end)=>{
-    if (!editable || !pending.current.length) return;
-    const points=[...pending.current,...point(e)];
-    const line={points,color,start:begins.current,size:color===6?14:size};
-    if (end || points.length>=94 || Date.now()-last.current>65) {
-      stroke(line);
-      begins.current=false;
-      pending.current=end?[]:points.slice(-2);
-      last.current=Date.now();
-      setPreview(null);
-    } else {
-      pending.current=points;
-      setPreview(line);
+  const [preview,setPreview]=useState([]);
+  const pad=useRef(null),bounds=useRef(null),live=useRef(null);
+  const queued=useRef([]),frame=useRef(null),sequence=useRef(0);
+  const send=useRef(stroke);
+  send.current=stroke;
+  const latest=lines[lines.length-1]?.seq || 0;
+  React.useLayoutEffect(()=>{
+    if(!editable){queued.current=[];live.current=null;setPreview([]);return;}
+    sequence.current=Math.max(sequence.current,latest);
+    queued.current=queued.current.filter(line=>line.seq>latest);
+    setPreview(previous=>previous.filter(line=>!line.seq||line.seq>latest));
+  },[latest,editable]);
+  function paint(){
+    const line=live.current;
+    setPreview(line?.points.length>=4?[...queued.current,{...line,points:[...line.points]}]:[...queued.current]);
+  }
+  function flush(end){
+    const line=live.current;
+    if(!line)return;
+    if(line.points.length>=4){
+      const {since,...payload}=line;
+      const batch={...payload,seq:++sequence.current};
+      queued.current.push(batch);
+      send.current(batch);
     }
+    live.current=end?null:{...line,start:false,points:line.points.slice(-2),since:Date.now()};
+  }
+  function start(x,y){
+    if(live.current)finish();
+    live.current={points:[x,y,x,y],color,size:color===6?14:size,start:true,since:Date.now()};
+    paint();
+  }
+  function move(x,y){
+    const line=live.current;
+    if(!line)return;
+    const pts=line.points;
+    if(x===pts[pts.length-2]&&y===pts[pts.length-1])return;
+    pts.push(x,y);
+    if(pts.length>=94||Date.now()-line.since>=48)flush(false);
+    if(frame.current===null)frame.current=requestAnimationFrame(()=>{frame.current=null;paint();});
+  }
+  function finish(){
+    if(!live.current)return;
+    flush(true);
+    paint();
+  }
+  useEffect(()=>()=>{if(frame.current!==null)cancelAnimationFrame(frame.current);},[]);
+  // clientX/Y and the SVG screen matrix share a coordinate system, even when
+  // the game stage is rotated or the in-app browser changes its toolbar height.
+  useEffect(()=>{
+    if(Platform.OS!=='web'||!editable)return;
+    const node=pad.current,svg=node.querySelector('svg');
+    let active=null;
+    function sample(e,fn){
+      const matrix=svg.getScreenCTM();
+      if(!matrix)return;
+      const inv=matrix.inverse();
+      const events=fn===start?[]:e.getCoalescedEvents?.()||[];
+      for(const pt of events.length?events:[e]){
+        const x=inv.a*pt.clientX+inv.c*pt.clientY+inv.e;
+        const y=inv.b*pt.clientX+inv.d*pt.clientY+inv.f;
+        fn(clamp(x,600),clamp(y,400));
+      }
+    }
+    function down(e){
+      if(active!==null||e.button!==0)return;
+      e.preventDefault();
+      active=e.pointerId;
+      node.setPointerCapture?.(active);
+      sample(e,start);
+    }
+    function drag(e){if(e.pointerId===active)sample(e,move);}
+    function up(e){
+      if(e.pointerId!==active)return;
+      if(e.type==='pointerup')sample(e,move);
+      active=null;
+      finish();
+    }
+    const listeners={pointerdown:down,pointermove:drag,pointerup:up,pointercancel:up,lostpointercapture:up};
+    for(const [name,fn] of Object.entries(listeners))node.addEventListener(name,fn);
+    return ()=>{
+      for(const [name,fn] of Object.entries(listeners))node.removeEventListener(name,fn);
+    };
+  },[editable,color,size]);
+  function clamp(n,max){return Math.max(0,Math.min(max,Math.round(n)));}
+  function nativePoint(e,fn){
+    const box=bounds.current;
+    if(!box?.width||!box.height)return;
+    const {locationX,locationY}=e.nativeEvent;
+    fn(clamp(locationX*600/box.width,600),clamp(locationY*400/box.height,400));
+  }
+  const responders=Platform.OS==='web'?{}:{
+    onStartShouldSetResponder:()=>editable,
+    onResponderGrant:e=>nativePoint(e,start),
+    onResponderMove:e=>nativePoint(e,move),
+    onResponderRelease:e=>{nativePoint(e,move);finish();},
+    onResponderTerminationRequest:()=>false,onResponderTerminate:finish,
   };
   return <>
     <View style={st.frame}>
-      <View testID="sketchpad" style={[st.pad,editable && Platform.OS==='web' && {touchAction:'none',cursor:'crosshair'}]}
-        onLayout={e=>{width.current=e.nativeEvent.layout.width;}}
-        onStartShouldSetResponder={()=>editable}
-        onResponderGrant={e=>{begins.current=true;pending.current=point(e);last.current=Date.now();}}
-        onResponderMove={e=>append(e,false)} onResponderRelease={e=>append(e,true)}
-        onResponderTerminationRequest={()=>false} onResponderTerminate={()=>{pending.current=[];setPreview(null);}}>
+      <View ref={pad} testID="sketchpad" style={[st.pad,editable && Platform.OS==='web' && {touchAction:'none',cursor:'crosshair',userSelect:'none'}]}
+        onLayout={e=>{bounds.current=e.nativeEvent.layout;}} {...responders}>
         <View style={StyleSheet.absoluteFill} pointerEvents="none">
-          <Svg viewBox="0 0 600 400" width="100%" height="100%">
-            {lines.map((line,i)=><Line key={i} line={line}/>)}
-            {preview && <Line line={preview}/>}
+          <Svg viewBox="0 0 600 400" preserveAspectRatio="none" width="100%" height="100%">
+            <ConfirmedLines lines={lines}/>
+            {editable&&preview.filter(line=>!line.seq||line.seq>latest).map(line=><Line key={'pending'+(line.seq||0)} line={line}/>)}
           </Svg>
         </View>
       </View>
     </View>
     {editable && <View style={[st.tools,small&&{gap:3},large&&{gap:14,padding:12}]}>
       {ink.map((c,i)=><Pressable key={c} accessibilityRole="button" accessibilityLabel={labels[i]}
-        accessibilityState={{selected:color===i}} onPress={()=>setColor(i)}
+        accessibilityState={{selected:color===i}} onPress={()=>{soundService.play('tap');setColor(i);}}
         style={[st.swatch,small&&{width:26,height:26},large&&{width:54,height:54,borderRadius:30}, {backgroundColor:c},color===i&&st.focus]}>
         {color===i&&i!==6&&<Ionicons name="checkmark" color={i===2?colors.plum:colors.cream} size={20}/>}
         {i===6 && <Ionicons name="bandage-outline" color={colors.plum} size={19}/>}
       </Pressable>)}
-      <Pressable accessibilityRole="button" accessibilityLabel={'السماكة '+size} onPress={()=>setSize(size===2?6:size===6?14:2)}
+      <Pressable accessibilityRole="button" accessibilityLabel={'السماكة '+size} onPress={()=>{soundService.play('tap');setSize(size===2?6:size===6?14:2);}}
         style={{padding:6,flexDirection:'row',alignItems:'center',gap:5}}>
         {[2,6,14].map(n=><View key={n} style={{width:n+4,height:n+4,borderRadius:20,backgroundColor:colors.cream,borderWidth:size===n?2:0,borderColor:colors.blue}}/>)}
       </Pressable>
@@ -86,6 +179,25 @@ export function DrawingScreen({navigation,viewport}) {
   const layout=useLayoutChoice('Drawing');
   const {gameState,actions,busyAction}=useGame();
   const {drawing:d,currentPlayerId:me,players,serverTime,hostId}=gameState;
+  const {t}=useLanguage();
+  const hints=d.hints||[];
+  const previousHints=useRef(hints.length);
+  useEffect(()=>{
+    if(hints.length>previousHints.current)soundService.play('clue');
+    previousHints.current=hints.length;
+  },[hints.length]);
+  const last=d.messages.find(m=>m.id===me);
+  const seen=useRef(last?.seq);
+  const phase=useRef(d.phase);
+  useEffect(()=>{
+    if(last && last.seq!==seen.current){
+      soundService.play(last.correct?'correct':last.close?'close':'send');
+    }else if(phase.current!==d.phase){
+      soundService.play(d.phase==='RESULT'?'victory':d.phase==='REVEAL'?'clue':'turn');
+    }
+    phase.current=d.phase;
+    seen.current=last?.seq;
+  },[last?.seq,d.phase]);
   const [guess,setGuess]=useState('');
   const [remaining,setRemaining]=useState(0);
   const offset=useRef(0);
@@ -111,17 +223,21 @@ export function DrawingScreen({navigation,viewport}) {
   const ranking=[...d.players].sort((a,b)=>d.scores[b]-d.scores[a]);
   const wide=viewport.width>viewport.height;
   const short=viewport.height<480;
-  const padWidth=Math.min(viewport.width-(wide?Math.max(210,viewport.width*.32):16),Math.max(186,(viewport.height-(wide?short?126:159:276))*1.48),1200);
+  const padWidth=Math.min(viewport.width-(wide?Math.max(210,viewport.width*.32):16),Math.max(186,(viewport.height-(wide?short?126:159:276)-(hints.length?30:0))*1.48),1200);
   const clock=String(Math.floor(remaining/60)).padStart(2,'0')+':'+String(remaining%60).padStart(2,'0');
-  return <View style={{flex:1,padding:6,backgroundColor:colors.plum}}>
-    <Scene id="draw"/>
+  return <View style={{flex:1,padding:6}}>
     <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',paddingHorizontal:5,height:short?39:56}}>
       <IconKey size={short?35:42} label="العودة" onPress={navigation.goBack} icon="arrow-forward"/>
       <View style={[st.clock,remaining<11&&{backgroundColor:'#ab412d'}]}>
         <ArabicText weight="extraBold" style={{fontSize:short?20:29,textAlign:'center'}}>{done?'النتيجة النهائية':clock}</ArabicText>
       </View>
+      <GameHelp id="DRAWING" size={short?35:42}/>
       <SoundKey size={short?35:42}/>
     </View>
+    {hints.length>0&&d.phase==='DRAW'&&<ArabicText testID="hints" accessibilityLiveRegion="polite" weight="bold"
+      style={{color:'#ffdc99',textAlign:'center',fontSize:short?13:16,backgroundColor:'#091628',borderRadius:8,padding:3}}>
+      {hints.map(h=>t(h.ar,h.en)).join('  /  ')}
+    </ArabicText>}
     <View style={{flex:1,flexDirection:wide?(layout.compact?'row':'row-reverse'):'column',alignItems:'center',justifyContent:'center',gap:7,paddingVertical:3}}>
     <View style={[{width:padWidth,gap:5},d.phase==='PICK'&&st.panel]}>
       {d.phase==='PICK' && <>
@@ -130,13 +246,15 @@ export function DrawingScreen({navigation,viewport}) {
       </>}
 
       {!done && d.phase!=='PICK' && <Sketchpad key={d.round+'-'+d.turn} lines={d.lines}
-        small={padWidth<490} editable={drawer && d.phase==='DRAW'} stroke={line=>actions.stroke({...scope,...line})} clear={()=>send('clear')} undo={()=>send('undo')} large={padWidth>640}/>}
+        small={padWidth<490} editable={drawer && d.phase==='DRAW'} stroke={line=>actions.stroke({...scope,...line})} clear={()=>{soundService.play('leave');send('clear');}} undo={()=>{soundService.play('tap');send('undo');}} large={padWidth>640}/>}
       {!drawer && d.phase==='DRAW' && (found?<ArabicText style={st.center}>صح! استنّى باقي الشلّة</ArabicText>:
-        <View style={st.row}>
+        <View>
+          {last?.close&&<ArabicText dir={t('rtl','ltr')} accessibilityLiveRegion="polite" weight="extraBold" style={{textAlign:'center',color:'#ffd589',fontSize:17,backgroundColor:'#091628',borderRadius:8,padding:3}}>{t('قرّبت! جرّب كمان مرة','So close! Try again')}</ArabicText>}
+          <View style={st.row}>
           <TextInput accessibilityLabel="تخمينك" placeholder="شو الرسمة؟" maxLength={30} style={st.input}
             value={guess} onChangeText={setGuess} onSubmitEditing={submit} returnKeyType="send"/>
           <PrimaryButton compact title="خمّن" onPress={submit} disabled={!guess.trim() || !!busyAction}/>
-        </View>)}
+        </View></View>)}
     </View>
     <ScrollView style={[mid.panel,{padding:0,flex:1,alignSelf:'stretch',backgroundColor:'#081528f5',maxWidth:wide?viewport.width*.4:undefined}]}
      keyboardShouldPersistTaps="handled" contentContainerStyle={{flexGrow:1,justifyContent:'space-evenly',gap:short?6:11,padding:short?8:14,paddingBottom:36}}>
@@ -146,9 +264,12 @@ export function DrawingScreen({navigation,viewport}) {
       </View>
       <ArabicText weight="bold" style={st.center}>{d.answer?(drawer?'كلمتك':'الكلمة'):(drawer?'إنت الرسّام':name(d.drawer)+' يرسم')}</ArabicText>
       {d.answer&&<ArabicText weight="extraBold" style={{color:colors.plum,backgroundColor:colors.cream,fontSize:short?23:31,padding:7,borderRadius:13,textAlign:'center'}}>{d.answer}</ArabicText>}
+      {drawer&&d.phase==='DRAW'&&<PrimaryButton compact icon="bulb-outline"
+        title={hints.length===2?t('استخدمت التلميحين','Both hints used'):t('أعطِ تلميح','Give a hint')+' ('+(2-hints.length)+'/2)'}
+        disabled={hints.length>=2||!!busyAction} onPress={()=>send('hint')}/>}
     <View style={d.messages.length?st.panel:null}>
       {d.messages.slice(0,5).map((m,i)=><ArabicText key={i} style={m.correct?st.heading:st.center}>
-        {name(m.id)} {m.correct?'عرف الكلمة': ' • '+m.text}
+        {name(m.id)} {m.correct?t('عرف الكلمة','guessed correctly'): ' • '+m.text}
       </ArabicText>)}
     </View>
     <Divider/>
@@ -166,7 +287,7 @@ export function DrawingScreen({navigation,viewport}) {
 }
 const st=StyleSheet.create({
   root:{width:'100%',maxWidth:780,alignSelf:'center',gap:9},
-  clock:{minWidth:175,justifyContent:'center',borderWidth:1.5,borderColor:colors.gold,backgroundColor:'#07575c',flexDirection:'row',alignItems:'center',gap:4,borderRadius:14,paddingHorizontal:8,paddingVertical:2},
+  clock:{minWidth:145,justifyContent:'center',borderWidth:1.5,borderColor:colors.gold,backgroundColor:'#07575c',flexDirection:'row',alignItems:'center',gap:4,borderRadius:14,paddingHorizontal:8,paddingVertical:2},
   panel:{backgroundColor:colors.plum,borderRadius:20,padding:12,gap:12},
   heading:{color:colors.mustard,textAlign:'center',fontSize:19},
   center:{textAlign:'center',fontSize:16},

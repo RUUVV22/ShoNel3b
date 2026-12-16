@@ -5,7 +5,7 @@ const {once}=require('node:events');
 const {createInterface}=require('node:readline');
 const {suspects}=require('../server/src/games/mystery');
 const server=createGameServer();
-server.app.use(require('express').static('.qa_tmp/web', {etag:false, lastModified:false, setHeaders(response) { response.setHeader('Cache-Control','no-store'); }}));
+server.app.use(require('express').static(process.env.QA_WEB_DIR||'.qa_tmp/web', {etag:false, lastModified:false, setHeaders(response) { response.setHeader('Cache-Control','no-store'); }}));
 const clients=[];
 const ack=(socket,event,payload)=>new Promise((resolve,reject)=>socket.emit(event,payload,
   r=>r.ok?resolve(r):reject(new Error(r.code))));
@@ -14,6 +14,11 @@ async function main(){
   console.log('ready');
   for await (const line of createInterface({input:process.stdin})) {
     const [roomCode,howMany]=line.split(' ');
+    if(howMany==='spy'){
+      server.roomManager.random=()=>.23;
+      console.log('ready');
+      continue;
+    }
     if(howMany==='clue'){
       // Play from the guest seats so the browser can verify the agent view.
       const room=server.roomManager.requireRoom(roomCode);

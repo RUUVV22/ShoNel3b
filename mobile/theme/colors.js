@@ -14,6 +14,7 @@ export const colors = Object.freeze({
   red: '#ed654c',
   redDark: '#AE382A',
   redSoft: '#ffd0b8',
+  teamBlue: '#54a7f5',
   blue: '#19bdae',
   blueDark: '#B37C15',
   blueSoft: '#a5f4e7',
@@ -31,10 +32,10 @@ export const colors = Object.freeze({
   shadow: '#091628',
   overlay: 'rgba(28,9,19,0.86)',
 });
-export const teamColor = team => team === 'RED' ? colors.coral : colors.blue;
+export const teamColor = team => team === 'RED' ? colors.coral : colors.teamBlue;
 export const cardColor = type => ({
   RED: colors.coral,
-  BLUE: colors.blue,
+  BLUE: colors.teamBlue,
   NEUTRAL: colors.neutral,
   ASSASSIN: colors.plum,
 }[type] || colors.cream);

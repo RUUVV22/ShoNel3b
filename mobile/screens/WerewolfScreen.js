@@ -1,5 +1,6 @@
+import {GameHelp} from '../components/GameHelp';
 import {CharacterAvatar} from '../components/CharacterAvatar';
-import {Scene} from '../components/Midnight';
+
 import {PrimaryButton} from '../components/PrimaryButton';
 import {Chair,Deal} from '../components/ScorpionTable';
 import {LayoutChoice,useLayoutChoice} from '../components/LayoutChoice';
@@ -362,12 +363,13 @@ export function WerewolfScreen({navigation,viewport}){
     {text:'إلغاء',style:'cancel'},{text:'العودة',onPress:go}
   ]);
  };
- const safePadding=null,landscape=st.fullScreen,outer=st.fullScreen;
+ const safePadding=viewport.safe,landscape=st.fullScreen,outer=st.fullScreen;
  if(game.phase==='SETUP')return <View style={outer}><View style={landscape}>
   <View style={[st.safeLayer,safePadding]}><View style={[st.safeLayer,st.setupScreen]}>
-  <Scene shade={.52}/>
+
   <ScorpionAudioLayer/>
   <View style={st.setupHeader}>
+   <GameHelp id="WEREWOLF" size={32}/>
    <LayoutChoice layout={layout}/>
    <Pressable accessibilityRole="button" onPress={navigation.goBack} accessibilityLabel="الرئيسية" style={st.roundIcon}>
     <Ionicons name="home-outline" size={19} color={colors.cream}/>
@@ -392,13 +394,14 @@ export function WerewolfScreen({navigation,viewport}){
    <Tabletop board="village" night={game.phase==='NIGHT'}
     fallback={<Image source={require('../../assets/midnight/table.jpg')} style={StyleSheet.absoluteFill} resizeMode="stretch"/>}/>
    {game.phase==='NIGHT'?<View pointerEvents="none" style={st.nightShade}/>:null}
-   <View style={[st.safeLayer,safePadding]}>
+   <View style={st.safeLayer}>
     <View style={st.safeLayer} onLayout={({nativeEvent:{layout}})=>{
      if(layout.width>0&&layout.height>0)setTableSize(previous=>
       previous?.width===layout.width&&previous?.height===layout.height?previous:
       {width:layout.width,height:layout.height});
     }}>
-    <View style={st.headerLeft}>
+    <View style={[st.headerLeft,{left:9+safePadding.paddingLeft,top:8+safePadding.paddingTop}]}>
+     <GameHelp id="WEREWOLF" size={32}/>
      <Pressable accessibilityRole="button"
       accessibilityLabel={canEnableVoice?'تفعيل الصوت':muted?'إلغاء الكتم':'كتم الصوت'}
       onPress={()=>{
@@ -408,13 +411,13 @@ export function WerewolfScreen({navigation,viewport}){
       <Ionicons name={muted||!audioUnlocked?'volume-mute':'volume-high'} size={19} color={colors.cream}/>
      </Pressable>
     </View>
-    <View style={[st.headerCenter,{top:3}]} pointerEvents="none">
+    <View style={[st.headerCenter,{top:3+safePadding.paddingTop}]} pointerEvents="none">
       <View style={[st.titlePlaque,{paddingVertical:1,paddingHorizontal:12}]}>
        <ArabicText weight="extraBold" numberOfLines={1} style={[st.heading,{fontSize:Math.min(34,boardHeight*.039)}]}>{game.phase==='REVEAL'?'ليلة العقارب':themeTitle}</ArabicText>
        <ArabicText weight="bold" style={[st.timer,{fontSize:Math.min(29,boardHeight*.035)}]}>{timeLabel}</ArabicText>
       </View>
     </View>
-    <View style={st.headerRight}>
+    <View style={[st.headerRight,{right:9+safePadding.paddingRight,top:8+safePadding.paddingTop}]}>
      <Pressable accessibilityRole="button" accessibilityLabel="خيارات الغرفة"
       onPress={()=>setLobbyPanel(true)} style={st.roundIcon}>
       <Ionicons name="arrow-forward" size={19} color={colors.cream}/>
@@ -491,7 +494,7 @@ export function WerewolfScreen({navigation,viewport}){
        <ScorpionPokerCard width={Math.min(165,boardHeight*.27)} roleId={game.role} variant={game.roleArtVariant||0} faceUp instant/>
        <ArabicText weight="bold" style={{color:colors.cream,textAlign:'center',fontSize:Math.min(21,boardHeight*.043)}}>بطاقتك السرّية</ArabicText>
       </View>}
-    {game.phase!=='RESULT'?<ScrollView style={[st.helper,{bottom:3,maxHeight:game.phase==='REVEAL'?boardHeight*.145:Math.max(88,boardHeight*.19),
+    {game.phase!=='RESULT'?<ScrollView style={[st.helper,{bottom:3+safePadding.paddingBottom,maxHeight:game.phase==='REVEAL'?boardHeight*.145:Math.max(88,boardHeight*.19),
       paddingHorizontal:3,paddingVertical:1,width:boardWidth*.57,left:boardWidth*.215,
       backgroundColor:game.phase==='REVEAL'?'transparent':'#061325f5',borderWidth:0,shadowOpacity:0,elevation:0}]}
       contentContainerStyle={st.helperContent}>
@@ -582,7 +585,7 @@ function SmallAction({title,onPress,secondary=false,disabled=false}){
 }
 
 const st=StyleSheet.create({
- fullScreen:{flex:1,backgroundColor:colors.plum,width:'100%',overflow:'hidden'},
+ fullScreen:{flex:1,width:'100%',overflow:'hidden'},
  backgroundImage:{width:'100%',height:'100%'},
  swapLayer:{...StyleSheet.absoluteFillObject,zIndex:19},
  safeLayer:{flex:1,position:'relative'},
@@ -663,7 +666,7 @@ const st=StyleSheet.create({
   justifyContent:'center',alignItems:'center',padding:25},
  lobbyContent:{backgroundColor:colors.plum,borderRadius:19,borderColor:colors.mustard,
   borderWidth:2,padding:20,maxWidth:450,alignItems:'center',gap:15},
- setupScreen:{backgroundColor:colors.plum,paddingHorizontal:12,paddingTop:5,paddingBottom:7},
+ setupScreen:{paddingHorizontal:12,paddingTop:5,paddingBottom:7},
  setupHeader:{flexDirection:'row-reverse',alignItems:'center',gap:12,
   justifyContent:'space-between',flexWrap:'wrap',marginBottom:7},
  gameTitle:{fontSize:19,color:colors.mustard},

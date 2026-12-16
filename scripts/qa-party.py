@@ -42,6 +42,20 @@ def shot(p, name):
         check_scene(p)
 
 
+def check_edges(p,name):
+    original=p.viewport_size
+    safe=p.add_style_tag(content='body > div[style*="safe-area-inset"] {padding:0 59px 21px !important}')
+    p.set_viewport_size(dict(width=852,height=393))
+    p.wait_for_timeout(520)
+    shot(p,'edges-'+name)
+    assert p.evaluate('''()=>Array.from(document.querySelectorAll('img')).some(img=>{
+        const r=img.getBoundingClientRect();
+        return img.complete && r.left<=1 && r.top<=1 && r.right>=innerWidth-1 && r.bottom>=innerHeight-1
+    })'''),name
+    safe.evaluate("el=>el.remove()")
+    p.set_viewport_size(original)
+    p.wait_for_timeout(350)
+
 def wide_shot(p,name):
     original=p.viewport_size
     p.set_viewport_size({'width':1366,'height':768})
@@ -70,6 +84,7 @@ def create(browser, n):
     track_errors(p)
     p.on('dialog', lambda dialog: dialog.accept())
     p.on('console',lambda msg: print(msg.text[:250]) if msg.type=='error' else None)
+    p.add_init_script("window.played=[];const play=HTMLMediaElement.prototype.play;HTMLMediaElement.prototype.play=function(){return play.call(this).then(()=>played.push(this.currentSrc))}")
     p.goto(BASE)
     button(p,'أنشئ غرفة للّمة').wait_for()
     if n==20:
@@ -80,11 +95,7 @@ def create(browser, n):
         button(p,'العرض المسرحي').wait_for()
         shot(p,'home-compact')
         click(p,'العرض المسرحي')
-        p.get_by_text('كيف نلعب كود نيمز؟',exact=True).click()
-        button(p,'العودة').wait_for()
-        shot(p,'help')
-        compare(p,'help')
-        click(p,'العودة')
+        assert not p.get_by_text('كيف نلعب كود نيمز؟',exact=True).count()
         click(p,'انضم للشِلّة')
         shot(p,'join')
         compare(p,'join')
@@ -120,6 +131,44 @@ def create(browser, n):
     return p,code
 
 
+def spy(p,code):
+    click(p,'Codenames')
+    server.stdin.write(code+' spy\n')
+    server.stdin.flush()
+    assert server.stdout.readline().strip()=='ready'
+    click(p,'يلا نلعب!')
+    word=p.get_by_placeholder('الكلمة الدالة')
+    word.wait_for()
+    p.wait_for_timeout(1800)
+    count=p.get_by_label('عدد الكلمات',exact=True)
+    for n in ['٣','۳','3']:
+        count.fill(n)
+        expect(count).to_have_value('3')
+    count.blur()
+    p.wait_for_timeout(300)
+    for width,height in [(320,568),(844,390),(390,844)]:
+        p.set_viewport_size(dict(width=width,height=height))
+        p.wait_for_timeout(450)
+        assert p.evaluate('''()=>{
+          const cards=[...document.querySelectorAll('[data-testid=word-card]')];
+          return cards.length===25 && cards.every(el=>[...el.querySelectorAll('[data-testid=word-label]')].every(txt=>txt.scrollWidth<=txt.clientWidth+1 && txt.clientWidth<=el.clientWidth-6 && txt.scrollHeight<=el.clientHeight));
+        }'''), f'word label overflow at {width}'
+    assert p.evaluate('played.length')>0, 'no sound playback'
+    word.fill('Sky')
+    p.set_viewport_size(dict(width=390,height=440))
+    p.wait_for_timeout(400)
+    expect(word).to_be_in_viewport()
+    p.set_viewport_size(dict(width=390,height=260))
+    p.wait_for_timeout(400)
+    expect(word).to_be_focused()
+    expect(word).to_be_in_viewport()
+    expect(count).to_be_in_viewport()
+    expect(word).to_have_value('Sky')
+    shot(p,'clue-keyboard')
+    click(p,'إعطاء التلميح')
+    p.set_viewport_size(dict(width=390,height=844))
+    p.get_by_text('Sky — 3').first.wait_for()
+
 def agent(p,code):
     click(p,'Codenames')
     click(p,'دور Guest 2')
@@ -142,11 +191,15 @@ def teams(p,code):
         box.evaluate('el=>el.scrollTop=el.scrollHeight')
         assert box.evaluate('el=>el.scrollTop>0')
         expect(box.get_by_text('Guest '+('18' if team=='RED' else '19'),exact=True)).to_be_in_viewport()
+    click(p,'كيف نلعب كود نيمز؟')
+    shot(p,'help')
+    click(p,'فهمت')
     shot(p,'teams')
     click(p,'يلا نلعب!')
     button(p,'إعادة توزيع الفرق').wait_for()
     p.wait_for_timeout(1650)
     shot(p,'codenames')
+    check_edges(p,'codenames')
     wide_shot(p,'codenames')
     compare(p,'codenames')
     click(p,'العودة')
@@ -174,6 +227,7 @@ def mystery(p,code):
     expect(board_area.get_by_role('button',name=re.compile('^مربع '))).to_have_count(69)
     expect(board_area.get_by_role('button')).to_have_count(77)
     shot(p,'manor')
+    check_edges(p,'manor')
     wide_shot(p,'manor')
     click(p,'بطاقاتي')
     shot(p,'cards')
@@ -226,6 +280,7 @@ def village(p,code):
     shot(p,'village-portrait')
     p.set_viewport_size({'width':844,'height':390})
     shot(p,'village-landscape')
+    check_edges(p,'village-landscape')
     wide_shot(p,'village-landscape')
     compare(p,'village-landscape')
     click(p,'خيارات الغرفة')
@@ -279,6 +334,7 @@ def draw(p,code):
     guest=p.context.browser.new_page(viewport={'width':360,'height':780},has_touch=True,is_mobile=True)
     guest.set_default_timeout(6500)
     track_errors(guest)
+    guest.add_init_script("window.played=[];const play=HTMLMediaElement.prototype.play;HTMLMediaElement.prototype.play=function(){return play.call(this).then(()=>played.push(this.currentSrc))}")
     guest.goto(BASE+'/?room='+code)
     guest.get_by_placeholder('مثال: سارة').fill('ليلى')
     click(guest,'يلا فوت!')
@@ -293,6 +349,28 @@ def draw(p,code):
     pad.wait_for()
     box=pad.bounding_box()
     x,y=box['x'],box['y']
+    # Check touch coordinates when a portrait webview is rendering a rotated board.
+    pad.evaluate("e=>e.style.transform='rotate(90deg) scale(.68)'")
+    rot=pad.bounding_box()
+    p.touchscreen.tap(rot['x']+.75*rot['width'],rot['y']+.2*rot['height'])
+    dot=pad.locator('polyline').first
+    dot.wait_for(state='attached')
+    xy=dot.evaluate("el=>[el.points[0].x,el.points[0].y]")
+    assert abs(xy[0]-120)<6 and abs(xy[1]-100)<6,xy
+    pad.evaluate("e=>e.style.transform=''")
+    guest.get_by_test_id('sketchpad').locator('polyline').first.wait_for(state='attached')
+    click(p,'تراجع')
+    expect(pad.locator('polyline')).to_have_count(0)
+    # A tap must paint before the pointer is released or any network echo.
+    p.mouse.move(x+30,y+85)
+    p.mouse.down()
+    pad.locator('polyline').first.wait_for(state='attached',timeout=500)
+    point=pad.locator('polyline').first.evaluate('el=>[el.points[0].x,el.points[0].y]')
+    assert abs(point[0]-30*600/box['width'])<2 and abs(point[1]-85*400/box['height'])<2
+    p.mouse.up()
+    guest.get_by_test_id('sketchpad').locator('polyline').first.wait_for(state='attached')
+    click(p,'تراجع')
+    expect(pad.locator('polyline')).to_have_count(0)
     p.mouse.move(x+30,y+85)
     p.mouse.down()
     for a,b in [(90,25),(150,85),(150,150),(30,150),(30,85),(150,85)]:
@@ -326,22 +404,36 @@ def draw(p,code):
     for client in [p,guest]:
         expect(client.get_by_test_id('sketchpad').locator('polyline')).to_have_count(len(before))
         assert paths(client)==before
+    click(p,'أعطِ تلميح (2/2)')
+    guest.get_by_test_id('hints').wait_for()
+    click(p,'أعطِ تلميح (1/2)')
+    expect(button(p,'استخدمت التلميحين')).to_be_disabled()
+    expect(guest.get_by_test_id('hints')).to_contain_text('عدد الحروف')
     shot(p,'draw')
+    check_edges(p,'draw')
     wide_shot(p,'draw')
     compare(p,'draw')
     pad.locator('polyline').first.wait_for()
     p.reload()
     pad.locator('polyline').first.wait_for()
+    expect(p.get_by_test_id('hints')).to_contain_text('عدد الحروف')
     shot(p,'restored-sketch')
-    guest.get_by_test_id('sketchpad').locator('polyline').first.wait_for()
+    guest.get_by_test_id('sketchpad').locator('polyline').first.wait_for(state='attached')
     field=guest.get_by_role('textbox',name='تخمينك')
-    field.fill('دائرة')
+    field.fill('تخمين بعيد')
     click(guest,'خمّن')
-    p.get_by_text('ليلى • دائرة').wait_for()
+    p.get_by_text('ليلى • تخمين بعيد').wait_for()
+    field.fill(word+'ا')
+    click(guest,'خمّن')
+    guest.get_by_text('قرّبت! جرّب كمان مرة').wait_for()
+    shot(guest,'close-guess')
+    assert guest.evaluate("played.some(url=>url.includes('/close.'))")
+    assert not p.get_by_text(word+'ا',exact=True).count()
     field.fill(word)
     click(guest,'خمّن')
     p.get_by_text('ليلى عرف الكلمة').wait_for()
     shot(guest,'guess')
+    assert guest.evaluate("played.some(url=>url.includes('/correct.'))")
     guest.context.close()
 
 
@@ -349,7 +441,7 @@ with subprocess.Popen(['node','scripts/qa-party.cjs'],stdin=subprocess.PIPE,stdo
     assert server.stdout.readline().strip()=='ready'
     with sync_playwright() as pw:
         browser=pw.webkit.launch(executable_path=os.getenv('WEBKIT_BINARY')) if 'webkit' in sys.argv else pw.chromium.launch(channel='chrome',args=['--enable-unsafe-swiftshader'])
-        scenarios=[(teams,20),(agent,6),(mystery,3),(village,4),(draw,2),(full_table,16)]
+        scenarios=[(teams,20),(agent,6),(mystery,3),(village,4),(draw,2),(full_table,16),(spy,4)]
         if 'check_chairs' in sys.argv:
             scenarios.extend((check_chairs,i) for i in range(4,17))
         for test,n in scenarios:

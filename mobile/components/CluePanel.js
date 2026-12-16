@@ -27,9 +27,18 @@ function ClueHistory({ clues, hasCurrent = false }) {
   );
 }
 
-export function CluePanel({ clue, clueHistory = [], showHistory, canGiveClue, waitingForClue, team, loading, onGiveClue, scopeKey }) {
+export function CluePanel({ compact, onEditing, clue, clueHistory = [], showHistory, canGiveClue, waitingForClue, team, loading, onGiveClue, scopeKey }) {
   const { values, setField, submitAndReset } = useRoundInputs(CLUE_INPUT_DEFAULTS, scopeKey);
   const { word, count } = values;
+  const blurTimer=React.useRef(null);
+  React.useEffect(()=>()=>{
+    clearTimeout(blurTimer.current);
+    onEditing?.(false);
+  },[onEditing,canGiveClue]);
+  const focusProps={
+    onFocus:()=>{clearTimeout(blurTimer.current);onEditing?.(true);},
+    onBlur:()=>{blurTimer.current=setTimeout(()=>onEditing?.(false),180);},
+  };
 
   if (clue) {
     return (
@@ -48,23 +57,29 @@ export function CluePanel({ clue, clueHistory = [], showHistory, canGiveClue, wa
 
   if (canGiveClue) {
     return (
-      <View style={styles.form}>
-        <ArabicText weight="bold" style={styles.formTitle}>أعطِ فريقك تلميحاً</ArabicText>
+      <View style={[styles.form,compact&&{padding:3,gap:4}]}>
+        {!compact&&<ArabicText weight="bold" style={styles.formTitle}>أعطِ فريقك تلميحاً</ArabicText>}
         <View style={styles.fields}>
-          <TextInput
+          <TextInput {...focusProps}
+            accessibilityLabel="الكلمة الدالة"
+            dir="auto"
+            autoCorrect={false}
+            autoCapitalize="none"
             value={word}
             onChangeText={value => setField('word', value)}
             placeholder="الكلمة الدالة"
             placeholderTextColor={colors.inkMuted}
             maxLength={24}
             returnKeyType="done"
-            style={[styles.input, styles.wordInput]}
+            style={[styles.input, styles.wordInput, /^[a-z]/i.test(word)&&{writingDirection:'ltr',textAlign:'left'}]}
           />
-          <TextInput
+          <TextInput {...focusProps}
+            accessibilityLabel="عدد الكلمات"
+            selectTextOnFocus
             value={count}
-            onChangeText={(value) => setField('count', value.replace(/\D/g, '').slice(0, 1))}
+            onChangeText={(value) => setField('count', value.replace(/[٠-٩۰-۹]/g, d => String(d.charCodeAt(0) & 15)).replace(/[^1-9]/g, '').slice(-1))}
             keyboardType="number-pad"
-            maxLength={1}
+            inputMode="numeric"
             style={[styles.input, styles.countInput]}
           />
         </View>
@@ -119,12 +134,12 @@ const styles = StyleSheet.create({
     backgroundColor: colors.paper,
     color: colors.ink,
     fontFamily: 'Tajawal_500Medium',
-    fontSize: 15,
+    fontSize: 17,
     paddingHorizontal: spacing.md,
     textAlign: 'right',
     writingDirection: 'rtl',
   },
-  wordInput: { flex: 1 },
+  wordInput: { flex: 1, minWidth: 0 },
   countInput: { width: 58, textAlign: 'center', writingDirection: 'ltr' },
   waiting: {
     flexDirection: 'row-reverse',

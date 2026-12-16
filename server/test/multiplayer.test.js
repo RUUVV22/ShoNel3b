@@ -184,7 +184,7 @@ test('server validates clue giver, clue text, agent selection, correct/opponent/
   assert.equal((await emitAck(wrongSpy, 'game:give-clue', { word: 'فضاء', count: 2 })).code, 'NOT_YOUR_TURN');
   assert.equal((await emitAck(agentSocket, 'game:give-clue', { word: 'فضاء', count: 2 })).code, 'SPYMASTER_ONLY');
   assert.equal((await emitAck(spySocket, 'game:give-clue', { word: room.gameSession.board[0].word, count: 2 })).code, 'CLUE_MATCHES_CARD');
-  assert.equal((await emitAck(spySocket, 'game:give-clue', { word: 'space', count: 2 })).code, 'INVALID_CLUE');
+  assert.equal((await emitAck(spySocket, 'game:give-clue', { word: 'outer space', count: 2 })).code, 'INVALID_CLUE');
   assert.equal((await emitAck(spySocket, 'game:give-clue', { word: firstClue, count: 2 })).ok, true);
   let clueView = server.roomManager.serializeFor(room.roomId, agent.id);
   assert.deepEqual(clueView.clueHistory.map(({ word, count, team }) => ({ word, count, team })), [

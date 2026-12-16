@@ -25,7 +25,22 @@ with sync_playwright() as pw:
                       ["ليلة العقارب","مين وراها","كود نيمز","ارسمها"]]
             print(engine,w,[(int(b["x"]),int(b["y"])) for b in covers])
             page.screenshot(path=out/f"{engine}-{w}.png")
-            assert len(set(b["y"] for b in covers)) == (1 if w>h else 2)
+            assert len(set(b["y"] for b in covers)) == (1 if w>h else 4)
+            action=page.get_by_role("button",name="أنشئ غرفة للّمة").bounding_box()
+            assert (action['y']>covers[0]['y']) == (w>h)
+            if w>h:
+                # Verify overflow and sideways navigation without adding fake games to the app.
+                shelf=page.get_by_test_id('game-shelf')
+                assert shelf.evaluate('''s=>{
+                    const content=s.firstElementChild;
+                    const copy=content.firstElementChild.cloneNode(true);
+                    content.append(copy);
+                    s.scrollLeft=-100;
+                    if(!s.scrollLeft)s.scrollLeft=100;
+                    const ok=Math.abs(s.scrollLeft)>0;
+                    copy.remove();s.scrollLeft=0;
+                    return ok;
+                }''')
             margin=59 if w>h else 0
             assert all(margin<=b["x"] and b["x"]+b["width"]<=w-margin and b["y"]>=(0 if w>h else 59) for b in covers)
             assert page.evaluate("""() => {

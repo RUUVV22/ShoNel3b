@@ -3,6 +3,10 @@ import { setAudioModeAsync, useAudioPlayer } from 'expo-audio';
 import { soundService } from '../services/sounds';
 
 const sources = {
+  dice: require('../../assets/sounds/dice.wav'),
+  close: require('../../assets/sounds/close.wav'),
+  send: require('../../assets/sounds/send.wav'),
+  tap: require('../../assets/sounds/tap.wav'),
   select: require('../../assets/sounds/select.wav'),
   turn: require('../../assets/sounds/turn.wav'),
   clue: require('../../assets/sounds/clue.wav'),
@@ -16,6 +20,10 @@ const sources = {
 };
 
 export function GameAudio() {
+  const tap = useAudioPlayer(sources.tap);
+  const send = useAudioPlayer(sources.send);
+  const close = useAudioPlayer(sources.close);
+  const dice = useAudioPlayer(sources.dice);
   const select = useAudioPlayer(sources.select);
   const turn = useAudioPlayer(sources.turn);
   const clue = useAudioPlayer(sources.clue);
@@ -32,10 +40,10 @@ export function GameAudio() {
   }, []);
 
   useEffect(() => {
-    const players = { select, turn, clue, correct, wrong, assassin, victory, defeat, join, leave };
+    const players = { tap, send, close, dice, select, turn, clue, correct, wrong, assassin, victory, defeat, join, leave };
     Object.entries(players).forEach(([name, player]) => soundService.register(name, player));
     return () => Object.entries(players).forEach(([name, player]) => soundService.unregister(name, player));
-  }, [assassin, clue, correct, defeat, join, leave, select, turn, victory, wrong]);
+  }, [tap, send, close, dice, assassin, clue, correct, defeat, join, leave, select, turn, victory, wrong]);
 
   return null;
 }

@@ -1,4 +1,4 @@
-import {Scene,IconKey,DockButton,SoundKey,Divider,mid} from '../components/Midnight';
+import {IconKey,DockButton,SoundKey,Divider,mid} from '../components/Midnight';
 import {LayoutChoice,useLayoutChoice} from '../components/LayoutChoice';
 import React,{useState,useEffect} from 'react';
 import {Alert,Platform,Image,Modal,Pressable,ScrollView,StyleSheet,View,useWindowDimensions} from 'react-native';
@@ -101,6 +101,16 @@ export function MysteryScreen({navigation,viewport}){
  const [lesson,setLesson]=useState(0);
  const [accOpen,setAccOpen]=useState(false);
  const game=gameState?.mystery;
+ const previous=React.useRef(game);
+ useEffect(()=>{
+   const prior=previous.current;
+   if(prior && game && prior.phase!=='RESULT' && game.phase==='RESULT'){
+     soundService.play(game.winnerId===gameState.currentPlayerId?'victory':'defeat');
+   }else if(prior && game && prior.activePlayerId!==game.activePlayerId && game.activePlayerId===gameState.currentPlayerId){
+     soundService.play('turn');
+   }
+   previous.current=game;
+ },[game,gameState?.currentPlayerId]);
  useEffect(()=>{
    setAccOpen(false);
    setNotesOpen(false);
@@ -129,7 +139,8 @@ export function MysteryScreen({navigation,viewport}){
  const itemOptions=game.items.map(i=>({id:'I:'+i.id,name:t(i.name,i.englishName),}));
  const send=async payload=>{
    const result=await actions.gameAction(payload);
-   if(result?.ok&&['roll','move','show-evidence'].includes(payload.action))soundService.play('select');
+   const cue={roll:'dice',move:'select','show-evidence':'clue',suggest:'send',accuse:'turn'}[payload.action];
+   if(result?.ok && cue) soundService.play(cue);
    return result;
  };
  const closeCase=()=>{
@@ -213,8 +224,7 @@ export function MysteryScreen({navigation,viewport}){
    ['list-outline','أحداث الحارة',()=>setEvents(true)],
    ['help-circle-outline','كيف نلعب؟',()=>setHelpOpen(true)]
  ];
- return <View style={{flex:1,backgroundColor:'#071523',overflow:'hidden'}}>
-   <Scene/>
+ return <View style={{flex:1,overflow:'hidden'}}>
    <View style={{height:bar,paddingHorizontal:7,alignItems:'center',flexDirection:'row',gap:6}}>
      <IconKey label="العودة" icon="arrow-forward" onPress={navigation.goBack} size={compact?36:44}/>
      <LayoutChoice layout={layout}/>

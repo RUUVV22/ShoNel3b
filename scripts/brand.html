@@ -1,0 +1,14 @@
+<!DOCTYPE html><meta charset="utf-8">
+<style>
+body{margin:0;background:#000d24 center/96% no-repeat url(../assets/midnight/detectives.png);height:100vw}
+img{position:absolute;top:39.5%;left:16%;width:68%;height:39%}
+</style>
+<img alt="">
+<script>
+async function title(ar){
+ const label=document.querySelector('img');
+ label.src='../assets/midnight/type-'+(ar?'ar':'en')+'.png';
+ await label.decode();
+}
+title(!location.search);
+</script>

@@ -11,18 +11,28 @@ export const library=[
  ['CODENAMES','كود نيمز','Codenames','4 – 20',require('../../assets/midnight/cover1.jpg')],
  ['DRAWING','ارسمها','Draw It!','2 – 20',require('../../assets/midnight/cover0.jpg')]
 ];
-export function GameLogo({id,size=80,compact=false,fluid=false,style,poster=false,font=18}){
+export function GameLogo({id,size=80,compact=false,fluid=false,style,poster=false,banner=false,font=18}){
  const {t}=useLanguage();
  const [,ar,en,count,source]=library.find(g=>g[0]===id)||library[0];
  return <View style={[styles.frame,fluid?{width:'100%',aspectRatio:poster?.72:1.5}:{width:size*1.48,height:size},style]}>
+   {banner?<View style={{flex:1,flexDirection:'row-reverse'}}>
+     <Image accessibilityLabel={ar} source={source} resizeMode="cover" style={{height:'100%',width:'53%'}}/>
+     <LinearGradient start={{x:0,y:0}} end={{x:1,y:0}} colors={['transparent','#071729']} style={{position:'absolute',left:'28%',width:'26%',height:'100%'}}/>
+     <View style={{width:'54%',position:'absolute',right:0,height:'100%',alignItems:'center',justifyContent:'center',gap:6}}>
+       <ArabicText dir={t('rtl','ltr')} weight="extraBold" numberOfLines={1} adjustsFontSizeToFit style={[styles.name,{fontSize:t(font,font*(en.length>11?.75:.9))}]}>{t(ar,en)}</ArabicText>
+       <View style={styles.count}><Ionicons name="people" color="#efc37e" size={font*.65}/>
+         <ArabicText weight="bold" style={{color:'#fff0d4',fontSize:font*.62,writingDirection:'ltr'}}>{count}</ArabicText>
+       </View>
+     </View>
+   </View>:<>
    <Image accessibilityLabel={ar} source={source} resizeMode="cover" style={[StyleSheet.absoluteFill,{width:'100%',height:'100%'}]}/>
    {!compact&&<LinearGradient colors={['transparent','#050b1590','#06111dfc']} locations={[0,.54,1]} style={styles.caption}>
-    <ArabicText weight="extraBold" adjustsFontSizeToFit numberOfLines={1} style={[styles.name,{fontSize:font}]}>{t(ar,en)}</ArabicText>
+    <ArabicText weight="extraBold" adjustsFontSizeToFit numberOfLines={1} dir={t('rtl','ltr')} style={[styles.name,{writingDirection:t('rtl','ltr'),fontSize:t(font,font*(en.length>11?.72:.9))}]}>{t(ar,en)}</ArabicText>
     {poster&&<View style={styles.count}>
      <Ionicons name="people" color="#fff0d4" size={font*.64}/>
      <ArabicText weight="bold" style={{color:'#fff0d4',fontSize:font*.56,writingDirection:'ltr'}}>{count}</ArabicText>
     </View>}
-   </LinearGradient>}
+   </LinearGradient>}</>}
  </View>
 }
 const styles=StyleSheet.create({

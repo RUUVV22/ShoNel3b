@@ -1,3 +1,4 @@
+import {soundService} from '../services/sounds';
 import React,{useEffect,useRef,useState} from 'react';
 import {Pressable} from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -28,7 +29,7 @@ export function LayoutChoice({layout}){
   const {t}=useLanguage();
   return <Pressable accessibilityRole="button" testID="layout-choice"
     accessibilityLabel={layout.compact?t('العرض المسرحي','Theatre layout'):t('العرض المختصر','Compact layout')}
-    onPress={layout.toggle} style={({pressed})=>({
+    onPress={()=>{soundService.play('tap');layout.toggle();}} style={({pressed})=>({
       width:38,height:38,borderRadius:13,alignItems:'center',justifyContent:'center',
       backgroundColor:pressed?'#07665e':'#0a1829ec',borderWidth:1.5,borderColor:'#e3c791a9',
     })}>

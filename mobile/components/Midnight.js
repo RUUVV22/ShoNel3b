@@ -1,3 +1,4 @@
+import {soundService} from '../services/sounds';
 import React from 'react';
 import {Image,Pressable,StyleSheet,View} from 'react-native';
 import {Ionicons} from '@expo/vector-icons';
@@ -17,7 +18,7 @@ export function Scene({id='menu',shade=.12}){
  </View>;
 }
 export function IconKey({label,icon,onPress,size=42,active=false,style}){
- return <Pressable accessibilityLabel={label} accessibilityRole="button" onPress={onPress}
+ return <Pressable accessibilityLabel={label} accessibilityRole="button" onPress={event=>{soundService.play('tap');onPress?.(event);}}
    style={({pressed})=>[mid.key,{width:size,height:size,borderRadius:size*.27},(active||pressed)&&{backgroundColor:'#07665e',borderColor:teal},style]}>
    <Ionicons name={icon} size={size*.53} color={ivory}/>
  </Pressable>
@@ -35,7 +36,7 @@ export function Divider({style}){
  </View>
 }
 export function DockButton({title,onPress,icon,style,disabled}){
- return <Pressable accessibilityLabel={title} accessibilityRole="button" disabled={disabled} onPress={onPress} style={({pressed})=>[mid.dock,style,pressed&&{backgroundColor:'#124343'}]}>
+ return <Pressable accessibilityLabel={title} accessibilityRole="button" disabled={disabled} onPress={event=>{soundService.play('tap');onPress?.(event);}} style={({pressed})=>[mid.dock,style,pressed&&{backgroundColor:'#124343'}]}>
   <Ionicons name={icon} color={ivory} size={22}/><ArabicText weight="extraBold" adjustsFontSizeToFit numberOfLines={1} style={{textAlign:'center',color:ivory,fontSize:15}}>{title}</ArabicText>
  </Pressable>
 }

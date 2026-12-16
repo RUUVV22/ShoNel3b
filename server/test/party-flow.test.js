@@ -152,3 +152,53 @@ test('drawer undo removes a complete streamed gesture and clear resets history',
   assert.throws(()=>m.gameAction('s0',undo));
   assert.equal(view(1).drawing.lines.length,0);
 });
+
+test('both games shuffle over 1000 unique prompts',()=>{
+  for(const words of [require('../src/data/pictureWords'),require('../src/data/arabicWords').ARABIC_WORDS]){
+    assert.ok(words.length>1000);
+    assert.equal(new Set(words).size,words.length);
+    assert.ok(words.every(word=>/^[ء-ي]+$/.test(word)));
+  }
+});
+test('English and Arabic clues accept all three digit sets',()=>{
+  const game=require('../src/games/codenames');
+  for(const [word,count] of [['Space','٢'],['مجرات','۲'],['Space','2']]){
+    const s=game.createSession(1);
+    game.giveClue(s,{team:s.currentTeam,role:'SPYMASTER'},word,count);
+    assert.equal(s.clue.count,2);
+    assert.equal(s.clue.word,word);
+  }
+});
+test('near guesses stay private and unscored, then the exact answer scores',t=>{
+  const {m,s,view}=party(t,'DRAWING',3);
+  s.choices[0]='طائرة';
+  m.gameAction('s0',{...scope,action:'pick',word:'طائرة'});
+  for(const word of ['طيارة','طائرةا','طائرهه','طائرة'.slice(0,-1)]){
+    m.gameAction('s1',{...scope,action:'guess',word});
+    assert.equal(view(1).drawing.messages[0].close,true);
+    assert.equal(view(2).drawing.messages.length,0);
+    assert.equal(s.scores[s.players[1]],0);
+  }
+  m.gameAction('s1',{...scope,action:'guess',word:'طائرة'});
+  assert.ok(s.scores[s.players[1]]>0);
+});
+
+test('two server-written hints per drawing turn are private until requested',t=>{
+  const {m,s,view}=party(t,'DRAWING',3);
+  const hint={...scope,action:'hint'};
+  assert.throws(()=>m.gameAction('s0',hint));
+  s.choices[0]='طائرة';
+  m.gameAction('s0',{...scope,action:'pick',word:'طائرة'});
+  assert.throws(()=>m.gameAction('s1',hint));
+  assert.deepEqual(view(1).drawing.hints,[]);
+  m.gameAction('s0',{...hint,word:'طائرة'});
+  assert.equal(view(1).drawing.hints[0].ar,'المواصلات والسفر');
+  m.gameAction('s0',hint);
+  assert.equal(view(2).drawing.hints[1].en,'Starts with «ط» • 5 letters');
+  assert.equal(view(2).drawing.answer,undefined);
+  assert.throws(()=>m.gameAction('s0',hint));
+  drawing.tick(s,s.deadline);
+  drawing.tick(s,s.deadline);
+  assert.deepEqual(view(1).drawing.hints,[]);
+  assert.throws(()=>m.gameAction('s0',hint));
+});

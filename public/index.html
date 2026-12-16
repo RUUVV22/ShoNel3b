@@ -14,7 +14,11 @@
       }
       html { -webkit-text-size-adjust: 100%; }
       body { overflow: hidden; }
-      #root { display: flex; flex: 1; }
+      #root { display: flex; flex: 1; position: fixed; inset: 0; height: auto; }
+      @supports (height: 100dvh) {
+        html, body { height: 100dvh; }
+        #root { min-height: 100dvh; }
+      }
       @media (pointer: coarse) {
         input, textarea, select { font-size: max(16px, 1em) !important; }
       }

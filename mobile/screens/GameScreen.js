@@ -1,9 +1,10 @@
-import {Scene,SoundKey,IconKey,Divider,mid} from '../components/Midnight';
+import {GameHelp} from '../components/GameHelp';
+import {SoundKey,IconKey,Divider,mid} from '../components/Midnight';
 import {LayoutChoice} from '../components/LayoutChoice';
 import {CharacterAvatar} from '../components/CharacterAvatar';
 import {useLayoutChoice} from '../components/LayoutChoice';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ScrollView, Alert, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { ScrollView, Alert, Keyboard, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { ScreenContainer } from '../components/ScreenContainer';
 import { GameHeader } from '../components/GameHeader';
 import { GameLogo } from '../components/GameLogo';
@@ -30,6 +31,19 @@ export function GameScreen({ navigation,viewport }) {
     toggleMute,
   } = useGame();
   const {width,height}=viewport;
+  const [editing,setEditing]=useState(false);
+  const idleHeight=useRef(height);
+  useEffect(()=>{if(!editing)idleHeight.current=height;},[height,editing]);
+  const [keyboard,setKeyboard]=useState(false);
+  useEffect(()=>{
+    if(Platform.OS==='web') return;
+    const show=Keyboard.addListener('keyboardDidShow',()=>setKeyboard(true));
+    const hide=Keyboard.addListener('keyboardDidHide',()=>setKeyboard(false));
+    return ()=>{show.remove();hide.remove();};
+  },[]);
+  const focused=editing && !gameState?.clue && (keyboard || height<300 || idleHeight.current-height>85 ||
+    (Platform.OS==='web' && window.visualViewport && window.innerHeight-height>85));
+
   const [selectingCardId, setSelectingCardId] = useState(null);
   const pendingSelection = useRef(false);
   useEffect(() => () => { pendingSelection.current = false; }, []);
@@ -42,11 +56,8 @@ export function GameScreen({ navigation,viewport }) {
   const isSpymaster = me?.role === ROLE.SPYMASTER;
   const canSelect = gameState?.status === STATUS.ACTIVE && isMyTurn && !isSpymaster && Boolean(gameState.clue);
   // React Native / web share this layout; size by available viewport, not user agent.
-  const desktopLayout = width > height;
-  const horizontalGutters = width < 440 ? 20 : width < 820 ? 32 : 48;
-  const innerGutters = spacing.md * 2 + 16; // screen and tabletop padding
-  const mobileBoardSpace = Math.max(250, width - horizontalGutters - innerGutters);
-  const boardWidth=Math.floor(desktopLayout?Math.max(224,Math.min(width-Math.max(228,width*.34),(height-71)*1.32,1300)):Math.min(width-34,(height-191)*1.18));
+  const desktopLayout = width > height && width>=500;
+  const boardWidth=Math.max(205,Math.floor(desktopLayout?Math.max(224,Math.min(width-Math.max(228,width*.34),(height-71)*1.32,1300)):Math.min(width-34,(height-191)*1.18)));
   const cardGap = width < 370 ? 4 : width < 650 ? 5 : width < 1024 ? 7 : 9;
   const cardWidth = (boardWidth - cardGap * 4) / 5;
   const playerRole = isSpymaster ? 'قائد الفريق — ترى هويات البطاقات' : 'لاعب — اختر كلمات فريقك';
@@ -111,15 +122,15 @@ export function GameScreen({ navigation,viewport }) {
   const scores=<View style={[styles.scoreRow,{marginBottom:3}]}>
    {teams.map(team=><View key={team} style={{flex:1,alignItems:'center',gap:4}}>
      <CharacterAvatar size={desktopLayout?Math.min(97,height*.13):46} accent={teamColor(team)} index={team==='RED'?2:1}/>
-     <View style={[styles.score,{alignSelf:'stretch',flex:undefined,backgroundColor:team==='RED'?'#a22523':'#006766',borderColor:teamColor(team),borderWidth:1,borderBottomWidth:1}]}>
-      <ArabicText weight="bold" adjustsFontSizeToFit numberOfLines={1} style={styles.scoreName}>{TEAM_LABEL[team]}</ArabicText>
+     <View style={[styles.score,{alignSelf:'stretch',flex:undefined,backgroundColor:team==='RED'?'#a33820':'#165790',borderColor:teamColor(team),borderWidth:1,borderBottomWidth:1}]}>
+      <ArabicText weight="bold" adjustsFontSizeToFit numberOfLines={2} style={[styles.scoreName,{textAlign:'center',lineHeight:17}]}>{TEAM_LABEL[team]}</ArabicText>
       <ArabicText weight="extraBold" style={styles.scoreNumber}>{gameState.remainingCards[team]}</ArabicText>
      </View>
    </View>)}
   </View>;
   const turn = <View style={styles.turnSection}><TurnIndicator team={gameState.currentTeam} isMyTurn={isMyTurn} /></View>;
   const board = (
-    <View style={{width:boardWidth+16,padding:8,alignSelf:'center'}}>
+    <View style={{display:focused?'none':'flex',width:boardWidth+16,padding:8,alignSelf:'center'}}>
       <View style={[styles.board, { width: boardWidth, gap: cardGap }]}>
         {gameState.board.map((card,index) => (
           <GameCard
@@ -137,7 +148,7 @@ export function GameScreen({ navigation,viewport }) {
   );
   const clueControls = (
     <>
-      <CluePanel
+      <CluePanel onEditing={setEditing} compact={focused}
         clue={gameState.clue}
         clueHistory={gameState.clueHistory}
         showHistory
@@ -157,22 +168,23 @@ export function GameScreen({ navigation,viewport }) {
     </>
   );
 
-  const controls=<ScrollView style={[mid.panel,{backgroundColor:'#081326f5',padding:0,flex:1,alignSelf:'stretch',maxWidth:desktopLayout?width*.31:undefined}]} contentContainerStyle={{padding:8,gap:5,paddingBottom:36,flexGrow:1,justifyContent:'space-evenly'}} keyboardShouldPersistTaps="handled">
+  const controls=<ScrollView style={[mid.panel,{backgroundColor:'#081326f5',padding:0,flex:1,maxWidth:focused?540:desktopLayout?Math.max(215,width*.31):undefined,alignSelf:focused?'center':'stretch',width:focused?'100%':undefined}]} contentContainerStyle={{padding:8,gap:5,paddingBottom:focused?6:36,flexGrow:1,justifyContent:'space-evenly'}} keyboardShouldPersistTaps="handled">
+      {!focused&&<>
       <ArabicText weight="extraBold" style={[mid.title,{fontSize:desktopLayout?Math.min(41,width*.039):24}]}>كود نيمز</ArabicText>
       <ArabicText style={{textAlign:'center',fontSize:12}}>{playerRole}</ArabicText>
       <Divider/>
-      {layout.compact?turn:scores}{layout.compact?scores:turn}{clueControls}
-      {me.isHost&&<PrimaryButton compact variant="ghost" title="إعادة توزيع الفرق" icon="people-outline" onPress={redistribute} disabled={Boolean(busyAction||selectingCardId)}/>}
+      {layout.compact?turn:scores}{layout.compact?scores:turn}</>}
+      {clueControls}
+      {!focused&&me.isHost&&<PrimaryButton compact variant="ghost" title="إعادة توزيع الفرق" icon="people-outline" onPress={redistribute} disabled={Boolean(busyAction||selectingCardId)}/>}
   </ScrollView>;
   return (
-    <View style={{flex:1,backgroundColor:colors.plum,padding:7}}>
-      <Scene id="desk" shade={.04}/>
-      <View style={{flexDirection:'row',gap:7,alignItems:'center',paddingBottom:6}}>
+    <View style={{flex:1,padding:7}}>
+      <View style={{display:focused?'none':'flex',flexDirection:'row',gap:7,alignItems:'center',paddingBottom:6}}>
        <IconKey size={38} label="العودة" icon="arrow-forward" onPress={navigation.goBack}/>
        <LayoutChoice layout={layout}/>
-       <View style={{flex:1}}/><SoundKey size={38}/>
+       <View style={{flex:1}}/><GameHelp id="CODENAMES"/><SoundKey size={38}/>
       </View>
-      <View style={{flex:1,alignItems:'center',justifyContent:'center',gap:6,flexDirection:desktopLayout?(layout.compact?'row':'row-reverse'):'column'}}>
+      <View style={{flex:1,alignItems:'center',justifyContent:'center',gap:6,flexDirection:desktopLayout&&!focused?(layout.compact?'row':'row-reverse'):'column'}}>
        {board}{controls}
       </View>
       <TurnTransitionOverlay team={gameState.currentTeam}/>

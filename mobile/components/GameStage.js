@@ -1,3 +1,4 @@
+import {Scene} from './Midnight';
 import React,{useEffect,useState} from 'react';
 import {View,Platform,Pressable} from 'react-native';
 import {Ionicons} from '@expo/vector-icons';
@@ -24,7 +25,7 @@ export function OrientationChoice({id}){
 }
 export function GameStage({id,Screen,...props}){
  const [mode]=useMode(id);
- const {width:w,height:h}=useGameViewport();
+ const {width:w,height:h,offsetTop=0}=useGameViewport();
  const insets=useSafeAreaInsets();
  const rotate=mode==='wide'&&h>w;
  useEffect(()=>{
@@ -41,10 +42,14 @@ export function GameStage({id,Screen,...props}){
  const padding=rotate?{paddingLeft:insets.top,paddingRight:insets.bottom,paddingTop:insets.right,paddingBottom:insets.left}:
  {paddingLeft:insets.left,paddingRight:insets.right,paddingTop:insets.top,paddingBottom:insets.bottom};
  const width=rotate?h:w,height=rotate?w:h;
- const bounds={width:width-(padding.paddingLeft+padding.paddingRight),height:height-(padding.paddingTop+padding.paddingBottom)};
+ const bounds={safe:padding,width:width-(padding.paddingLeft+padding.paddingRight),height:height-(padding.paddingTop+padding.paddingBottom)};
  return <View style={{flex:1,overflow:'hidden',backgroundColor:'#071528'}}>
-   <View style={[{position:'absolute',width,height},padding,rotate&&{left:(w-h)/2,top:(h-w)/2,transform:[{rotate:'90deg'}]}]}>
-     <Screen {...props} viewport={bounds}/>
+   <View style={[{position:'absolute',width,height,top:offsetTop},rotate&&{left:(w-h)/2,top:offsetTop+(h-w)/2,transform:[{rotate:'90deg'}]}]}>
+     <Scene id={id==='CODENAMES'?'desk':id==='DRAWING'?'draw':'menu'}
+       shade={id==='CODENAMES'?.04:id==='WEREWOLF'?.52:.12}/>
+     <View style={[{flex:1},id!=='WEREWOLF'&&padding]}>
+       <Screen {...props} viewport={bounds}/>
+     </View>
      {Platform.OS==='web'&&document.fullscreenEnabled&&<Pressable accessibilityRole="button" accessibilityLabel="ملء الشاشة"
       onPress={()=>{(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>{});}}
       style={{position:'absolute',bottom:padding.paddingBottom+3,right:padding.paddingRight+3,backgroundColor:'#1c100de0',borderRadius:18,padding:8,zIndex:12}}>

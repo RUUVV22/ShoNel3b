@@ -53,6 +53,24 @@ function wavBuffer(samples) {
 }
 
 const sounds = {
+  tap: [
+    { start: 0, duration: .065, frequency: 780, toFrequency: 550, gain: .12 },
+    { start: .009, duration: .08, frequency: 415, gain: .065 },
+  ],
+  send: [
+    { start: 0, duration: .11, frequency: 370, toFrequency: 492, gain: .14 },
+    { start: .06, duration: .105, frequency: 740, gain: .085 },
+  ],
+  close: [
+    { start: 0, duration: .15, frequency: 587, gain: .16 },
+    { start: .09, duration: .19, frequency: 740, gain: .14 },
+    { start: .18, duration: .24, frequency: 880, gain: .13 },
+    { start: .21, duration: .18, frequency: 1760, gain: .035 },
+  ],
+  dice: [0,.065,.14,.24,.37].flatMap((start,i)=>[
+    {start,duration:.064,frequency:1100-i*90,toFrequency:720-i*60,gain:.14-i*.014},
+    {start,duration:.078,frequency:320+i*27,gain:.12-i*.012},
+  ]),
   select: [
     { start: 0, duration: 0.16, frequency: 125, toFrequency: 105, gain: 0.2 },
     { start: 0.18, duration: 0.16, frequency: 120, toFrequency: 100, gain: 0.2 },

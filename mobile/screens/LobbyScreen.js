@@ -1,3 +1,4 @@
+import {GameHelp} from '../components/GameHelp';
 import {useLayoutChoice} from '../components/LayoutChoice';
 import {OrientationChoice} from '../components/GameStage';
 import React, { useEffect, useRef } from 'react';
@@ -94,6 +95,7 @@ export function LobbyScreen({ navigation }) {
       <GameHeader layout={layout} title={t('غرفة الشِلّة', 'THE GAME ROOM')} subtitle={t('الكل هون.. شو نلعب؟', "Everyone's here. What's next?")} onBack={navigation.goBack} rightIcon="exit-outline" rightLabel="مغادرة الغرفة" onRightPress={leave} />
       <View style={styles.pills}>
         <ConnectionPill status={connectionStatus} />
+          {selectedGame&&<GameHelp id={selectedGame.id}/>}
         <View style={styles.hostPill}>
           <Ionicons name="star" size={14} color={colors.plum} />
           <ArabicText weight="bold" style={styles.hostPillText}>

@@ -6,7 +6,8 @@ The approved reference screens supersede the original retro style below. Use the
 
 - Use ink navy #091628, warm ivory #FFF1D7, brushed gold #E9BA72, turquoise #19BDAE and orange #ED654C. Use a turquoise gradient for primary actions and outlined navy for secondary ones.
 - Represent people with featureless silhouettes. Identify players through names, color and turn indicators. No detailed faces in avatars, covers, pawns or role cards.
-- Compose four portrait posters from right to left. Keep Arabic labels live and responsive. Adapt to two columns when the viewport is tall.
+- Use one horizontal scrolling row of game posters in landscape with room actions underneath. Stack wide game banners below the room actions in portrait.
+- Keep the detective artwork identical between languages. Only the glossy lettering layer changes. Use orange and blue for team labels and game pieces.
 - Keep chairs on the outside of the oval rail and the cards on the felt. Use the same positions for interaction, dealing and exchange animations. Preserve the three center cards.
 - Keep the palace courtyard passable according to the server plan. Keep the drawing canvas and word grid clear of the action panel. Test RTL and narrow landscape layouts.
 

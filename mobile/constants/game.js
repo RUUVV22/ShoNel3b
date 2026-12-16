@@ -10,7 +10,7 @@ export const STATUS = Object.freeze({ LOBBY: 'LOBBY', ACTIVE: 'ACTIVE', FINISHED
 
 export const TEAM_LABEL = Object.freeze({
   [TEAM.RED]: 'الفريق البرتقالي',
-  [TEAM.BLUE]: 'الفريق الفيروزي',
+  [TEAM.BLUE]: 'الفريق الأزرق',
 });
 
 export const ROLE_LABEL = Object.freeze({

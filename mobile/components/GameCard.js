@@ -94,9 +94,12 @@ export const GameCard = memo(function GameCard({ card, slot=0,gap=0,deal=false,w
   }, [card.revealed, flip, scale]);
 
   const fontSize = useMemo(() => {
-    const responsiveSize = Math.min(44, Math.max(11, width * 0.255));
-    const fit = (width - 8) / (0.68 * card.word.length);
-    return Math.min(responsiveSize, fit);
+    // Measure the actual Tajawal glyphs including Arabic ligatures on web.
+    const available = Math.max(1, width - 17);
+    const ctx = typeof document !== 'undefined' && document.createElement('canvas').getContext('2d');
+    if (ctx) ctx.font = '100px Tajawal_800ExtraBold';
+    const em = ctx ? ctx.measureText(card.word).width / 100 : card.word.length * .62;
+    return Math.min(42, width * .235, available / Math.max(.5, em + .12));
   }, [card.word, width]);
 
   const rotate = rotation.interpolate({ inputRange: [-3, 3], outputRange: ['-3deg', '3deg'] });
@@ -108,7 +111,7 @@ export const GameCard = memo(function GameCard({ card, slot=0,gap=0,deal=false,w
       {translateY:from((2-Math.floor(slot/5))*(Math.max(38,width*.71)+gap))},
       { translateX: shakeX }, { rotate }, { rotateY: flipY }, { scale }] }}>
       <Pressable
-        accessibilityRole="button"
+        testID="word-card" accessibilityRole="button"
         accessibilityLabel={`${card.word}${card.revealed ? '، مكشوفة' : ''}`}
         accessibilityState={{ disabled: disabled || card.revealed, selected: card.revealed }}
         disabled={disabled || card.revealed}
@@ -124,8 +127,8 @@ export const GameCard = memo(function GameCard({ card, slot=0,gap=0,deal=false,w
         <ArabicText
           weight="extraBold"
           numberOfLines={1}
-          adjustsFontSizeToFit
-          style={[styles.word, { fontSize, lineHeight: fontSize * 1.35 }]}
+          maxFontSizeMultiplier={1} adjustsFontSizeToFit
+          testID="word-label" style={[styles.word, { fontSize, lineHeight: fontSize * 1.35 }]}
         >
           {card.word}
         </ArabicText>
@@ -141,8 +144,8 @@ export const GameCard = memo(function GameCard({ card, slot=0,gap=0,deal=false,w
           <ArabicText
             weight="extraBold"
             numberOfLines={1}
-            adjustsFontSizeToFit
-            style={[styles.identityWord, { color: identityTextColor, fontSize, lineHeight: fontSize * 1.35 }]}
+            maxFontSizeMultiplier={1} adjustsFontSizeToFit
+            testID="word-label" style={[styles.identityWord, { color: identityTextColor, fontSize, lineHeight: fontSize * 1.35 }]}
           >
             {card.word}
           </ArabicText>

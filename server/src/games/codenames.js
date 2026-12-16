@@ -38,8 +38,8 @@ function giveClue(session, player, word, count) {
   if (player.role !== ROLE.SPYMASTER) throw new GameError('SPYMASTER_ONLY');
   if (session.clue) throw new GameError('CLUE_EXISTS');
   const cleanWord = String(word || '').trim();
-  const cleanCount = Number(count);
-  if (!/^[\u0600-\u06FF]+$/u.test(cleanWord) || cleanWord.length > 24 ||
+  const cleanCount = Number(String(count).replace(/[٠-٩۰-۹]/g, d => String(d.charCodeAt(0) & 15)));
+  if (!/^(?:[a-zA-Z]+|[\u0621-\u063A\u0641-\u064A][\u0621-\u063A\u0641-\u065F]*)$/u.test(cleanWord) || cleanWord.length > 24 ||
       !Number.isInteger(cleanCount) || cleanCount < 1 || cleanCount > 9) throw new GameError('INVALID_CLUE');
   if (session.board.some(c => !c.revealed && normalizeArabic(c.word) === normalizeArabic(cleanWord)))
     throw new GameError('CLUE_MATCHES_CARD');

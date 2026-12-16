@@ -24,12 +24,13 @@ class SoundService {
     if (player) {
       try {
         await player.seekTo?.(0);
-        player.play?.();
+        if (!this.muted) await player.play?.();
       } catch {
         // Audio may be blocked until the first browser interaction; haptics still run on native.
       }
     }
 
+    if (name === 'tap') return;
     const feedback = ['victory', 'correct'].includes(name)
       ? Haptics.NotificationFeedbackType.Success
       : ['defeat', 'assassin', 'wrong'].includes(name)

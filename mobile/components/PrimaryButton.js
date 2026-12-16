@@ -1,3 +1,4 @@
+import {soundService} from '../services/sounds';
 import React from 'react';
 import {Pressable,ActivityIndicator,StyleSheet} from 'react-native';
 import {LinearGradient} from 'expo-linear-gradient';
@@ -8,7 +9,7 @@ export function PrimaryButton({title,accessibilityLabel,icon,variant='gold',load
  const ghost=variant==='ghost', danger=variant==='danger';
  const stops=ghost?['#203349','#0c192c','#09121f']:danger?['#bb4b36','#92291f','#681d1a']:['#05bbae','#00877f','#005452','#006761'];
  return <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel||title} accessibilityState={{disabled:!!(disabled||loading)}}
-  disabled={disabled||loading} onPress={onPress} style={({pressed})=>[styles.button,compact&&styles.small,
+  disabled={disabled||loading} onPress={event=>{soundService.play('tap');onPress?.(event);}} style={({pressed})=>[styles.button,compact&&styles.small,
   {borderColor:ghost?'#ebca93':danger?'#ffad81':'#69fff3'},(loading||disabled)&&{opacity:.56},pressed&&{transform:[{scale:.975}]},style]}>
    <LinearGradient colors={stops} style={StyleSheet.absoluteFill}/>
    {loading?<ActivityIndicator color="#fff0d1"/>:icon?<Ionicons name={icon} color="#fff2da" size={compact?17:22}/>:null}

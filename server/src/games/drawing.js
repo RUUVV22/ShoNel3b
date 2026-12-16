@@ -8,10 +8,33 @@ const metadata = {
   englishDescription: 'Draw the word and race to guess each other’s sketches.',
   minPlayers: 2, maxPlayers: 20,
 };
-const words = ('قمر شمس نجمة قطة كلب فيل جمل أسد زرافة دب أرنب سمكة عصفور سلحفاة دجاجة حصان فراشة بطة بطريق نحلة ' +
-  'بيت باب شجرة زهرة جزيرة بحر جبل بركان سحابة مطر مظلة ثلج خيمة سفينة سيارة دراجة طائرة قطار صاروخ حافلة ' +
-  'كتاب قلم كرسي نظارة ساعة تاج هاتف مفتاح حذاء قميص قبعة خاتم شمعة فانوس مصباح سرير كاميرا كرة حقيبة مقص ' +
-  'تفاحة موزة عنب بطيخ برتقالة جزرة بيتزا كعكة خبز بيضة فنجان ملعقة إبريق بالون هدية قصر جسر سلم نافورة نخلة').split(' ');
+const words = require('../data/pictureWords');
+const categories = new Map(require('../data/pictureGroups').flatMap(({ar,en,words}) =>
+  words.map(word=>[word,{ar,en}])));
+function hintFor(word,index){
+  if(index===0)return categories.get(word);
+  const letters=Array.from(word);
+  return {ar:'أول حرف «'+letters[0]+'» • عدد الحروف '+letters.length,
+    en:'Starts with «'+letters[0]+'» • '+letters.length+' letters'};
+}
+const variants = [
+  'طائرة طيارة ايروبلان', 'مروحية هليكوبتر', 'دراجة بسكليت بسكليته عجله',
+  'سيارة عربية سياره أوتوموبيل', 'حافلة باص أتوبيس', 'طماطم بندورة', 'قط قطة بسة بس قطوة',
+  'هاتف جوال موبايل تلفون تليفون', 'حاسوب كمبيوتر لابتوب', 'بطاطا بطاطس',
+  'مظلة شمسية', 'حذاء جزمة كندرة', 'كرة طابة كورة', 'دجاجة فرخة',
+  'أريكة كنبة', 'نافذة شباك', 'دراجة دراجةهوائية', 'تلفاز تلفزيون', 'أرنب ارنوب',
+].map(row => row.split(' ').map(normalizeArabic));
+
+function isClose(a,b) {
+  if (variants.some(group => group.includes(a) && group.includes(b))) return true;
+  if (a.length>b.length) return isClose(b,a);
+  if (a.length<3 || b.length-a.length>1) return false;
+  let i=0;
+  while (i<a.length && a[i]===b[i]) i++;
+  if (a.length!==b.length) return a.slice(i)===b.slice(i+1);
+  return a.slice(i+1)===b.slice(i+1) ||
+    (a[i]===b[i+1] && a[i+1]===b[i] && a.slice(i+2)===b.slice(i+2));
+}
 const canStart = room => {
   const n = room.players.filter(p => p.connected).length;
   return n >= metadata.minPlayers && n <= metadata.maxPlayers;
@@ -30,6 +53,7 @@ function beginTurn(s, now) {
   s.answer = null;
   s.guessed = [];
   s.messages = [];
+  s.hints = [];
   s.lines = [];
   s.strokeOffsets = [];
   s.deadline = now + 15000;
@@ -72,6 +96,7 @@ function stroke(s, player, payload, now = Date.now()) {
       points.some((n,i) => !Number.isInteger(n) || n < 0 || n > (i%2 ? 400 : 600)) ||
       s.lines.length >= 1600) throw new GameError('INVALID_GAME_ACTION');
   const line = {color, size, points};
+  if(Number.isSafeInteger(payload.seq)&&payload.seq>0)line.seq=payload.seq;
   if(payload.start!==false||!s.lines.length)s.strokeOffsets.push(s.lines.length);
   s.lines.push(line);
   return line;
@@ -81,6 +106,10 @@ function act(s, player, payload, now = Date.now()) {
   const {action, word} = payload;
   if (player.id === s.drawer) {
     if (s.phase === 'PICK' && action === 'pick' && s.choices.includes(word)) return draw(s, word, now);
+    if (s.phase==='DRAW' && action==='hint' && s.hints.length<2) {
+      s.hints.push(hintFor(s.answer,s.hints.length));
+      return;
+    }
     if (s.phase === 'DRAW' && action === 'clear') { s.lines = []; s.strokeOffsets=[]; return; }
     if (s.phase === 'DRAW' && action === 'undo' && s.strokeOffsets.length) {
       s.lines.length=s.strokeOffsets.pop();
@@ -88,14 +117,18 @@ function act(s, player, payload, now = Date.now()) {
     }
   } else if (s.phase === 'DRAW' && action === 'guess' && !s.guessed.includes(player.id)
       && typeof word === 'string' && word.trim() && word.length <= 30) {
-    const correct = normalizeArabic(word) === normalizeArabic(s.answer);
+    const guess = normalizeArabic(word);
+    const answer = normalizeArabic(s.answer);
+    const correct = guess === answer;
+    const close = !correct && isClose(guess,answer);
     if (correct) {
       s.scores[player.id] += 50 + Math.ceil((s.deadline-now)/1500);
       s.scores[s.drawer] += 25;
       s.guessed.push(player.id);
       if (s.guessed.length === s.players.length - 1) reveal(s, now);
     }
-    s.messages.unshift({id: player.id, correct, text: correct ? '' : word.trim()});
+    s.messageId = (s.messageId || 0) + 1;
+    s.messages.unshift({seq:s.messageId,id:player.id,correct,close,text:correct ? '' : word.trim()});
     s.messages.length = Math.min(12, s.messages.length);
     return;
   }
@@ -103,7 +136,9 @@ function act(s, player, payload, now = Date.now()) {
 }
 function serialize(s, viewer) {
   const {phase, drawer, turn, round, players, scores, deadline, guessed, lines, messages} = s;
-  return {drawing: {phase, drawer, turn, round, players, scores, deadline, guessed, lines, messages,
+  return {drawing: {phase, drawer, turn, round, players, scores, deadline, guessed, lines,
+    hints:s.hints.slice(),
+    messages: messages.filter(m => !m.close || m.id === viewer.id),
     choices: viewer.id === drawer && phase === 'PICK' ? s.choices : undefined,
     answer: viewer.id === drawer || ['REVEAL','RESULT'].includes(phase) ? s.answer : undefined}};
 }

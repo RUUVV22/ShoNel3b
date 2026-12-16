@@ -1,3 +1,4 @@
+import {soundService} from '../services/sounds';
 import {LayoutChoice} from './LayoutChoice';
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -10,7 +11,7 @@ export function GameHeader({ layout,title, subtitle, onBack, rightIcon, rightLab
   return (
     <View style={[styles.header,layout?.compact&&{padding:4,marginBottom:6,borderRadius:12,borderBottomWidth:2}]}>
       {onBack ? (
-        <Pressable accessibilityRole="button" accessibilityLabel="العودة" onPress={onBack} style={styles.iconButton} hitSlop={2}>
+        <Pressable accessibilityRole="button" accessibilityLabel="العودة" onPress={()=>{soundService.play('tap');onBack();}} style={styles.iconButton} hitSlop={2}>
           <Ionicons name="arrow-forward" size={22} color={colors.cream} />
         </Pressable>
       ) : <View style={styles.placeholder} />}
@@ -20,7 +21,7 @@ export function GameHeader({ layout,title, subtitle, onBack, rightIcon, rightLab
       </View>
       {layout&&<LayoutChoice layout={layout}/>}
       {rightIcon ? (
-        <Pressable accessibilityRole="button" accessibilityLabel={rightLabel || "خيارات"} onPress={onRightPress} style={styles.iconButton} hitSlop={2}>
+        <Pressable accessibilityRole="button" accessibilityLabel={rightLabel || "خيارات"} onPress={()=>{soundService.play('tap');onRightPress();}} style={styles.iconButton} hitSlop={2}>
           <Ionicons name={rightIcon} size={22} color={colors.cream} />
         </Pressable>
       ) : null}
