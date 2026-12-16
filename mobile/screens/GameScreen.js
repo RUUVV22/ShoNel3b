@@ -1,6 +1,5 @@
 import {GameHelp} from '../components/GameHelp';
 import {SoundKey,IconKey,Divider,mid} from '../components/Midnight';
-import {LayoutChoice} from '../components/LayoutChoice';
 import {CharacterAvatar} from '../components/CharacterAvatar';
 import {useLayoutChoice} from '../components/LayoutChoice';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -181,7 +180,6 @@ export function GameScreen({ navigation,viewport }) {
     <View style={{flex:1,padding:7}}>
       <View style={{display:focused?'none':'flex',flexDirection:'row',gap:7,alignItems:'center',paddingBottom:6}}>
        <IconKey size={38} label="العودة" icon="arrow-forward" onPress={navigation.goBack}/>
-       <LayoutChoice layout={layout}/>
        <View style={{flex:1}}/><GameHelp id="CODENAMES"/><SoundKey size={38}/>
       </View>
       <View style={{flex:1,alignItems:'center',justifyContent:'center',gap:6,flexDirection:desktopLayout&&!focused?(layout.compact?'row':'row-reverse'):'column'}}>

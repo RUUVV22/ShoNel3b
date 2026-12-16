@@ -17,8 +17,8 @@ function party(t,gameId,n=4) {
   return {m,room,joins,s:room.gameSession,view:i=>m.serializeFor(roomCode,joins[i].playerId)};
 }
 
-test('catalog lists the four playable titles and blocks retired games', t=>{
-  assert.deepEqual(listGames().map(g=>g.title),['كود نيمز','ليلة العقارب','مين وراها','ارسمها']);
+test('catalog lists the five playable titles and blocks retired games', t=>{
+  assert.deepEqual(listGames().map(g=>g.title),['كود نيمز','ليلة العقارب','مين وراها','ارسمها','سباق الصور']);
   const {m}=party(t,'CODENAMES');
   m.returnToLobby('s0');
   for(const gameId of ['BOMB','KHASERNY'])assert.throws(()=>m.selectGame({socketId:'s0',gameId}),{code:'INVALID_GAME'});

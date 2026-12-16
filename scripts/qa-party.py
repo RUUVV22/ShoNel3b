@@ -66,11 +66,7 @@ def wide_shot(p,name):
 
 
 def compare(p, name):
-    click(p,'العرض المختصر')
-    button(p,'العرض المسرحي').wait_for()
-    shot(p,name+'-compact')
-    click(p,'العرض المسرحي')
-    button(p,'العرض المختصر').wait_for()
+    assert p.get_by_test_id('layout-choice').count()==0
 
 
 def track_errors(page):
@@ -90,18 +86,14 @@ def create(browser, n):
     if n==20:
         shot(p,'home')
         wide_shot(p,'home')
-        click(p,'العرض المختصر')
-        p.reload()
-        button(p,'العرض المسرحي').wait_for()
-        shot(p,'home-compact')
-        click(p,'العرض المسرحي')
+        compare(p,'home')
         assert not p.get_by_text('كيف نلعب كود نيمز؟',exact=True).count()
         click(p,'انضم للشِلّة')
         shot(p,'join')
         compare(p,'join')
         click(p,'العودة')
         p.set_viewport_size({'width':320,'height':568})
-        for item in ['كود نيمز','ليلة العقارب','ارسمها','مين وراها']:
+        for item in ['كود نيمز','ليلة العقارب','ارسمها','مين وراها','سباق الصور']:
             image=p.get_by_role('img',name=item,exact=True).first
             if image.count():
                 bounds=image.bounding_box()
@@ -119,10 +111,6 @@ def create(browser, n):
         p.go_back()
         click(p,'كمّل مع شِلّتك')
         shot(p,'invite')
-        click(p,'العرض المختصر')
-        button(p,'Draw It!').scroll_into_view_if_needed()
-        shot(p,'lobby-compact')
-        click(p,'العرض المسرحي')
         button(p,'Draw It!').scroll_into_view_if_needed()
         shot(p,'lobby')
     server.stdin.write(f'{code} {1 if n==2 else n}\n')
@@ -130,6 +118,62 @@ def create(browser, n):
     assert server.stdout.readline().strip()=='joined'
     return p,code
 
+
+def community(p,code):
+    click(p,'العودة')
+    click(p,'الإعدادات')
+    button(p,'@shonel3b').wait_for()
+    shot(p,'settings')
+    click(p,'إغلاق')
+    click(p,'صوّت للّمة')
+    button(p,'سباق الصور').last.click()
+    click(p,'5 / 5')
+    click(p,'سرعة')
+    p.get_by_placeholder('عندك لعبة ببالك؟ اختياري').fill('تحدي المدن')
+    shot(p,'vote')
+    click(p,'ثبّت صوتي')
+    p.get_by_text('وصل صوتك!',exact=True).wait_for()
+    click(p,'رجوع للألعاب')
+    admin=p.context.browser.new_page()
+    admin.set_viewport_size(dict(width=1200,height=860))
+    admin.goto(BASE+'/admin')
+    admin.locator('#key').fill('qa-only-fixture')
+    click(admin,'دخول')
+    admin.locator('#votes').get_by_text('تحدي المدن').wait_for(timeout=5000)
+    shot(admin,'owner')
+    admin.locator('#exit').click()
+    admin.locator('#key').wait_for()
+    admin.close()
+
+def race(p,code):
+    import json
+    click(p,'Picture Race')
+    shot(p,'picture-race-lobby')
+    server.stdin.write(code+' spy\n')
+    server.stdin.flush()
+    assert server.stdout.readline().strip()=='ready'
+    click(p,'يلا نلعب!')
+    p.get_by_test_id('race-picture').wait_for()
+    expect(p.get_by_test_id('answer-0')).to_be_enabled(timeout=6500)
+    def active():
+        server.stdin.write(code+' race\n')
+        server.stdin.flush()
+        return json.loads(server.stdout.readline())
+    first=active()
+    assert first['team']=='RED'
+    shot(p,'race')
+    p.get_by_test_id('answer-'+str((first['correct']+1)%4)).click()
+    p.get_by_text(re.compile('خصم ٣ ثواني')).first.wait_for()
+    p.get_by_test_id('answer-'+str(active()['correct'])).click()
+    p.get_by_text(re.compile('دور الفريق الأزرق')).first.wait_for()
+    p.set_viewport_size(dict(width=844,height=390))
+    shot(p,'race-wide')
+    p.reload()
+    p.get_by_text(re.compile('دور الفريق الأزرق')).first.wait_for()
+    server.stdin.write(code+' return\n')
+    server.stdin.flush()
+    assert server.stdout.readline().strip()=='returned'
+    p.get_by_text('غرفة الشِلّة',exact=True).wait_for()
 
 def spy(p,code):
     click(p,'Codenames')
@@ -226,6 +270,8 @@ def mystery(p,code):
     board_area=p.get_by_test_id('manor-board')
     expect(board_area.get_by_role('button',name=re.compile('^مربع '))).to_have_count(69)
     expect(board_area.get_by_role('button')).to_have_count(77)
+    tile=button(p,'مربع 2,3').bounding_box()
+    assert abs(tile['width']-tile['height'])<1
     shot(p,'manor')
     check_edges(p,'manor')
     wide_shot(p,'manor')
@@ -240,12 +286,18 @@ def mystery(p,code):
     click(p,'مربع 2,3')
     button(p,'تأكيد الحركة').wait_for()
     shot(p,'tiles')
-    click(p,'حمّام الحارة')
+    click(p,'حمّام القصر')
     shot(p,'focus')
     if button(p,'قرّبني ضمن الرمية').is_visible():
         click(p,'قرّبني ضمن الرمية')
-    click(p,'تأكيد الحركة')
     p.set_viewport_size({'width':1366,'height':980})
+    button(p,'تأكيد الحركة').click()
+    p.get_by_test_id('piece-trail-0').wait_for(timeout=3000)
+    shot(p,'manor-motion')
+    p.get_by_test_id('piece-trail-0').wait_for(state='detached')
+    p.wait_for_timeout(150)
+    assert p.evaluate("played.some(url=>url.includes('/woodLand.'))")
+    assert p.evaluate("played.some(url=>url.includes('/woodA.'))")
     shot(p,'manor-wide')
     wide_shot(p,'manor-wide')
     compare(p,'manor-wide')
@@ -441,7 +493,7 @@ with subprocess.Popen(['node','scripts/qa-party.cjs'],stdin=subprocess.PIPE,stdo
     assert server.stdout.readline().strip()=='ready'
     with sync_playwright() as pw:
         browser=pw.webkit.launch(executable_path=os.getenv('WEBKIT_BINARY')) if 'webkit' in sys.argv else pw.chromium.launch(channel='chrome',args=['--enable-unsafe-swiftshader'])
-        scenarios=[(teams,20),(agent,6),(mystery,3),(village,4),(draw,2),(full_table,16),(spy,4)]
+        scenarios=[(teams,20),(agent,6),(mystery,3),(village,4),(draw,2),(full_table,16),(spy,4),(race,3),(community,2)]
         if 'check_chairs' in sys.argv:
             scenarios.extend((check_chairs,i) for i in range(4,17))
         for test,n in scenarios:

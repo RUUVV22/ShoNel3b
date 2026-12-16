@@ -2,7 +2,6 @@ import {soundService} from '../services/sounds';
 import {useLanguage} from '../context/LanguageContext';
 import {GameHelp} from '../components/GameHelp';
 import {SoundKey,IconKey,mid,Divider} from '../components/Midnight';
-import {LayoutChoice} from '../components/LayoutChoice';
 import {CharacterAvatar} from '../components/CharacterAvatar';
 import {useLayoutChoice} from '../components/LayoutChoice';
 import React, {memo, useEffect, useRef, useState} from 'react';
@@ -260,7 +259,6 @@ export function DrawingScreen({navigation,viewport}) {
      keyboardShouldPersistTaps="handled" contentContainerStyle={{flexGrow:1,justifyContent:'space-evenly',gap:short?6:11,padding:short?8:14,paddingBottom:36}}>
       <View style={st.row}>
        <ArabicText weight="extraBold" style={[mid.title,{flex:1,fontSize:short?24:wide?42:31}]}>ارسمها</ArabicText>
-       <LayoutChoice layout={layout}/>
       </View>
       <ArabicText weight="bold" style={st.center}>{d.answer?(drawer?'كلمتك':'الكلمة'):(drawer?'إنت الرسّام':name(d.drawer)+' يرسم')}</ArabicText>
       {d.answer&&<ArabicText weight="extraBold" style={{color:colors.plum,backgroundColor:colors.cream,fontSize:short?23:31,padding:7,borderRadius:13,textAlign:'center'}}>{d.answer}</ArabicText>}

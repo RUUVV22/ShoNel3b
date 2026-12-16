@@ -1,4 +1,4 @@
-import {LayoutChoice,useLayoutChoice} from '../components/LayoutChoice';
+import {useLayoutChoice} from '../components/LayoutChoice';
 import React, { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
@@ -22,7 +22,6 @@ export function QRScannerScreen({ navigation }) {
   if (!permission.granted) {
     return (
       <ScreenContainer contentStyle={styles.permissionScreen}>
-        <LayoutChoice layout={layout}/>
         <Ionicons name="camera-outline" size={layout.compact?34:60} color={colors.gold} />
         <ArabicText weight="bold" style={styles.permissionTitle}>السماح باستخدام الكاميرا</ArabicText>
         <ArabicText style={styles.permissionText}>تُستخدم الكاميرا فقط لمسح رمز QR الخاص بالغرفة.</ArabicText>

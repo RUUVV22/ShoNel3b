@@ -1,5 +1,5 @@
 import {IconKey,DockButton,SoundKey,Divider,mid} from '../components/Midnight';
-import {LayoutChoice,useLayoutChoice} from '../components/LayoutChoice';
+import {useLayoutChoice} from '../components/LayoutChoice';
 import React,{useState,useEffect} from 'react';
 import {Alert,Platform,Image,Modal,Pressable,ScrollView,StyleSheet,View,useWindowDimensions} from 'react-native';
 import {Ionicons} from '@expo/vector-icons';
@@ -87,13 +87,14 @@ export function MysteryScreen({navigation,viewport}){
  const {language,t}=useLanguage();
  const {gameState,actions,busyAction}=useGame();
  const {width,height}=viewport;
+ const [walking,setWalking]=useState(false);
  const [focus,setFocus]=useState(null);
  const [eventsOpen,setEvents]=useState(false);
  const narrow=width<height;
  const compact=height<590;
  const bar=compact?42:58;
- const side=narrow?0:Math.max(192,width*.292);
- const boardWidth=Math.min(width-side-14,narrow?height-bar-175:(height-bar-6)*1.65);
+ const side=narrow?0:Math.max(192,width*.292,width-14-(height-bar-6)*1.19);
+ const boardWidth=Math.min(width-side-14,narrow?height-bar-175:(height-bar-6)*1.19);
  const boardRatio=narrow?1:Math.max(1,boardWidth/(height-bar-6));
  const [cardsOpen,setCardsOpen]=useState(false);
  const [notesOpen,setNotesOpen]=useState(false);
@@ -138,8 +139,9 @@ export function MysteryScreen({navigation,viewport}){
  const placeOptions=game.locations.map(l=>({id:'L:'+l.id,name:t(l.name,l.englishName)}));
  const itemOptions=game.items.map(i=>({id:'I:'+i.id,name:t(i.name,i.englishName),}));
  const send=async payload=>{
+   if(walking&&payload.action!=='note')return;
    const result=await actions.gameAction(payload);
-   const cue={roll:'dice',move:'select','show-evidence':'clue',suggest:'send',accuse:'turn'}[payload.action];
+   const cue={roll:'dice','show-evidence':'clue',suggest:'caseOpen',accuse:'turn'}[payload.action];
    if(result?.ok && cue) soundService.play(cue);
    return result;
  };
@@ -155,7 +157,7 @@ export function MysteryScreen({navigation,viewport}){
   {game.players.map(id=>{
     const member=gameState.players.find(p=>p.id===id);
     const playing=game.activePlayerId===id;
-    const diameter=narrow?38:Math.min(78,(side-44)/game.players.length-5);
+    const diameter=compact?34:narrow?38:Math.min(78,(side-44)/game.players.length-5);
     return <View key={id} style={[st.rosterItem,playing&&{borderRadius:8},!member?.connected&&{opacity:.5}]}>
       <Image source={PORTRAITS[game.characters[id]]} style={[st.portrait,{width:diameter,height:diameter},narrow&&{width:38},playing&&st.rosterActive]}/>
       <ArabicText weight="bold" numberOfLines={1} style={[st.rosterName,playing&&{color:'#dfb974'}]}>{id===me.id?t('أنت','You'):member?.name}</ArabicText>
@@ -163,10 +165,10 @@ export function MysteryScreen({navigation,viewport}){
   })}
  </View>;
  const board=<View style={st.boardArea}>
-  <MysteryBoard focus={focus} setFocus={setFocus} ratio={boardRatio} game={game} viewerId={me?.id} disabled={!active||game.phase!=='MOVE'||busy}
+  <MysteryBoard setWalking={setWalking} focus={focus} setFocus={setFocus} ratio={boardRatio} game={game} viewerId={me?.id} disabled={!active||game.phase!=='MOVE'||busy}
     onPreview={(tile,confirm)=>send(confirm?{action:'move'}:{action:'preview',destination:tile})}/>
  </View>;
- const turnPanel=<View style={st.turnPanel}>
+ const turnPanel=walking?<View style={st.turnPanel}><ArabicText style={st.turnHelp}>{t('القطعة تتحرّك…','Moving…')}</ArabicText></View>:<View style={st.turnPanel}>
   <ArabicText weight="extraBold" style={st.turnTitle}>{active?t('دورك يا ','Your turn, ')+me.name:t('دور ','Playing: ')+current?.name}</ArabicText>
   {(!active||game.phase!=='ROLL')&&<ArabicText style={st.turnHelp}>{t(labels[game.phase],labelsEn[game.phase])}</ArabicText>}
   {game.phase==='ROLL'&&<View style={st.dice}>{[5,3].map(n=><Image key={n} source={DICE_IMAGES[n]} style={{width:compact?39:74,height:compact?39:74}}/>)}</View>}
@@ -227,7 +229,6 @@ export function MysteryScreen({navigation,viewport}){
  return <View style={{flex:1,overflow:'hidden'}}>
    <View style={{height:bar,paddingHorizontal:7,alignItems:'center',flexDirection:'row',gap:6}}>
      <IconKey label="العودة" icon="arrow-forward" onPress={navigation.goBack} size={compact?36:44}/>
-     <LayoutChoice layout={layout}/>
      <View style={{flex:1}}/>
      {tools.slice(3).map(([icon,title,action])=><IconKey key={icon} label={title} icon={icon} onPress={action} size={compact?36:42}/>)}
      <SoundKey size={compact?36:42}/>

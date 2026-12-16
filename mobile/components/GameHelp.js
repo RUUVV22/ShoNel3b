@@ -12,6 +12,12 @@ const guides={
     ['القائد يعطي كلمة عربية أو إنجليزية مش موجودة على اللوحة، وعدد من ١ إلى ٩ يربطها ببطاقات فريقه.','Give one Arabic or English word outside the board and a number from 1 to 9.'],
     ['خمّنوا بعدد التلميح مع محاولة إضافية. الخطأ ينهي الدور. اكشفوا كل بطاقاتكم أولاً وتجنبوا بطاقة الاغتيال لأنها بتخسّركم فوراً.','Guess up to the number plus one. A miss ends your turn. Reveal your cards first and avoid the assassin or lose instantly.'],
   ],
+  RACE:[
+    ['سباق الصور','Picture Race'],
+    ['لكل فريق ٤٥ ثانية. ساعة الفريق اللي عليه الدور بس هي اللي بتنقص.','Each team has 45 seconds. Only the active clock runs.'],
+    ['اختاروا اسم الصورة. أول جواب من فريقكم بينحسب. الصح بينقل الدور والخطأ بخصم ٣ ثواني وبتضلوا تلعبوا.','Pick the image name. The first team answer counts. Correct passes the turn. A miss costs three seconds and you keep playing.'],
+    ['الفريق اللي بخلص وقته أول بخسر.','The first team to run out of time loses.'],
+  ],
   DRAWING:[
     ['ارسمها','Draw It!'],
     ['لما يجي دورك اختار كلمة وارسمها بدون حروف. بتقدر ترسل تلميحين جاهزين بكل دور.','Draw one of three words without letters. You can share two automatic hints each turn.'],

@@ -4,7 +4,7 @@ const {io}=require('socket.io-client');
 const {once}=require('node:events');
 const {createInterface}=require('node:readline');
 const {suspects}=require('../server/src/games/mystery');
-const server=createGameServer();
+const server=createGameServer({insights:{memory:true,key:'qa-only-fixture'}});
 server.app.use(require('express').static(process.env.QA_WEB_DIR||'.qa_tmp/web', {etag:false, lastModified:false, setHeaders(response) { response.setHeader('Cache-Control','no-store'); }}));
 const clients=[];
 const ack=(socket,event,payload)=>new Promise((resolve,reject)=>socket.emit(event,payload,
@@ -14,6 +14,19 @@ async function main(){
   console.log('ready');
   for await (const line of createInterface({input:process.stdin})) {
     const [roomCode,howMany]=line.split(' ');
+    if(howMany==='return'){
+      const room=server.roomManager.requireRoom(roomCode);
+      const host=room.players.find(p=>p.isHost);
+      await ack(clients.find(c=>c.id===host.socketId),'game:return-lobby',{});
+      console.log('returned');
+      continue;
+    }
+    if(howMany==='race'){
+      const room=server.roomManager.requireRoom(roomCode);
+      const s=room.gameSession;
+      console.log(JSON.stringify({team:s.team,correct:s.options.indexOf(s.id)}));
+      continue;
+    }
     if(howMany==='spy'){
       server.roomManager.random=()=>.23;
       console.log('ready');

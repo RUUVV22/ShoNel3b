@@ -9,6 +9,7 @@ export const library=[
  ['WEREWOLF','ليلة العقارب','Scorpion Night','4 – 16',require('../../assets/midnight/cover3.jpg')],
  ['MEN_WARAHA','مين وراها','Who did it?','3 – 6',require('../../assets/midnight/cover2.jpg')],
  ['CODENAMES','كود نيمز','Codenames','4 – 20',require('../../assets/midnight/cover1.jpg')],
+ ['RACE','سباق الصور','Picture Race','2 – 20',require('../../assets/midnight/race3.jpg')],
  ['DRAWING','ارسمها','Draw It!','2 – 20',require('../../assets/midnight/cover0.jpg')]
 ];
 export function GameLogo({id,size=80,compact=false,fluid=false,style,poster=false,banner=false,font=18}){

@@ -3,7 +3,7 @@ import {CharacterAvatar} from '../components/CharacterAvatar';
 
 import {PrimaryButton} from '../components/PrimaryButton';
 import {Chair,Deal} from '../components/ScorpionTable';
-import {LayoutChoice,useLayoutChoice} from '../components/LayoutChoice';
+import {useLayoutChoice} from '../components/LayoutChoice';
 import React,{useEffect,useRef,useState} from 'react';
 import {Animated,Alert,Image,Platform,Pressable,ScrollView,StyleSheet,View} from 'react-native';
 
@@ -370,7 +370,6 @@ export function WerewolfScreen({navigation,viewport}){
   <ScorpionAudioLayer/>
   <View style={st.setupHeader}>
    <GameHelp id="WEREWOLF" size={32}/>
-   <LayoutChoice layout={layout}/>
    <Pressable accessibilityRole="button" onPress={navigation.goBack} accessibilityLabel="الرئيسية" style={st.roundIcon}>
     <Ionicons name="home-outline" size={19} color={colors.cream}/>
    </Pressable>
@@ -423,7 +422,6 @@ export function WerewolfScreen({navigation,viewport}){
       <Ionicons name="arrow-forward" size={19} color={colors.cream}/>
      </Pressable>
 
-     <LayoutChoice layout={layout}/>
      <Pressable accessibilityRole="button" accessibilityLabel="أحداث الليل"
       onPress={()=>setEventsOpen(open=>!open)} style={st.eventsButton}>
       <Ionicons name="list" size={18} color={colors.cream}/>

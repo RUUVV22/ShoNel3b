@@ -1,3 +1,4 @@
+import {RaceScreen} from './RaceScreen';
 import {GameStage} from '../components/GameStage';
 import React, {useEffect} from 'react';
 import { ScreenContainer } from '../components/ScreenContainer';
@@ -11,7 +12,7 @@ import { colors } from '../theme/colors';
 import { STATUS } from '../constants/game';
 
 // Games own their UI; the shell owns room and navigation.
-const GAME_SCREENS = { CODENAMES: CodenamesScreen, WEREWOLF: WerewolfScreen, DRAWING: DrawingScreen, MEN_WARAHA: MysteryScreen };
+const GAME_SCREENS = { RACE:RaceScreen, CODENAMES: CodenamesScreen, WEREWOLF: WerewolfScreen, DRAWING: DrawingScreen, MEN_WARAHA: MysteryScreen };
 export function GameSessionScreen(props) {
   const { gameState, session } = useGame();
   const { navigation } = props;

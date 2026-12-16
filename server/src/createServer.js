@@ -21,7 +21,8 @@ function createGameServer(options = {}) {
   });
 
   const roomManager = new RoomManager(options.roomManager);
-  const realtime = registerSocketHandlers(io, roomManager);
+  const stats=require('./insights').insights(app,io,roomManager.rooms,options.insights);
+  const realtime = registerSocketHandlers(io, roomManager,stats);
 
   app.get('/health', (_request, response) => {
     response.json({
@@ -29,7 +30,7 @@ function createGameServer(options = {}) {
       service: 'arabic-codenames-server',
       rooms: roomManager.rooms.size,
       games: listGames().map(({ id }) => id),
-      gameCatalogVersion: 6,
+      gameCatalogVersion: 7,
       uptime: process.uptime(),
     });
   });
@@ -63,6 +64,7 @@ function createGameServer(options = {}) {
     roomManager.clear();
     return new Promise((resolve) => {
       io.close(() => {
+        stats.close();
         if (!httpServer.listening) {
           resolve();
           return;

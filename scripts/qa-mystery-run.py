@@ -24,7 +24,7 @@ FIXTURE = """
 const {createGameServer}=require('./server/src/createServer');
 let seed=1187;
 function random(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;}
-const server=createGameServer({roomManager:{random}});
+const server=createGameServer({insights:{memory:true},roomManager:{random}});
 server.app.use(require('express').static('.qa_tmp/web',{etag:false,lastModified:false}));
 server.start(3197,'127.0.0.1').then(()=>{
   console.log('ready');
@@ -143,29 +143,29 @@ def play(pages,cuts):
     see(host,'شفته')
     press(host,'إغلاق')
     press(host,'أنهِ دوري',450)
-    cut(second,'دور ليلى في دكّان الحارة')
-    walk(second,'دكّان الحارة')
+    cut(second,'دور ليلى في غرفة المكتب')
+    walk(second,'غرفة المكتب')
     propose(second,'هند','مطرقة نجّار')
     evidence(second,third,'مطرقة نجّار')
     press(second,'أنهِ دوري',450)
-    cut(third,'دور آدم في مقهى الحارة')
-    walk(third,'مقهى الحارة')
+    cut(third,'دور آدم في مطبخ القصر')
+    walk(third,'مطبخ القصر')
     propose(third,'زينب','مفتاح نحاسي')
     evidence(third,host,'مفتاح نحاسي')
     press(third,'أنهِ دوري',450)
-    cut(host,'الممر السرّي إلى المكتبة')
-    press(host,'ممر سرّي إلى المكتبة',1400)
-    see(host,'المكان الحالي: المكتبة')
+    cut(host,'الممر السرّي إلى مجلس الضيوف')
+    press(host,'ممر سرّي إلى مجلس الضيوف',1400)
+    see(host,'المكان الحالي: مجلس الضيوف')
     propose(host,'سالم','فانوس قديم')
     see(host,'ما حد معه دليل مطابق')
     wait(host,1300)
     cut(host,'الاتهام النهائي')
     press(host,'اتهام نهائي',1200)
-    for name in ['سالم','المكتبة','فانوس قديم']:
+    for name in ['سالم','مجلس الضيوف','فانوس قديم']:
         press(host,name,820,'radio')
     press(host,'أكيد، قدّم اتهامي',400)
     for p in pages:
-        for text in ['انكشفت الحقيقة!','نور حل القضية!','مين؟ سالم','وين؟ المكتبة','بأي غرض؟ فانوس قديم']:
+        for text in ['انكشفت الحقيقة!','نور حل القضية!','مين؟ سالم','وين؟ مجلس الضيوف','بأي غرض؟ فانوس قديم']:
             see(p,text)
     cut(host,'النتيجة')
     snap(host,'result')

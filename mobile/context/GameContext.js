@@ -34,6 +34,7 @@ export function GameProvider({ children }) {
     setNotice({ id: Date.now(), message, type });
   }, []);
 
+  const device=useRef('');
   const clearLocalSession = useCallback(async () => {
     sessionRef.current = null;
     setSession(null);
@@ -48,7 +49,11 @@ export function GameProvider({ children }) {
       AsyncStorage.getItem(SESSION_STORAGE_KEY),
       AsyncStorage.getItem(MUTE_STORAGE_KEY),
       AsyncStorage.getItem(LAST_NAME_STORAGE_KEY),
-    ]).then(([storedServer, storedSession, storedMuted, storedName]) => {
+      AsyncStorage.getItem("@sho/device"),
+    ]).then(([storedServer, storedSession, storedMuted, storedName, installation]) => {
+      // Anonymous installation label for counting repeat plays, never a login credential.
+      device.current=installation||Array.from({length:4},()=>Math.random().toString(36).slice(2,10)).join('');
+      if(!installation)AsyncStorage.setItem('@sho/device',device.current).catch(()=>{});
       if (!mounted) return;
       const parsedSession = storedSession ? JSON.parse(storedSession) : null;
       const initialMuted = storedMuted === 'true';
@@ -72,6 +77,7 @@ export function GameProvider({ children }) {
   useEffect(() => {
     if (!ready) return undefined;
     const socket = createGameSocket(serverUrl);
+    socket.auth={device:device.current};
     socketRef.current = socket;
 
     let retry;
@@ -246,6 +252,7 @@ export function GameProvider({ children }) {
       if (socket?.connected) socket.emit('drawing:stroke',payload);
     },
     gameAction: (payload) => emitAction('game:action', payload),
+    rate: payload => emitAction('feedback:rate',payload),
     startGame: () => emitAction('game:start'),
     giveClue: (word, count) => emitAction('game:give-clue', { word, count }),
     selectCard: (cardId) => emitAction('game:select-card', { cardId }),

@@ -62,7 +62,7 @@ export function LobbyScreen({ navigation }) {
   const isCodenames = gameState.selectedGameId === 'CODENAMES';
   const isWerewolf = gameState.selectedGameId === 'WEREWOLF';
   const selectedGame = (gameState.availableGames || []).find(game => game.id === gameState.selectedGameId);
-  const serverNeedsUpdate = !['CODENAMES','WEREWOLF','DRAWING','MEN_WARAHA'].every(id => (gameState.availableGames || []).some(game => game.id === id));
+  const serverNeedsUpdate = !['RACE','CODENAMES','WEREWOLF','DRAWING','MEN_WARAHA'].every(id => (gameState.availableGames || []).some(game => game.id === id));
   const redPlayers = gameState.players.filter(p => p.team === TEAM.RED);
   const bluePlayers = gameState.players.filter(p => p.team === TEAM.BLUE);
   const connectedCount = gameState.players.filter(p => p.connected).length;
@@ -143,10 +143,10 @@ export function LobbyScreen({ navigation }) {
         <ArabicText weight="extraBold" style={styles.sectionTitle}>{t('شو بدنا نلعب؟', "WHAT'S ON THE TABLE?")}</ArabicText>
         <ArabicText style={styles.sectionHint}>{isHost ? t('إنت صاحب القرار', 'Host chooses') : t('المضيف بختار', 'Host picks')}</ArabicText>
       </View>
-      {serverNeedsUpdate ? <View style={styles.readiness}><Ionicons name="warning-outline" size={22} color={colors.plum}/><ArabicText style={styles.readinessText}>{t('السيرفر المتصل قديم! لازم تحدّث وتشغّل الـ Node.js backend الجديد (مش بس الويب). افحص عنوان السيرفر من الإعدادات بالصفحة الرئيسية.','This room is connected to an older backend. Deploy/restart the updated Node.js game server, not just the website. Check your server address in Home settings.')}</ArabicText></View> : null}
+      {serverNeedsUpdate ? <View style={styles.readiness}><Ionicons name="warning-outline" size={22} color={colors.plum}/><ArabicText style={styles.readinessText}>{t('السيرفر المتصل قديم! لازم تحدّث وتشغّل الـ Node.js backend الجديد (مش بس الويب). ','This room needs a server update.')}</ArabicText></View> : null}
       </> : <RoomCode code={gameState.roomId} onCopied={() => showNotice('نسخنا الرمز', 'success')} />}
       <View style={{flexDirection:'row-reverse',flexWrap:'wrap',gap:8}}>
-      {(gameState.availableGames || []).filter(g => ['CODENAMES','WEREWOLF','MEN_WARAHA','DRAWING'].includes(g.id)
+      {(gameState.availableGames || []).filter(g => ['RACE','CODENAMES','WEREWOLF','MEN_WARAHA','DRAWING'].includes(g.id)
         && (!selectedGame || showAll || g.id===selectedGame.id)).map(game => {
         const shelf=!layout.compact&&(!selectedGame||showAll);
         const selected = game.id === gameState.selectedGameId;
@@ -178,6 +178,13 @@ export function LobbyScreen({ navigation }) {
       {!showAll && gameState.selectedGameId === 'MEN_WARAHA' ?
         <MysteryLobbyPicker players={gameState.players} viewerId={me?.id}
           busy={busyAction==='lobby:mystery-character'} onSelect={actions.selectMysteryCharacter} /> : null}
+      {!showAll&&gameState.selectedGameId==='RACE'&&<View style={{gap:8}}>
+        {[[TEAM.RED,'البرتقالي','Orange'],[TEAM.BLUE,'الأزرق','Blue']].map(([team,ar,en])=>
+          <PrimaryButton key={team} compact variant={me?.team===team?'gold':'ghost'}
+            title={t(ar,en)+' • '+gameState.players.filter(p=>p.connected&&p.team===team).map(p=>p.name).join('، ')}
+            onPress={()=>actions.chooseTeam(team)} disabled={!!busyAction}/>)}
+        <ArabicText style={{textAlign:'center'}}>{t('اضغط على فريق للانضمام إليه','Tap a team to join')}</ArabicText>
+      </View>}
       {!showAll && isCodenames ? (
         <>
           <View style={styles.sectionHead}>

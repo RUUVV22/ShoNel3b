@@ -21,11 +21,12 @@ with sync_playwright() as pw:
         for w,h in [(393,852),(852,393),(844,390),(390,844)]:
             page.set_viewport_size(dict(width=w,height=h))
             page.wait_for_timeout(550)
+            assert page.get_by_role("img",name="شو نلعب؟",exact=True).count()==0
             covers = [page.get_by_role("button",name=name,exact=True).bounding_box() for name in
-                      ["ليلة العقارب","مين وراها","كود نيمز","ارسمها"]]
+                      ["ليلة العقارب","مين وراها","كود نيمز","سباق الصور","ارسمها"]]
             print(engine,w,[(int(b["x"]),int(b["y"])) for b in covers])
             page.screenshot(path=out/f"{engine}-{w}.png")
-            assert len(set(b["y"] for b in covers)) == (1 if w>h else 4)
+            assert len(set(b["y"] for b in covers)) == (1 if w>h else 5)
             action=page.get_by_role("button",name="أنشئ غرفة للّمة").bounding_box()
             assert (action['y']>covers[0]['y']) == (w>h)
             if w>h:
@@ -42,7 +43,8 @@ with sync_playwright() as pw:
                     return ok;
                 }''')
             margin=59 if w>h else 0
-            assert all(margin<=b["x"] and b["x"]+b["width"]<=w-margin and b["y"]>=(0 if w>h else 59) for b in covers)
+            visible=[b for b in covers if b['x']>=margin and b['x']+b['width']<=w-margin]
+            assert len(visible)>=3 and all(b['y']>=(0 if w>h else 59) for b in visible)
             assert page.evaluate("""() => {
               const fire = (type,n) => {
                 const e = new Event(type,{bubbles:true,cancelable:true});

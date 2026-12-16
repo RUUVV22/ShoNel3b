@@ -1,5 +1,4 @@
 import {soundService} from '../services/sounds';
-import {LayoutChoice} from './LayoutChoice';
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -19,7 +18,6 @@ export function GameHeader({ layout,title, subtitle, onBack, rightIcon, rightLab
         <ArabicText weight="extraBold" numberOfLines={2} adjustsFontSizeToFit style={[styles.title,layout?.compact&&{fontSize:16}]}>{title}</ArabicText>
         {subtitle&&!layout?.compact ? <ArabicText style={styles.subtitle}>{subtitle}</ArabicText> : null}
       </View>
-      {layout&&<LayoutChoice layout={layout}/>}
       {rightIcon ? (
         <Pressable accessibilityRole="button" accessibilityLabel={rightLabel || "خيارات"} onPress={()=>{soundService.play('tap');onRightPress();}} style={styles.iconButton} hitSlop={2}>
           <Ionicons name={rightIcon} size={22} color={colors.cream} />

@@ -1,14 +1,7 @@
 <!DOCTYPE html><meta charset="utf-8">
-<style>
-body{margin:0;background:#000d24 center/96% no-repeat url(../assets/midnight/detectives.png);height:100vw}
-img{position:absolute;top:39.5%;left:16%;width:68%;height:39%}
-</style>
-<img alt="">
+<title>Sho Nel3b?</title>
+<style>body{margin:0;background:#091628}img{width:100%;display:block}</style>
+<img alt="شو نلعب؟">
 <script>
-async function title(ar){
- const label=document.querySelector('img');
- label.src='../assets/midnight/type-'+(ar?'ar':'en')+'.png';
- await label.decode();
-}
-title(!location.search);
+document.querySelector('img').src='../assets/midnight/profile-'+(location.search==='?en'?'en':'ar')+'.png';
 </script>

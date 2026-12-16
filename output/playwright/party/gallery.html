@@ -28,7 +28,7 @@ img{max-width:100%;max-height:72vh;border-radius:16px;border:2px solid #081425;b
 #more img{max-height:46vh}
 @media(max-width:760px){section{grid-template-columns:1fr}button{padding:8px 11px}nav{gap:6px}}
 </style>
-<header><h1>شو نلعب؟</h1><p>لقطات من جولات تجريبية. قارن العرضين وافتح أي صورة بحجمها الكامل. داخل اللعبة، زر البطاقات يبدّل العرض ويحفظ اختيارك.</p></header>
+<header><h1>شو نلعب؟</h1><p>لقطات من جولات تجريبية. تشمل المقارنات تصاميم سابقة. افتح أي صورة بحجمها الكامل.</p></header>
 <main>
 <nav aria-label="الشاشات"></nav>
 <div id="hero"></div>
@@ -38,10 +38,11 @@ img{max-width:100%;max-height:72vh;border-radius:16px;border:2px solid #081425;b
 </main>
 <script>
 const pages=[
- ['الرئيسية','home'],
+ ['الرئيسية','menu',['الإعدادات','settings'],['صوّت للّمة','vote'],['لوحة المالك ببيانات تجريبية','owner']],
+ ['سباق الصور','race',['اختيار اللعبة','picture-race-lobby']],
  ['ليلة العقارب','village-landscape',['توزيع الورق','deal'],['٥ لاعبين','table-5'],['٩ لاعبين','table-9'],['١٣ لاعبًا','table-13'],['١٦ لاعبًا على الهاتف','full-table'],['١٦ لاعبًا على الكمبيوتر','banquet']],
  ['تجهيز الأدوار','setup'],
- ['مين وراها','manor-wide',['بطاقاتي','cards'],['الدفتر','notes'],['اختيار المسار','tiles'],['الاتهام','accuse']],
+ ['مين وراها','manor-wide',['بطاقاتي','cards'],['الدفتر','notes'],['اختيار المسار','tiles'],['حركة القطعة','manor-motion'],['الاتهام','accuse']],
  ['كود نيمز','codenames',['منظور القائد','codenames-desktop'],['توزيع الفرق','teams']],
  ['ارسمها','draw',['التخمين','guess'],['بعد إعادة التحميل','restored-sketch']],
  ['إنشاء غرفة','create'],['الانضمام','join'],
@@ -64,7 +65,10 @@ function show(){
  document.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.value===id));
  const feature={home:'home-desktop','village-landscape':'six','manor-wide':'manor-desktop',draw:'draw-desktop',codenames:'agent-desktop'}[id];
  document.querySelector('#hero').replaceChildren(...(feature?[photo('العرض الأفقي',feature)]:[]));
- document.querySelector('#pair').replaceChildren(photo('العرض المسرحي',id),photo('العرض المختصر',id+'-compact'));
+ const pair=document.querySelector('#pair');
+ if(id==='menu'||id==='race'){
+   pair.replaceChildren(photo('عمودي',id==='menu'?'../iphone/webkit-393':'race'),photo('أفقي',id==='menu'?'../iphone/webkit-852':'race-wide'));
+ }else pair.replaceChildren(photo('العرض المسرحي',id),photo('العرض المختصر',id+'-compact'));
  const video=document.querySelector('video');
  video.hidden=id!=='village-landscape';
  if(video.hidden)video.pause();

@@ -96,7 +96,11 @@ export function createTabletop(canvas, gl, board, refresh, fail) {
   const camera = new THREE.OrthographicCamera(-1,1,1,-1,.1,100);
   camera.up.set(0,0,1);
   const pieces = new THREE.Group();
-  scene.add(pieces);
+  // Draw the detectives after the palace so the baked walls never clip a pawn.
+  const pawnScene=new THREE.Scene();
+  const pawnLight=new THREE.DirectionalLight(0xffebd1,2.4);
+  pawnLight.position.set(-5,-8,12);
+  pawnScene.add(pieces,pawnLight,new THREE.AmbientLight(0xfff7f0,1.6));
   const base = new THREE.LatheGeometry([[.28,0],[.28,.09],[.19,.13],[.12,.42],[.2,.51],[.05,.56]]
     .map(pair=>new THREE.Vector2(...pair)),12);
   base.rotateX(Math.PI/2);
@@ -122,10 +126,10 @@ export function createTabletop(canvas, gl, board, refresh, fail) {
   const sparks=new THREE.Points(motes,glints);
   scene.add(sparks);
   const materials = new Map();
-  function pawn(part, tint, x, y) {
+  function pawn(part, tint, x, y, lift=0) {
     if (!materials.has(tint)) materials.set(tint,new THREE.MeshLambertMaterial({color:tint}));
     const mesh = new THREE.Mesh(part,materials.get(tint));
-    mesh.position.set(x,y,.09);
+    mesh.position.set(x,y,.09+lift);
     pieces.add(mesh);
   }
   return {
@@ -155,14 +159,20 @@ export function createTabletop(canvas, gl, board, refresh, fail) {
       camera.updateProjectionMatrix();
       pieces.clear();
       for (const p of tokens) {
-        pawn(base,p.color,p.x,p.y);
-        pawn(ring,p.active?'#ffca44':'#351326',p.x,p.y);
-        pawn(collar,'#ffe5ac',p.x,p.y);
-        pawn(head,p.active?'#f2b529':'#fff0cf',p.x,p.y);
+        pawn(base,p.color,p.x,p.y,p.lift);
+        pawn(ring,p.active?'#ffca44':'#351326',p.x,p.y,p.lift);
+        pawn(collar,'#ffe5ac',p.x,p.y,p.lift);
+        pawn(head,p.active?'#f2b529':'#fff0cf',p.x,p.y,p.lift);
       }
       key.color.set(night?0xb09acc:0xffe4c0);
       renderer.setSize(width,height,false);
       renderer.render(scene,camera);
+      if(tokens.length){
+        renderer.autoClear=false;
+        renderer.clearDepth();
+        renderer.render(pawnScene,camera);
+        renderer.autoClear=true;
+      }
       gl.endFrameEXP?.();
       return true;
     },

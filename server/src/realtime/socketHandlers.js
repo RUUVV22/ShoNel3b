@@ -1,10 +1,11 @@
 const { asAckError } = require('../game/errors');
 
-function registerSocketHandlers(io, roomManager) {
+function registerSocketHandlers(io, roomManager,stats) {
   function emitRoom(roomCode) {
     const room = roomManager.rooms.get(roomCode);
     if (!room) return;
 
+    try{stats?.observe(room);}catch(e){console.error('Statistics unavailable',e.message);}
     room.players.forEach((player) => {
       if (!player.connected || !player.socketId) return;
       try {
@@ -30,6 +31,9 @@ function registerSocketHandlers(io, roomManager) {
         }
       });
     };
+
+    stats?.connect(socket);
+    handle('feedback:rate',payload=>stats.rate(socket,payload));
 
     const enter = result => {
       for (const id of socket.rooms) {

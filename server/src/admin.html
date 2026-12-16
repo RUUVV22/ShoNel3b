@@ -1,0 +1,27 @@
+<!doctype html><html dir="rtl" lang="ar"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>شو نلعب؟ • لوحة المالك</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1160px;padding:4vw 22px;color:#fff1d7;background:radial-gradient(ellipse at top right,#10404c,#071528 60%);min-height:100vh;font:16px/1.8 Tahoma,Arial}
+header,.row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+h1,h2,strong{color:#efc383;margin:.5em 0}h1{font-size:clamp(24px,4vw,38px)}h2{font-size:20px}
+em{font-style:normal;color:#67e2cb}p{color:#cbd7e5;margin:.3em 0;overflow-wrap:anywhere}
+section,form,.metric{background:#0c2036ed;border:1px solid #31435a;border-radius:20px;padding:20px;margin:15px 0}
+form{max-width:430px;margin:12vh auto;border-color:#b79261;padding:28px}
+button,input{font:inherit;color:inherit;border-radius:12px;padding:9px 16px;background:#102e42;border:1px solid #457682}
+button{cursor:pointer;background:#006a67;border-color:#39d2bd;font-weight:700}input,form button{width:100%;margin-top:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px}.metric{margin:0}
+.metric b{display:block;font-size:32px;color:#62dfcb}section{overflow:auto}table{width:100%;border-collapse:collapse}
+td,th{text-align:right;padding:12px;border-bottom:1px solid #233e53;white-space:nowrap}th{color:#eac68a}
+article{padding:12px 0;border-bottom:1px solid #294258}small{color:#aac0d4}#error{color:#ff9576}
+</style>
+<header><h1>شو نلعب؟ <em> / </em> لوحة المالك</h1><button hidden id="exit">تسجيل الخروج</button></header>
+<form id="login"><h2>دخول الإدارة</h2><p>استخدم مفتاح المالك على جهاز السيرفر</p>
+<label>المفتاح الخاص<input id="key" required type="password" autocomplete="current-password" dir="ltr"></label>
+<button>دخول</button><p id="error" role="alert"></p></form>
+<main hidden id="dash"><p id="sync"></p><div class="grid" id="metrics"></div>
+<section><h2>أداء الألعاب</h2><table><thead><tr><th>اللعبة<th>يلعبون الآن<th>أجهزة مختلفة<th>مشاركات<th>جولات<th>مكتملة<th>آخر ٢٤ ساعة<th>التقييم من ٥</tr></thead><tbody id="games"></tbody></table>
+<small>الجهاز يُحسب مرة لكل لعبة حسب معرّف التثبيت. المشاركات تشمل تكرار اللعب. آخر ٢٤ ساعة تحسب الجولات التي بدأت خلالها.</small></section>
+<section><h2>المتصلون بالغرف</h2><div id="live"></div></section>
+<section><h2>شو نضيف بعدين؟</h2><div class="grid" id="ideas"></div></section>
+<section><h2>آخر التقييمات والاقتراحات</h2><div id="votes"></div></section></main>
+<script src="/admin/client.js"></script></html>

@@ -277,11 +277,11 @@ class RoomManager {
     const id = room.roomId;
     clearTimeout(this.drawingTimers.get(id));
     this.drawingTimers.delete(id);
-    if (room.selectedGameId !== 'DRAWING' || room.status !== STATUS.ACTIVE) return;
+    if (!['DRAWING','RACE'].includes(room.selectedGameId) || room.status !== STATUS.ACTIVE) return;
     const session = room.gameSession;
     const timer = setTimeout(() => {
       if (this.rooms.get(id)?.gameSession !== session) return;
-      if (getGame('DRAWING').tick(session, Date.now())) {
+      if (getGame(room.selectedGameId).tick(session, Date.now())) {
         room.status = session.status;
         this.touch(room);
         this.onAsyncChange(id);
@@ -409,7 +409,7 @@ class RoomManager {
       hostId: room.hostId,
       selectedGameId: room.selectedGameId,
       availableGames: listGames(),
-      gameCatalogVersion: 6,
+      gameCatalogVersion: 7,
       players: room.players.map(player => ({
         id: player.id,
         name: player.name,
@@ -452,6 +452,8 @@ class RoomManager {
           game.advance(room.gameSession,connected,Date.now(),this.random);
         }else game.action(room.gameSession,player,payload,this.random,connected);
       }
+    }else if(room.selectedGameId==='RACE'){
+      game.act(room.gameSession,player,payload,this.random);
     }else if(room.selectedGameId==='DRAWING'){
       game.act(room.gameSession,player,payload);
     }else if(room.selectedGameId==='MEN_WARAHA'){

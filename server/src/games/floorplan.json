@@ -40,8 +40,8 @@
     },
     {
       "id": "HAMMAM",
-      "name": "حمّام الحارة",
-      "englishName": "Hammam",
+      "name": "حمّام القصر",
+      "englishName": "Bathhouse",
       "x": 3,
       "y": 2,
       "rect": [
@@ -53,8 +53,8 @@
     },
     {
       "id": "DUKKAN",
-      "name": "دكّان الحارة",
-      "englishName": "Antique shop",
+      "name": "غرفة المكتب",
+      "englishName": "Study",
       "x": 5,
       "y": 4,
       "rect": [
@@ -66,8 +66,8 @@
     },
     {
       "id": "CAFE",
-      "name": "مقهى الحارة",
-      "englishName": "Coffee house",
+      "name": "مطبخ القصر",
+      "englishName": "Kitchen",
       "x": 9,
       "y": 6,
       "rect": [
@@ -79,7 +79,7 @@
     },
     {
       "id": "BILLIARDS",
-      "name": "البلياردو",
+      "name": "صالة البلياردو",
       "englishName": "Billiards",
       "x": 0,
       "y": 10,
@@ -92,8 +92,8 @@
     },
     {
       "id": "DINING",
-      "name": "قاعة الطعام",
-      "englishName": "Dining room",
+      "name": "قاعة الولائم",
+      "englishName": "Banquet hall",
       "x": 8,
       "y": 10,
       "rect": [
@@ -105,7 +105,7 @@
     },
     {
       "id": "COACH",
-      "name": "دار العربات",
+      "name": "مرآب العربات",
       "englishName": "Coach house",
       "x": 0,
       "y": 14,
@@ -118,8 +118,8 @@
     },
     {
       "id": "LIBRARY",
-      "name": "المكتبة",
-      "englishName": "Library",
+      "name": "مجلس الضيوف",
+      "englishName": "Guest lounge",
       "x": 9,
       "y": 13,
       "rect": [
