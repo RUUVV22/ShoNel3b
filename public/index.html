@@ -14,16 +14,36 @@
       }
       html { -webkit-text-size-adjust: 100%; }
       body { overflow: hidden; }
-      #root { display: flex; flex: 1; position: fixed; inset: 0; height: auto; }
+      #root { display: flex; flex: 1; position: absolute; inset: 0; height: auto; min-height: var(--app-height, 100%); }
       @supports (height: 100dvh) {
         html, body { height: 100dvh; }
-        #root { min-height: 100dvh; }
+        #root { min-height: max(100dvh, var(--app-height, 0px)); }
       }
       @media (pointer: coarse) {
         input, textarea, select { font-size: max(16px, 1em) !important; }
       }
     </style>
     <script>
+      // iPhone Home Screen apps can underreport viewport height by the status
+      // bar after launch or rotation. Never use physical screen height in a tab.
+      function measureAppHeight() {
+        const viewport = window.visualViewport;
+        let height = Math.max(innerHeight, viewport?.height || 0);
+        if (navigator.standalone && !document.activeElement?.matches('input,textarea,[contenteditable=true]')) {
+          const portrait = matchMedia('(orientation: portrait)').matches;
+          const full = (portrait ? Math.max : Math.min)(screen.height, screen.width);
+          const across = (portrait ? Math.min : Math.max)(screen.height, screen.width);
+          // A split-screen window must retain its own bounds.
+          if (innerWidth === across && /iPhone|iPod/.test(navigator.userAgent)) height = Math.max(height, full);
+        }
+        document.documentElement.style.setProperty('--app-height', height + 'px');
+      }
+      measureAppHeight();
+      window.addEventListener('resize', measureAppHeight);
+      window.addEventListener('pageshow', measureAppHeight);
+      window.visualViewport?.addEventListener('resize', measureAppHeight);
+      window.addEventListener('orientationchange', () => setTimeout(measureAppHeight, 300));
+
       // Safari can ignore viewport scale limits. Keep one-finger scroll and drawing.
       function preventZoom(event) {
         if (event.cancelable) event.preventDefault();

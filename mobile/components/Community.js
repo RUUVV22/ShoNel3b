@@ -25,12 +25,12 @@ export function Community({mode,close,picked}){
   const settings=mode==='settings';
   const choices=(list,value,update)=><View style={s.row}>{list.map(([id,ar,en])=>
     <Pressable key={id} accessibilityRole="button" accessibilityState={{selected:id===value}} accessibilityLabel={t(ar,en)}
-      onPress={()=>{soundService.play('tap');update(id);}} style={[s.chip,id===value&&s.selected]}>
+      onPress={()=>{soundService.play('menuPress');update(id);}} style={[s.chip,id===value&&s.selected]}>
       <Text weight="bold" style={s.label}>{t(ar,en)}</Text>
     </Pressable>)}</View>;
   async function submit(){
     const result=await actions.rate({game,stars,idea,note:note.trim()});
-    if(result?.ok){finish(true);soundService.play('victory');}
+    if(result?.ok){finish(true);}
     else fail(t('ما وصل التصويت، جرّب بعد شوي','Vote not sent. Try again shortly.'));
   }
   return <Modal transparent animationType="fade" visible onRequestClose={close} supportedOrientations={['portrait','landscape']}>
@@ -53,7 +53,7 @@ export function Community({mode,close,picked}){
        <Text weight="extraBold" style={s.label}>{t('أي لعبة حاب تقيّمها؟','Pick a game to rate')}</Text>
        {choices(library,game,select)}
        <View style={s.row}>{[1,2,3,4,5].map(i=><Pressable key={i} accessibilityRole="button" accessibilityLabel={i+' / 5'}
-          onPress={()=>{rate(i);soundService.play('select');}} style={{padding:3}}>
+          onPress={()=>{rate(i);soundService.play('menuPress');}} style={{padding:3}}>
           <Ionicons name={i<=stars?'star':'star-outline'} color="#f6c572" size={32}/></Pressable>)}</View>
        <Divider/>
        <Text weight="extraBold" style={s.label}>{t('شو نضيف بعدين؟','What should we add next?')}</Text>

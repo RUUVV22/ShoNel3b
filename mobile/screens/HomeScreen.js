@@ -8,7 +8,7 @@ import { ScrollView, Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { ScreenContainer } from '../components/ScreenContainer';
 import { ArabicText } from '../components/ArabicText';
-import { PrimaryButton } from '../components/PrimaryButton';
+import { ButtonSound, PrimaryButton } from '../components/PrimaryButton';
 import { ConnectionPill } from '../components/ConnectionPill';
 import {Community} from '../components/Community';
 
@@ -50,18 +50,19 @@ export function HomeScreen({ navigation }) {
       </View>
   </>;
   return (
-    <ScreenContainer contentStyle={[styles.content,{maxWidth:shelf+2*horizontalPadding,padding:0,paddingHorizontal:horizontalPadding,paddingTop:tiny?8:14,paddingBottom:18,justifyContent:'center'}]}>
+    <ButtonSound.Provider value="menuPress">
+    <ScreenContainer edgeScroll contentStyle={[styles.content,{maxWidth:shelf+2*horizontalPadding,padding:0,paddingHorizontal:horizontalPadding,paddingTop:tiny?8:14,paddingBottom:18,justifyContent:'center'}]}>
       <View style={[styles.topBar,{marginBottom:tiny?8:18}]}>
         <View>
             <ArabicText weight="extraBold" dir={t('rtl','ltr')} style={{writingDirection:t('rtl','ltr'),fontSize:width<360?21:tiny?25:wide?48:29,color:colors.cream}}>{t('شو نلعب؟','Sho Nel3b?')}</ArabicText>
             <ArabicText weight="bold" style={{fontSize:tiny?13:wide?21:14,color:colors.cream,textAlign:'center'}}>{t('اختار لعبتك','Choose your game')}</ArabicText>
         </View>
         <View style={styles.topRight}>
-          <Pressable accessibilityRole="button" accessibilityLabel={t('الإعدادات','Settings')} onPress={()=>{soundService.play('tap');open('settings');}} style={styles.settings}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('الإعدادات','Settings')} onPress={()=>{soundService.play('menuPress');open('settings');}} style={styles.settings}>
             <Ionicons name="settings-outline" size={21} color={colors.cream}/>
           </Pressable>
           <SoundKey size={38}/>
-          <Pressable accessibilityRole="button" accessibilityLabel={t('صوّت للّمة','Party picks')} style={styles.settings} onPress={()=>{soundService.play('tap');open('vote');}}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('صوّت للّمة','Party picks')} style={styles.settings} onPress={()=>{soundService.play('menuPress');open('vote');}}>
             <Ionicons name="star" color="#f9c870" size={22}/>
           </Pressable>
         </View>
@@ -71,7 +72,7 @@ export function HomeScreen({ navigation }) {
       <Shelf {...shelfProps} testID="game-shelf"
         style={[{flexGrow:0,flexShrink:0},!wide&&{marginTop:16,gap:10,paddingTop:5}]}>
        {library.map(([id,ar,en])=><Pressable key={id} accessibilityRole="button" accessibilityLabel={t(ar,en)}
-        accessibilityState={{selected:picked===id}} onPress={()=>{soundService.play('select');setPicked(prev=>prev===id?null:id);}}
+        accessibilityState={{selected:picked===id}} onPress={()=>{soundService.play('menuCard');setPicked(prev=>prev===id?null:id);}}
         style={({pressed})=>({width:Math.floor(tile),opacity:pressed?.8:1,transform:[{translateY:picked===id?-5:0}]})}>
          <GameLogo fluid poster banner={!wide} id={id} font={wide?Math.min(40,Math.max(17,tile*.146)):Math.min(35,tile*.077)}
           style={{height:layout.compact?thumb*.73:thumb,aspectRatio:undefined,borderColor:picked===id?'#27ffea':'#e7bc78',borderWidth:picked===id?3:1.5,borderRadius:Math.min(26,tile*.1)}}/>
@@ -80,10 +81,11 @@ export function HomeScreen({ navigation }) {
       {wide&&roomActions}
       <View style={[styles.bottomActions,{flexDirection:'row',flexWrap:'wrap',marginTop:13}]}>
         <ConnectionPill status={connectionStatus}/>
-        <Pressable accessibilityRole="button" accessibilityLabel={language==='ar'?'English':'عربي'} onPress={()=>{soundService.play('tap');changeLanguage(language==='ar'?'en':'ar');}}><ArabicText weight="bold">{language==='ar'?'EN':'عربي'}</ArabicText></Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel={language==='ar'?'English':'عربي'} onPress={()=>{soundService.play('menuPress');changeLanguage(language==='ar'?'en':'ar');}}><ArabicText weight="bold">{language==='ar'?'EN':'عربي'}</ArabicText></Pressable>
 
       </View>
     </ScreenContainer>
+    </ButtonSound.Provider>
   );
 }
 const styles = StyleSheet.create({

@@ -5,11 +5,14 @@ import {LinearGradient} from 'expo-linear-gradient';
 import {Ionicons} from '@expo/vector-icons';
 import {ArabicText} from './ArabicText';
 
+export const ButtonSound = React.createContext('tap');
+
 export function PrimaryButton({title,accessibilityLabel,icon,variant='gold',loading,disabled,compact,style,onPress}){
+ const cue=React.useContext(ButtonSound);
  const ghost=variant==='ghost', danger=variant==='danger';
  const stops=ghost?['#203349','#0c192c','#09121f']:danger?['#bb4b36','#92291f','#681d1a']:['#05bbae','#00877f','#005452','#006761'];
  return <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel||title} accessibilityState={{disabled:!!(disabled||loading)}}
-  disabled={disabled||loading} onPress={event=>{soundService.play('tap');onPress?.(event);}} style={({pressed})=>[styles.button,compact&&styles.small,
+  disabled={disabled||loading} onPress={event=>{soundService.play(cue);onPress?.(event);}} style={({pressed})=>[styles.button,compact&&styles.small,
   {borderColor:ghost?'#ebca93':danger?'#ffad81':'#69fff3'},(loading||disabled)&&{opacity:.56},pressed&&{transform:[{scale:.975}]},style]}>
    <LinearGradient colors={stops} style={StyleSheet.absoluteFill}/>
    {loading?<ActivityIndicator color="#fff0d1"/>:icon?<Ionicons name={icon} color="#fff2da" size={compact?17:22}/>:null}

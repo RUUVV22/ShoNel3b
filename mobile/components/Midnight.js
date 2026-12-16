@@ -1,3 +1,4 @@
+import {ButtonSound} from './PrimaryButton';
 import {soundService} from '../services/sounds';
 import React from 'react';
 import {Image,Pressable,StyleSheet,View} from 'react-native';
@@ -18,7 +19,8 @@ export function Scene({id='menu',shade=.12}){
  </View>;
 }
 export function IconKey({label,icon,onPress,size=42,active=false,style}){
- return <Pressable accessibilityLabel={label} accessibilityRole="button" onPress={event=>{soundService.play('tap');onPress?.(event);}}
+ const cue=React.useContext(ButtonSound);
+ return <Pressable accessibilityLabel={label} accessibilityRole="button" onPress={event=>{soundService.play(cue);onPress?.(event);}}
    style={({pressed})=>[mid.key,{width:size,height:size,borderRadius:size*.27},(active||pressed)&&{backgroundColor:'#07665e',borderColor:teal},style]}>
    <Ionicons name={icon} size={size*.53} color={ivory}/>
  </Pressable>

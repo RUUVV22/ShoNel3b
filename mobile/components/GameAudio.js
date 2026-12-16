@@ -3,6 +3,8 @@ import { setAudioModeAsync, useAudioPlayer } from 'expo-audio';
 import { soundService } from '../services/sounds';
 
 const sources = {
+  menuCard: require('../../assets/sounds/menuCard.wav'),
+  menuPress: require('../../assets/sounds/menuPress.wav'),
   caseOpen: require('../../assets/sounds/caseOpen.wav'),
   woodLand: require('../../assets/sounds/woodLand.wav'),
   woodB: require('../../assets/sounds/woodB.wav'),
@@ -28,6 +30,8 @@ export function GameAudio() {
   const woodB = useAudioPlayer(sources.woodB);
   const woodLand = useAudioPlayer(sources.woodLand);
   const caseOpen = useAudioPlayer(sources.caseOpen);
+  const menuPress = useAudioPlayer(sources.menuPress);
+  const menuCard = useAudioPlayer(sources.menuCard);
   const tap = useAudioPlayer(sources.tap);
   const send = useAudioPlayer(sources.send);
   const close = useAudioPlayer(sources.close);
@@ -48,10 +52,10 @@ export function GameAudio() {
   }, []);
 
   useEffect(() => {
-    const players = { caseOpen, woodLand, woodB, woodA, tap, send, close, dice, select, turn, clue, correct, wrong, assassin, victory, defeat, join, leave };
+    const players = { menuCard, menuPress, caseOpen, woodLand, woodB, woodA, tap, send, close, dice, select, turn, clue, correct, wrong, assassin, victory, defeat, join, leave };
     Object.entries(players).forEach(([name, player]) => soundService.register(name, player));
     return () => Object.entries(players).forEach(([name, player]) => soundService.unregister(name, player));
-  }, [woodA, woodB, woodLand, caseOpen, tap, send, close, dice, assassin, clue, correct, defeat, join, leave, select, turn, victory, wrong]);
+  }, [menuCard, menuPress, woodA, woodB, woodLand, caseOpen, tap, send, close, dice, assassin, clue, correct, defeat, join, leave, select, turn, victory, wrong]);
 
   return null;
 }

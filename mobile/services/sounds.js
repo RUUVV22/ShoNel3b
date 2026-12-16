@@ -30,7 +30,7 @@ class SoundService {
       }
     }
 
-    if (name === 'tap') return;
+    if (name === 'tap' || name === 'menuPress' || name === 'menuCard') return;
     const feedback = ['victory', 'correct'].includes(name)
       ? Haptics.NotificationFeedbackType.Success
       : ['defeat', 'assassin', 'wrong'].includes(name)

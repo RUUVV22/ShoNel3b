@@ -25,6 +25,12 @@ with sync_playwright() as pw:
             covers = [page.get_by_role("button",name=name,exact=True).bounding_box() for name in
                       ["ليلة العقارب","مين وراها","كود نيمز","سباق الصور","ارسمها"]]
             print(engine,w,[(int(b["x"]),int(b["y"])) for b in covers])
+            menu=page.get_by_test_id("menu-scroll")
+            assert abs(menu.evaluate("el=>el.getBoundingClientRect().bottom")-h)<1
+            assert page.evaluate("""h=>Array.from(document.images).some(img=>{
+                const rect=img.getBoundingClientRect();
+                return img.complete && rect.top<=0 && rect.bottom>=h-1 && rect.width>=innerWidth-1;
+            })""",h)
             page.screenshot(path=out/f"{engine}-{w}.png")
             assert len(set(b["y"] for b in covers)) == (1 if w>h else 5)
             action=page.get_by_role("button",name="أنشئ غرفة للّمة").bounding_box()
@@ -69,4 +75,57 @@ with sync_playwright() as pw:
                 session.detach()
         page.get_by_role("button",name="أنشئ غرفة للّمة").tap()
         page.locator("input").first.wait_for(timeout=4000)
+        # Simulate the standalone iPhone reporting a viewport 55px short.
+        app=browser.new_page(is_mobile=True,has_touch=True,viewport=dict(width=393,height=797),screen=dict(width=393,height=852))
+        app.add_init_script("Object.defineProperty(navigator,'standalone',{value:true});Object.defineProperty(navigator,'userAgent',{value:'iPhone'})")
+        app.goto("http://127.0.0.1:3001")
+        menu=app.get_by_test_id('menu-scroll')
+        menu.wait_for(timeout=12000)
+        assert abs(menu.evaluate("el=>el.getBoundingClientRect().bottom")-852)<1
+        app.set_viewport_size(dict(width=393,height=852))
+        app.wait_for_timeout(400)
+        assert abs(menu.evaluate("el=>el.getBoundingClientRect().bottom")-852)<1
+        # Resize one session repeatedly, including split windows and desktop.
+        for touch,sizes in [(True,[(320,568),(568,320),(360,800),(800,360),(375,667),(667,375),
+                                    (430,932),(932,430),(540,720),(720,540),(768,1024),(1024,768),
+                                    (820,1180),(1180,820),(1024,1366),(1366,1024)]),
+                            (False,[(384,780),(640,640),(900,600),(1366,768),(1920,1080),(2560,1440)])]:
+            view=browser.new_page(is_mobile=touch,has_touch=touch)
+            view.add_init_script('''window.clips=[];
+              const play=HTMLMediaElement.prototype.play;
+              HTMLMediaElement.prototype.play=function(){return play.call(this).then(()=>clips.push(this.currentSrc.split('/').pop().split('.')[0]))}''')
+            view.goto("http://127.0.0.1:3001")
+            scroll=view.get_by_test_id('menu-scroll')
+            scroll.wait_for(timeout=12000)
+            for w,h in sizes:
+                view.set_viewport_size(dict(width=w,height=h))
+                view.wait_for_timeout(300)
+                assert scroll.evaluate('''el=>{
+                  const r=el.getBoundingClientRect();
+                  return Math.abs(r.bottom-innerHeight)<1 && r.left>=-1 && r.right<=innerWidth+1 &&
+                   Array.from(document.images).some(im=>{
+                     const b=im.getBoundingClientRect();
+                     return im.complete && b.top<=0 && b.left<=0 && b.right>=innerWidth-1 && b.bottom>=innerHeight-1;
+                   });
+                }'''),(engine,w,h)
+                scroll.evaluate('el=>el.scrollTop=el.scrollHeight')
+                bottom=view.get_by_role('button',name='English',exact=True).bounding_box()
+                assert bottom['y']+bottom['height']<=h+1,(engine,w,h,bottom)
+                scroll.evaluate('el=>el.scrollTop=0')
+            print(engine,'responsive',len(sizes),'passed')
+            view.evaluate('clips.length=0')
+            view.get_by_role('button',name='سباق الصور',exact=True).click()
+            view.wait_for_timeout(300)
+            view.get_by_role('button',name='الإعدادات',exact=True).click()
+            view.wait_for_function('clips.length>=2',timeout=3000)
+            assert view.evaluate('clips')==['menuCard','menuPress'],view.evaluate('clips')
+            view.get_by_role('button',name='إغلاق',exact=True).click()
+            view.wait_for_timeout(400)
+            view.get_by_role('button',name='كتم الصوت',exact=True).click()
+            view.wait_for_timeout(300)
+            view.evaluate('clips.length=0')
+            view.get_by_role('button',name='سباق الصور',exact=True).click()
+            view.wait_for_timeout(350)
+            assert not view.evaluate('clips')
+            view.close()
         browser.close()
