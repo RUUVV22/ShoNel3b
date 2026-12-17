@@ -1,7 +1,8 @@
 import {IconKey,DockButton,SoundKey,Divider,mid} from '../components/Midnight';
 import {useLayoutChoice} from '../components/LayoutChoice';
 import React,{useState,useEffect} from 'react';
-import {Alert,Platform,Image,Modal,Pressable,ScrollView,StyleSheet,View,useWindowDimensions} from 'react-native';
+import Svg,{Defs,RadialGradient,Rect,Stop} from 'react-native-svg';
+import {Animated,Alert,Platform,Image,Modal,Pressable,ScrollView,StyleSheet,View,useWindowDimensions} from 'react-native';
 import {Ionicons} from '@expo/vector-icons';
 import {ScreenContainer} from '../components/ScreenContainer';
 import {GameHeader} from '../components/GameHeader';
@@ -82,6 +83,35 @@ function PanelModal({visible,close,children}){
   </ScrollView></View>
  </View>:null;
 }
+function InvestigationCue({active}){
+ const opacity=React.useRef(new Animated.Value(0)).current;
+ useEffect(()=>{
+   // The server announces SUGGEST before the local piece finishes walking.
+   // Yield to the movement effect so a single cue follows the landing.
+   const timer=setTimeout(()=>{
+     if(active)soundService.play('investigation');
+     Animated.timing(opacity,{
+       toValue:active?1:0,duration:active?520:320,useNativeDriver:Platform.OS!=='web',
+     }).start();
+   },active?100:0);
+   return ()=>{clearTimeout(timer);opacity.stopAnimation();};
+ },[active,opacity]);
+ return <Animated.View testID="investigation-edges" pointerEvents="none"
+   style={[StyleSheet.absoluteFill,{opacity}]}>
+   <Svg width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none">
+     <Defs>
+       <RadialGradient id="caseEdges" cx="50%" cy="50%" r="70%">
+         <Stop offset="0.52" stopColor="#000" stopOpacity={0}/>
+         <Stop offset="0.73" stopColor="#000" stopOpacity={.20}/>
+         <Stop offset="0.9" stopColor="#000" stopOpacity={.50}/>
+         <Stop offset="1" stopColor="#000" stopOpacity={.9}/>
+       </RadialGradient>
+     </Defs>
+     <Rect width="100" height="100" fill="url(#caseEdges)"/>
+   </Svg>
+ </Animated.View>;
+}
+
 export function MysteryScreen({navigation,viewport}){
   const layout=useLayoutChoice('Mystery');
  const {language,t}=useLanguage();
@@ -93,9 +123,9 @@ export function MysteryScreen({navigation,viewport}){
  const narrow=width<height;
  const compact=height<590;
  const bar=compact?42:58;
- const side=narrow?0:Math.max(192,width*.292,width-14-(height-bar-6)*1.19);
- const boardWidth=Math.min(width-side-14,narrow?height-bar-175:(height-bar-6)*1.19);
- const boardRatio=narrow?1:Math.max(1,boardWidth/(height-bar-6));
+ const side=narrow?0:Math.max(192,width*.292,width-14-(height-bar-6));
+ const boardWidth=Math.min(width-side-14,narrow?height-bar-175:(height-bar-6));
+
  const [cardsOpen,setCardsOpen]=useState(false);
  const [notesOpen,setNotesOpen]=useState(false);
  const [helpOpen,setHelpOpen]=useState(false);
@@ -113,6 +143,7 @@ export function MysteryScreen({navigation,viewport}){
    previous.current=game;
  },[game,gameState?.currentPlayerId]);
  useEffect(()=>{
+   setFocus(null);
    setAccOpen(false);
    setNotesOpen(false);
    setCardsOpen(false);
@@ -165,7 +196,7 @@ export function MysteryScreen({navigation,viewport}){
   })}
  </View>;
  const board=<View style={st.boardArea}>
-  <MysteryBoard setWalking={setWalking} focus={focus} setFocus={setFocus} ratio={boardRatio} game={game} viewerId={me?.id} disabled={!active||game.phase!=='MOVE'||busy}
+  <MysteryBoard setWalking={setWalking} focus={focus} game={game} disabled={!active||game.phase!=='MOVE'||busy}
     onPreview={(tile,confirm)=>send(confirm?{action:'move'}:{action:'preview',destination:tile})}/>
  </View>;
  const turnPanel=walking?<View style={st.turnPanel}><ArabicText style={st.turnHelp}>{t('القطعة تتحرّك…','Moving…')}</ArabicText></View>:<View style={st.turnPanel}>
@@ -176,7 +207,7 @@ export function MysteryScreen({navigation,viewport}){
   {active&&game.phase==='MOVE'&&game.preview&&<>
     <ArabicText style={st.turnHelp}>{game.preview.cost} {t('من','of')} {game.allowance} {t('خطوات','steps')}</ArabicText>
     {game.preview.reachable?<PrimaryButton title={t('تأكيد الحركة','Confirm move')} disabled={busy} onPress={()=>send({action:'move'})}/>:
-      <PrimaryButton title={t('قرّبني ضمن الرمية','Preview closest step')} disabled={busy} onPress={()=>{setFocus(null);send({action:'preview',destination:game.preview.path[game.allowance]});}}/>}
+      <PrimaryButton title={t('قرّبني ضمن الرمية','Preview closest step')} disabled={busy} onPress={()=>send({action:'preview',destination:game.preview.path[game.allowance]})}/>}
   </>}
   {active&&game.phase==='MOVE'?<PrimaryButton compact variant="ghost" disabled={busy} title={t('إنهاء الدور بدون حركة','Skip movement')} onPress={()=>send({action:'end'})}/>:null}
   {game.passage && <PrimaryButton variant="ghost" title={t('ممر سرّي إلى ','Secret passage to ')+nameOf('L:'+game.passage)}
@@ -199,7 +230,7 @@ export function MysteryScreen({navigation,viewport}){
      <ArabicText style={st.turnHelp}>{t('الاقتراح: ','Suggestion: ')}{nameOf(game.suggestion?.suspect)} / {nameOf(game.suggestion?.location)} / {nameOf(game.suggestion?.item)}</ArabicText>
      {me?.id===game.pendingResponderId?<><ArabicText weight="bold" style={st.warning}>{t('عندك دليل مطابق! اختر بطاقة واحدة لإظهارها فقط لصاحب الاقتراح.','You have matching evidence! Reveal one card privately to the investigator.')}</ArabicText>
        <View style={st.choices}>{game.eligibleEvidence.map(id=><Pressable key={id} disabled={busy} accessibilityRole="button"
-         onPress={()=>send({action:'show-evidence',card:id})}><EvidenceCard game={game} id={id}/></Pressable>)}</View></>
+         accessibilityLabel={t('اكشف الدليل: ','Reveal evidence: ')+nameOf(id)} onPress={()=>send({action:'show-evidence',card:id})}><EvidenceCard game={game} id={id}/></Pressable>)}</View></>
       :<ArabicText style={st.turnHelp}>{t('بنستنى ','Waiting for ')}{playerName(game.pendingResponderId)}{t(' يعرض الدليل بسرية.',' to reveal evidence privately.')}</ArabicText>}
     </View>:null}
   {active&&['POST_SUGGEST','TURN_END'].includes(game.phase)?<PrimaryButton title={t('أنهِ دوري','End turn')} disabled={busy} onPress={()=>send({action:'end'})}/>:null}
@@ -211,7 +242,7 @@ export function MysteryScreen({navigation,viewport}){
   {game.log.slice(-10).reverse().map((entry,i)=><ArabicText key={i} style={st.eventText}>• {language==='en'?entry.en:entry.text}</ArabicText>)}
  </View>;
  const result=<View style={st.result}>
-  <Image source={require('../../assets/midnight/palace.jpg')} style={st.resultArt} resizeMode="cover"/>
+  <Image source={require('../../assets/tabletops/palace.jpg')} style={st.resultArt} resizeMode="cover"/>
   <ArabicText weight="extraBold" style={st.resultTitle}>{game.winnerId?t('انكشفت الحقيقة!','Mystery Solved!'):t('خلصت القضية من دون فائز','Nobody solved the case')}</ArabicText>
   {game.winnerId?<ArabicText style={st.resultText}>{playerName(game.winnerId)} {t('حل القضية!','solved the case!')}</ArabicText>:null}
   <ArabicText style={st.resultText}>{t('مين؟ ','Who? ')}{nameOf(game.solution?.[0])}</ArabicText>
@@ -249,6 +280,7 @@ export function MysteryScreen({navigation,viewport}){
          {!focus&&<PrimaryButton compact variant="ghost" icon="locate-outline" title={t('موقعي','My position')} onPress={()=>setFocus(game.positions[me?.id]||game.positions[game.activePlayerId])}/>}
        </ScrollView>
      </View>
+     <InvestigationCue active={active&&game.phase==='SUGGEST'&&!walking}/>
      <PanelModal visible={eventsOpen} close={()=>setEvents(false)}>
        {events}
        {isHost&&<PrimaryButton compact title="إنهاء التحقيق والعودة للّمة" onPress={closeCase}/>}
@@ -274,7 +306,7 @@ export function MysteryScreen({navigation,viewport}){
       onPress={async()=>{const r=await submitAndReset(()=>send({action:'accuse',suspect:accSuspect,location:accLocation,item:accItem}));if(r?.ok)setAccOpen(false);}}/>
    </PanelModal>
    <PanelModal visible={helpOpen} close={()=>setHelpOpen(false)}>
-    <Image source={require('../../assets/midnight/palace.jpg')} style={st.tutorialArt}/>
+    <Image source={require('../../assets/tabletops/palace.jpg')} style={st.tutorialArt}/>
     <ArabicText weight="extraBold" style={st.turnTitle}>{lessonText[lesson][0]} ({lesson+1}/{LESSONS.length})</ArabicText>
     <ArabicText style={st.lessonText}>{lessonText[lesson][1]}</ArabicText>
     <View style={st.actions}><PrimaryButton compact variant="ghost" title={t('السابق','Previous')} disabled={lesson===0} onPress={()=>setLesson(v=>v-1)}/>

@@ -7,13 +7,8 @@ import {ArabicText} from './ArabicText';
 
 import {colors} from '../theme/colors';
 import {useLanguage} from '../context/LanguageContext';
-import original from '../../server/src/games/floorplan.json';
-// Map the existing street IDs onto the illustrated courtyard without changing server routes.
-const bounds={
- SUITE:[4,9,191,180],HAMMAM:[198,8,270,161],DUKKAN:[278,9,416,176],CAFE:[423,9,624,177],
- BILLIARDS:[5,188,172,374],DINING:[452,190,621,379],COACH:[6,389,179,537],LIBRARY:[445,390,623,540]
-};
-const plan={...original,origin:[315,193],pitch:25,rooms:original.rooms.map(r=>({...r,rect:bounds[r.id]}))};
+import plan from '../../server/src/games/floorplan.json';
+const bounds=Object.fromEntries(plan.rooms.map(r=>[r.id,r.rect]));
 export const PLACE_ART={
  SUITE:require('../../assets/tabletops/suite.jpg'),
  HAMMAM:require('../../assets/tabletops/hammam.jpg'),
@@ -30,17 +25,17 @@ export const DICE_IMAGES=[
  require('../../assets/mystery/die_5.png'),require('../../assets/mystery/die_6.png'),
 ];
 // Same orthographic projection as the Blender overview (eye at 0,-15,20).
-const point=(u,v,ratio)=>({x:(u/plan.size-.5)*16.6,y:(.5-v/plan.size)*16.6/(ratio*.8)});
-const world=(tile,ratio)=>{
+const point=(u,v)=>({x:(u/plan.size-.5)*16.6,y:(.5-v/plan.size)*16.6/.8});
+const world=tile=>{
  const [x,y]=tile.split(',').map(Number);
  const room=plan.rooms.find(r=>r.x===x&&r.y===y);
  if(room){
    const [a,b,c,d]=room.rect;
-   return point((a+c)/2,(b+d)/2,ratio);
+   return point((a+c)/2,(b+d)/2);
  }
- return point(plan.origin[0]+(x-4.5)*plan.pitch/ratio,plan.origin[1]+(y-plan.firstRow)*plan.pitch,ratio);
+ return point(plan.origin[0]+(x-1)*plan.pitch[0],plan.origin[1]+(y-plan.firstRow)*plan.pitch[1]);
 };
-export function MysteryBoard({game,setWalking,viewerId,onPreview,disabled,ratio=1,focus,setFocus}){
+export function MysteryBoard({game,setWalking,onPreview,disabled,focus}){
  const {t}=useLanguage();
 
  const [width,setWidth]=useState(0);
@@ -48,7 +43,6 @@ export function MysteryBoard({game,setWalking,viewerId,onPreview,disabled,ratio=
  const pathKey=game.lastMove?.join('|');
  const prior=React.useRef(pathKey);
  useEffect(()=>{
-   setFocus(null);
    const fresh=prior.current!==pathKey;
    prior.current=pathKey;
    animate(null);
@@ -81,27 +75,32 @@ export function MysteryBoard({game,setWalking,viewerId,onPreview,disabled,ratio=
    frame=requestAnimationFrame(loop);
    return ()=>cancelAnimationFrame(frame);
  },[pathKey,game.turnsTaken]);
- const height=width/ratio;
- const zoom=focus?2.55:1;
-  const clamp=(n,max)=>Math.max(-max,Math.min(n,max));
- const targetFocus=focus?world(focus,ratio):null;
+
+ const zoom=focus?3.1:1;
+ const clamp=(n,max)=>Math.max(-max,Math.min(n,max));
+ const targetFocus=focus?world(focus):null;
  const focusX=clamp(targetFocus?.x||0,8.3*(1-1/zoom));
- const focusY=clamp(targetFocus?.y||0,8.3/(.8*ratio)*(1-1/zoom));
+ const focusY=clamp(targetFocus?.y||0,8.3/.8*(1-1/zoom));
  const unit=width/16.6*zoom;
  const at=({x,y},w,h)=>({position:'absolute',left:width/2+(x-focusX)*unit-w/2,
-   top:height/2-(y-focusY)*unit*.8-h/2,width:w,height:h});
- const roomPoint=l=>world(l.x+','+l.y,ratio);
+   top:width/2-(y-focusY)*unit*.8-h/2,width:w,height:h});
+ const roomPoint=l=>world(l.x+','+l.y);
  const px=width*zoom/plan.size;
  const tokens=game.players.map(id=>{
    const m=game.activePlayerId===id?motion:null;
    const tile=m?m.path[m.step]:game.positions[id];
    const others=game.players.filter(p=>game.positions[p]===tile);
-   const spot=world(tile,ratio);
-   if(others.length>1 && others.includes(id))spot.x+=(others.indexOf(id)-(others.length-1)/2)*.41;
+   const spot=world(tile);
+   if(others.length>1 && others.includes(id)){
+     const index=others.indexOf(id);
+     const cols=Math.min(3,others.length);
+     spot.x+=(index%cols-(cols-1)/2)*.76;
+     if(others.length>3)spot.y+=index<3 ? .59 : -.81;
+   }
    if(m){
      const next=m.path[m.step+1];
      if(next){
-       const target=world(next,ratio);
+       const target=world(next);
        spot.x+=(target.x-spot.x)*m.blend;
        spot.y+=(target.y-spot.y)*m.blend;
      }
@@ -109,58 +108,62 @@ export function MysteryBoard({game,setWalking,viewerId,onPreview,disabled,ratio=
      spot.lift=m.lift*.46;
    }
    const suspect=game.suspects.find(s=>s.id===game.characters[id]);
-   return {...spot,id,color:suspect.color,active:id===game.activePlayerId};
+   return {...spot,id,character:suspect.id,color:suspect.color,active:id===game.activePlayerId};
  });
  const route=game.preview?.path||[];
  const destination=game.preview?.target;
  const goal=game.entrances.find(e=>e.tile===destination)?.id;
 
  const current=game.positions[game.activePlayerId];
- const choose=l=>{
-   if(!disabled && current!==l.x+','+l.y)onPreview(l.x+','+l.y);
-   setFocus(l.x+','+l.y);
- };
- const leaving=motion?.path[motion.step];
- const arriving=motion?.path[motion.step+1];
- const grid=React.useMemo(()=>game.streets.map(k=>{
-   const [x,y]=k.split(',').map(Number);
-   const next=game.reachable.includes(k);
+ // The diamonds in the palace texture define the grid. Hit targets are
+ // transparent and use the exact same anchors as the 3D feet and trail.
+ const grid=game.streets.map(k=>{
+   const spot=world(k);
+   // A standing figure extends above its base into the previous row.
+   const behind=tokens.some(p=>Math.abs(p.x-spot.x)<.38 && spot.y>p.y && spot.y-p.y<1.65);
    const marked=route.includes(k);
-   const tint=marked?'#0d786f':next?(x+y)%2?'#419d91':'#8dd8bf':(x+y)%2?'#965f3be8':'#ffe4bce8';
+   const available=game.reachable.includes(k)&&!disabled;
    return <Pressable key={k} accessibilityRole="button" accessibilityLabel={'مربع '+k}
      disabled={disabled||current===k} onPress={()=>onPreview(k)}
-     style={[at(world(k,ratio),plan.pitch*px/ratio,plan.pitch*px/ratio),st.square,
-       {backgroundColor:leaving===k||arriving===k||tokens.some(piece=>!piece.active||!motion?game.positions[piece.id]===k:false)?'transparent':tint},
+     style={[at(spot,plan.pitch[0]*px,plan.pitch[1]*px),st.square,
        destination===k&&st.highlight]}>
-       {marked&&<View style={st.dot}/>}
+       {(marked||available)&&current!==k&&<View style={[st.dot,marked&&st.pathDot,behind&&st.offsetDot]}/>}
    </Pressable>;
- }),[game,width,ratio,focus,disabled,onPreview,leaving,arriving]);
+ });
  return <View style={{width:'100%'}}>
    <View onLayout={e=>setWidth(e.nativeEvent.layout.width)} testID="manor-board"
-     style={{width:'100%',aspectRatio:ratio,overflow:'hidden',borderRadius:7,backgroundColor:'#1b100c'}}>
+     style={{width:'100%',aspectRatio:1,overflow:'hidden',borderRadius:7,backgroundColor:'#1b100c'}}>
      <Tabletop board="manor" zoom={zoom} focusX={focusX} focusY={focusY} tokens={tokens}
-       fallback={<Image source={require('../../assets/midnight/palace.jpg')} resizeMode="stretch"
-        style={at({x:0,y:0},width*zoom,height*zoom)}/>}/>
+       fallback={<><Image source={require('../../assets/tabletops/palace.jpg')} resizeMode="stretch"
+        style={at({x:0,y:0},width*zoom,width*zoom)}/>
+       {width>0&&tokens.map(token=>{
+         const size=Math.min(44,Math.max(14,unit*(token.active ? .59 : .51)));
+         return <Image key={token.id} pointerEvents="none" source={PORTRAITS[token.character]}
+           style={[at({...token,y:token.y+.17+(token.lift||0)*.75},size,size),{
+             borderWidth:token.active?3:2,borderRadius:size/2,shadowColor:colors.plum,
+             shadowOpacity:.85,shadowRadius:3,shadowOffset:{width:0,height:2},
+             borderColor:token.active?colors.mustard:token.color}]}/>;
+       })}
+       </>}/>
      {width>0&&game.locations.map(l=>{
        const tile=l.x+','+l.y;
-       const selected=goal===l.id||focus===tile;
+       const selected=goal===l.id;
+       const [left,top,right,bottom]=bounds[l.id];
+       const reachable=game.reachable.includes(tile);
        return <Pressable key={l.id} accessibilityRole="button" accessibilityLabel={t(l.name,l.englishName)}
-         onPress={()=>choose(l)} style={[at(roomPoint(l),(bounds[l.id][2]-bounds[l.id][0])*px,(bounds[l.id][3]-bounds[l.id][1])*px/ratio),st.room,
-           selected&&st.highlight,game.reachable.includes(tile)&&!selected&&{borderColor:colors.cream}]}>
-         <ArabicText numberOfLines={1} adjustsFontSizeToFit weight="bold" style={[st.pin,{maxWidth:'100%',fontSize:Math.min(15,Math.max(8,px*15))}]}>{t(l.name,l.englishName)}</ArabicText>
+         disabled={disabled||current===tile} onPress={()=>onPreview(tile)} style={[at(roomPoint(l),(right-left)*px,(bottom-top)*px),st.room]}>
+         <ArabicText numberOfLines={1} adjustsFontSizeToFit weight="bold"
+           style={[st.pin,{fontSize:Math.min(18,Math.max(8,px*14))},reachable&&st.openRoom,selected&&st.chosenRoom]}>
+           {t(l.name,l.englishName)}
+         </ArabicText>
        </Pressable>;
      })}
      {width>0&&grid}
      {motion&&motion.path.slice(Math.max(0,motion.step-3),motion.step+1).reverse().map((tile,i)=>{
        const diameter=unit*(.48-i*.08);
        return <View testID={'piece-trail-'+i} key={tile} pointerEvents="none"
-         style={[at(world(tile,ratio),diameter,diameter),{borderRadius:diameter/2,
+         style={[at(world(tile),diameter,diameter),{borderRadius:diameter/2,
            backgroundColor:'#ffc248',borderWidth:1.4,borderColor:'#fff1bc',opacity:(1-i*.22)*motion.fade}]}/>;
-     })}
-     {width>0&&tokens.map(token=>{
-       const size=Math.min(44,Math.max(14,unit*(token.active?.59:.51)));
-       return <Image testID={token.active?'active-piece':undefined} key={token.id} pointerEvents="none" source={PORTRAITS[game.characters[token.id]]}
-        style={[at({...token,y:token.y+.56+(token.lift||0)*.75},size,size),{transform:[{scale:motion?.passage&&token.active?1-motion.lift*.95:1}],borderWidth:token.active?3:2,borderRadius:size/2,shadowColor:colors.plum,shadowOpacity:.85,shadowRadius:3,shadowOffset:{width:0,height:2},borderColor:token.active?colors.mustard:token.color}]}/>;
      })}
    </View>
  </View>;
@@ -196,11 +199,15 @@ export function MysteryNotebook({game,send,busy=false}){
 const st=StyleSheet.create({
  header:{flexDirection:'row-reverse',alignItems:'center',justifyContent:'space-between',gap:6},
  title:{fontSize:19,color:colors.plum},hint:{fontSize:14,color:colors.inkMuted},
- room:{alignItems:'center',justifyContent:'flex-end',borderWidth:2,borderRadius:6,borderColor:'transparent'},
+ room:{alignItems:'center',justifyContent:'flex-start',borderWidth:2,borderRadius:6,borderColor:'transparent'},
  highlight:{borderWidth:3,borderColor:'#ffdb68',shadowColor:'#ffc340',shadowRadius:8,shadowOpacity:1,backgroundColor:'rgba(242,181,41,.12)'},
- pin:{backgroundColor:'#24140deb',color:colors.cream,borderRadius:5,paddingHorizontal:4,textAlign:'center'},
- square:{borderWidth:.85,borderColor:'#392117',alignItems:'center',justifyContent:'center'},
- dot:{width:'35%',aspectRatio:1,borderRadius:20,backgroundColor:'#fff2bd'},
+ openRoom:{backgroundColor:'#006a62',borderColor:'#c3fff7'},
+ chosenRoom:{backgroundColor:'#ffdb68',borderColor:'#fff3ba',color:'#24140d'},
+ pin:{maxWidth:'100%',borderWidth:1,borderColor:'#b58a50',backgroundColor:'#24140deb',color:colors.cream,borderRadius:5,paddingHorizontal:4,textAlign:'center'},
+ square:{alignItems:'center',justifyContent:'center'},
+ dot:{width:'33%',aspectRatio:1,borderRadius:30,backgroundColor:'#04887f',borderWidth:1,borderColor:'#e3fff8'},
+ offsetDot:{position:'absolute',right:'3%',width:'21%'},
+ pathDot:{width:'44%',backgroundColor:'#ffce55',borderColor:'#593109'},
  book:{padding:15,borderWidth:3,borderColor:colors.plum,backgroundColor:'#FFF1CF',borderRadius:17,gap:8},
  bookTitle:{flexDirection:'row-reverse',justifyContent:'space-between',alignItems:'center'},bookHint:{fontSize:12,color:'#654B42'},
  bookGroup:{gap:4,paddingTop:7,borderTopWidth:1,borderTopColor:'#CCAE88'},

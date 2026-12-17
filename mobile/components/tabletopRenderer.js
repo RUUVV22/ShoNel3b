@@ -32,7 +32,7 @@ export function createTabletop(canvas, gl, board, refresh, fail) {
   geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
   geometry.computeVertexNormals();
   const manor=board==='manor';
-  const asset=Asset.fromModule(manor?require('../../assets/midnight/palace.jpg'):require('../../assets/midnight/table.jpg'));
+  const asset=Asset.fromModule(manor?require('../../assets/tabletops/palace.jpg'):require('../../assets/midnight/table.jpg'));
   let disposed=false;
   const texture=new THREE.Texture();
   texture.colorSpace=THREE.SRGBColorSpace;
@@ -101,15 +101,32 @@ export function createTabletop(canvas, gl, board, refresh, fail) {
   const pawnLight=new THREE.DirectionalLight(0xffebd1,2.4);
   pawnLight.position.set(-5,-8,12);
   pawnScene.add(pieces,pawnLight,new THREE.AmbientLight(0xfff7f0,1.6));
-  const base = new THREE.LatheGeometry([[.28,0],[.28,.09],[.19,.13],[.12,.42],[.2,.51],[.05,.56]]
-    .map(pair=>new THREE.Vector2(...pair)),12);
+  const figures=new Map();
+  const cloth=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.72});
+  const base=new THREE.CylinderGeometry(.294,.31,.074,32);
   base.rotateX(Math.PI/2);
-  const head = new THREE.SphereGeometry(.155,12,8);
-  head.translate(0,0,.68);
-  const ring=new THREE.TorusGeometry(.305,.037,6,28);
-  ring.translate(0,0,.085);
-  const collar=new THREE.TorusGeometry(.176,.032,6,20);
-  collar.translate(0,0,.49);
+  const ring=new THREE.TorusGeometry(.303,.029,8,36);
+  ring.translate(0,0,.04);
+  function figure(character){
+    if(!figures.has(character)){
+      const source=require('../../assets/tabletops/detectives.json')[character];
+      const mesh=new THREE.BufferGeometry();
+      const palette=source.palette.map(hex=>new THREE.Color('#'+hex).toArray());
+      mesh.setAttribute('position',new THREE.Float32BufferAttribute(source.xyz,3));
+      mesh.setAttribute('color',new THREE.Float32BufferAttribute(source.colors.flatMap((i,v)=>palette[i].map(c=>c*source.light[v]/100)),3));
+      mesh.setIndex(source.triangles);
+      mesh.computeVertexNormals();
+      // Lean the miniature towards the viewer so its face reads from overhead.
+      mesh.scale(.00071,.00071,.00071);
+      mesh.rotateZ(['SALIM','HIND','FARIS'].includes(character) ? .32 : -.32);
+      mesh.rotateX(-.56);
+      figures.set(character,mesh);
+    }
+    return figures.get(character);
+  }
+  const edgeLight=new THREE.DirectionalLight(0xffde97,2.6);
+  edgeLight.position.set(6,6,4);
+  pawnScene.add(edgeLight);
   const rim=new THREE.DirectionalLight(0xb3cfff,.65);
   rim.position.set(4,9,6);
   scene.add(rim);
@@ -126,11 +143,29 @@ export function createTabletop(canvas, gl, board, refresh, fail) {
   const sparks=new THREE.Points(motes,glints);
   scene.add(sparks);
   const materials = new Map();
-  function pawn(part, tint, x, y, lift=0) {
-    if (!materials.has(tint)) materials.set(tint,new THREE.MeshLambertMaterial({color:tint}));
-    const mesh = new THREE.Mesh(part,materials.get(tint));
-    mesh.position.set(x,y,.09+lift);
-    pieces.add(mesh);
+  function enamel(tint){
+    if(!materials.has(tint))materials.set(tint,new THREE.MeshLambertMaterial({color:tint}));
+    return materials.get(tint);
+  }
+  const shadow=new THREE.CircleGeometry(.325,36);
+  const shade=new THREE.MeshBasicMaterial({color:0x170d08,transparent:true,opacity:.48,depthWrite:false});
+  const actors=new Map();
+  function actor(p){
+    let group=actors.get(p.character);
+    if(!group){
+      group=new THREE.Group();
+      const disk=new THREE.Mesh(base,enamel(p.color));
+      const frame=new THREE.Mesh(ring,enamel('#ffca44'));
+      const body=new THREE.Mesh(figure(p.character),cloth);
+      body.position.z=.04;
+      const contact=new THREE.Mesh(shadow,shade);
+      contact.position.set(.024,-.036,-.05);
+      group.add(disk,frame,body,contact);
+      actors.set(p.character,group);
+    }
+    group.children[1].material=enamel(p.active?'#ffda55':p.color);
+    group.position.set(p.x,p.y,.01+(p.lift||0));
+    pieces.add(group);
   }
   return {
     draw({width,height,zoom=1,focusX=0,focusY=0,tokens=[],night=false}) {
@@ -158,12 +193,7 @@ export function createTabletop(canvas, gl, board, refresh, fail) {
       camera.lookAt(focusX,focusY,0);
       camera.updateProjectionMatrix();
       pieces.clear();
-      for (const p of tokens) {
-        pawn(base,p.color,p.x,p.y,p.lift);
-        pawn(ring,p.active?'#ffca44':'#351326',p.x,p.y,p.lift);
-        pawn(collar,'#ffe5ac',p.x,p.y,p.lift);
-        pawn(head,p.active?'#f2b529':'#fff0cf',p.x,p.y,p.lift);
-      }
+      for(const p of tokens)actor(p);
       key.color.set(night?0xb09acc:0xffe4c0);
       renderer.setSize(width,height,false);
       renderer.render(scene,camera);
@@ -177,7 +207,7 @@ export function createTabletop(canvas, gl, board, refresh, fail) {
       return true;
     },
     dispose() {
-      for (const item of [geometry,paint,base,head,ring,collar,...materials.values()]) item.dispose();
+      for (const item of [geometry,paint,base,ring,cloth,shade,shadow,...figures.values(),...materials.values()]) item.dispose();
       motes.dispose(); glints.dispose(); disposed=true; texture.dispose(); shell.dispose(); sky.dispose();
       key.shadow.dispose();
       // Three's WebGLAnimation expects a browser-style global even if the

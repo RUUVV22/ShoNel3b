@@ -233,6 +233,18 @@ python -X utf8 scripts/qa-mystery-run.py --scorpion --record
 python -X utf8 scripts/qa-mystery-run.py --drawing --record
 ```
 
+### بلاط القصر ومجسّمات المحققين
+
+تستخدم لوحة «مين وراها» صورة `assets/tabletops/palace.jpg` المربعة في العرض الثلاثي الأبعاد وفي العرض الاحتياطي. يحدّد `floorplan.json` مراكز البلاطات الـ٦٩ وأبعادها على مقياس ٦٣٠. نقاط الحركة موضوعة على البلاط نفسه. لتحديث الشخصيات الست وإعادة اختبار الحركة شغّل الأوامر التالية من جذر المشروع بعد تصدير الويب كما في قسم اختبارات الواجهة.
+
+```sh
+blender --background --factory-startup --python-exit-code 1 --python scripts/build-detectives.py
+python -X utf8 scripts/qa-mystery-run.py --check-board
+python -X utf8 scripts/qa-mystery-run.py --six-models
+```
+
+ينتج الأمر الأول ملف `output/blender/detectives.blend` وشبكات العرض الخفيفة `assets/tabletops/detectives.json`. يفحص الاختبار الأول اللوحة بثلاثة قياسات ويكمل جولة تحقيق. يعرض الثاني ست شخصيات ويسجّل لقطات اختيار البلاطة والوصول إليها والتقريب لكل شخصية.
+
 ### مشاهد Blender
 
 لإعادة بناء القصر والقرية باستخدام Blender 4.5.4 LTS من جذر المشروع شغّل الأمر التالي. يستبدل ملفات المشهد المولّدة في `output/blender/` ونسخ العرض في `assets/tabletops/`.

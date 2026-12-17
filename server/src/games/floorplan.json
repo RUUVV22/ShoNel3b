@@ -27,8 +27,8 @@
   "rooms": [
     {
       "id": "SUITE",
-      "name": "جناح المختار",
-      "englishName": "Master suite",
+      "name": "غرفة النوم",
+      "englishName": "Bedroom",
       "x": 0,
       "y": 4,
       "rect": [
@@ -40,8 +40,8 @@
     },
     {
       "id": "HAMMAM",
-      "name": "حمّام القصر",
-      "englishName": "Bathhouse",
+      "name": "الحمّام",
+      "englishName": "Bathroom",
       "x": 3,
       "y": 2,
       "rect": [
@@ -53,7 +53,7 @@
     },
     {
       "id": "DUKKAN",
-      "name": "غرفة المكتب",
+      "name": "المكتب",
       "englishName": "Study",
       "x": 5,
       "y": 4,
@@ -66,7 +66,7 @@
     },
     {
       "id": "CAFE",
-      "name": "مطبخ القصر",
+      "name": "المطبخ",
       "englishName": "Kitchen",
       "x": 9,
       "y": 6,
@@ -79,8 +79,8 @@
     },
     {
       "id": "BILLIARDS",
-      "name": "صالة البلياردو",
-      "englishName": "Billiards",
+      "name": "غرفة البلياردو",
+      "englishName": "Billiard Room",
       "x": 0,
       "y": 10,
       "rect": [
@@ -92,8 +92,8 @@
     },
     {
       "id": "DINING",
-      "name": "قاعة الولائم",
-      "englishName": "Banquet hall",
+      "name": "غرفة الطعام",
+      "englishName": "Dining Room",
       "x": 8,
       "y": 10,
       "rect": [
@@ -105,8 +105,8 @@
     },
     {
       "id": "COACH",
-      "name": "مرآب العربات",
-      "englishName": "Coach house",
+      "name": "المرآب",
+      "englishName": "Garage",
       "x": 0,
       "y": 14,
       "rect": [
@@ -118,8 +118,8 @@
     },
     {
       "id": "LIBRARY",
-      "name": "مجلس الضيوف",
-      "englishName": "Guest lounge",
+      "name": "غرفة الجلوس",
+      "englishName": "Lounge",
       "x": 9,
       "y": 13,
       "rect": [

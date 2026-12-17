@@ -243,3 +243,20 @@ test('eight perimeter rooms surround the tiled hall, with the mosaic and stairs 
    assert.ok(mystery.paths(entrance).has('4,12'));
  }
 });
+
+test('each investigator has a complete indexed Blender mesh with its feet at the tile anchor',()=>{
+ const models=require('../../assets/tabletops/detectives.json');
+ assert.deepEqual(Object.keys(models).sort(),mystery.suspects.map(s=>s.id).sort());
+ for(const [name,mesh] of Object.entries(models)){
+   const count=mesh.xyz.length/3;
+   assert.equal(mesh.colors.length,count,name);
+   assert.equal(mesh.light.length,count,name);
+   assert.ok(mesh.colors.every(index=>mesh.palette[index]),name);
+   assert.ok(mesh.light.every(value=>value>=0&&value<=100),name);
+   assert.equal(mesh.triangles.length%3,0,name);
+   assert.ok(mesh.triangles.every(index=>Number.isInteger(index)&&index>=0&&index<count),name);
+   const heights=mesh.xyz.filter((_,index)=>index%3===2);
+   assert.ok(Math.abs(Math.min(...heights))<5,name);
+   assert.ok(Math.max(...heights)>1600,name);
+ }
+});

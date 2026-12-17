@@ -286,7 +286,7 @@ def mystery(p,code):
     click(p,'مربع 2,3')
     button(p,'تأكيد الحركة').wait_for()
     shot(p,'tiles')
-    click(p,'حمّام القصر')
+    click(p,'الحمّام')
     shot(p,'focus')
     if button(p,'قرّبني ضمن الرمية').is_visible():
         click(p,'قرّبني ضمن الرمية')
@@ -456,6 +456,43 @@ def draw(p,code):
     for client in [p,guest]:
         expect(client.get_by_test_id('sketchpad').locator('polyline')).to_have_count(len(before))
         assert paths(client)==before
+    remote=guest.get_by_test_id('sketchpad').locator('polyline')
+    assert not button(guest,'مربع').count()
+    for i,shape in enumerate(['مربع','مثلث','دائرة']):
+        click(p,shape)
+        px=x+15+i*box['width']*.32
+        p.mouse.move(px,y+20)
+        p.mouse.down()
+        p.mouse.move(px+72,y+84,steps=8)
+        expect(pad.locator('polyline')).to_have_count(len(before)+i+1)
+        expect(remote).to_have_count(len(before)+i)
+        p.mouse.up()
+        expect(remote).to_have_count(len(before)+i+1)
+        assert paths(p)==paths(guest)
+        w,h=remote.last.evaluate('e=>[e.getBBox().width,e.getBBox().height]')
+        assert w>80 and h>80 and (shape=='مثلث' or abs(w-h)<2)
+    shot(p,'shapes')
+    for i in reversed(range(3)):
+        click(p,'تراجع')
+        expect(remote).to_have_count(len(before)+i)
+    assert paths(guest)==before
+    if p.context.browser.browser_type.name=='chromium':
+        session=p.context.new_cdp_session(p)
+        def touch(event,points):
+            session.send('Input.dispatchTouchEvent',{'type':event,'touchPoints':points})
+        touch('touchStart',[{'x':x+180,'y':y+160}])
+        touch('touchMove',[{'x':x+80,'y':y+60}])
+        touch('touchCancel',[])
+        expect(pad.locator('polyline')).to_have_count(len(before))
+        touch('touchStart',[{'x':x+180,'y':y+160}])
+        touch('touchMove',[{'x':x+80,'y':y+60}])
+        touch('touchEnd',[])
+        expect(remote).to_have_count(len(before)+1)
+        assert abs(remote.last.evaluate('e=>e.getBBox().width')-100*600/box['width'])<3
+        session.detach()
+        click(p,'تراجع')
+        expect(remote).to_have_count(len(before))
+    click(p,'رسم حر')
     click(p,'أعطِ تلميح (2/2)')
     guest.get_by_test_id('hints').wait_for()
     click(p,'أعطِ تلميح (1/2)')
