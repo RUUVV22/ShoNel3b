@@ -3,7 +3,7 @@ const { GameError } = require('../game/errors');
 const { normalizeArabic, shuffle } = require('../game/gameEngine');
 
 const metadata = {
-  id: 'DRAWING', title: 'ارسمها', englishTitle: 'Draw It!',
+  id: 'DRAWING', title: 'أُرسمها', englishTitle: 'Draw It!',
   description: 'ارسم الكلمة وخلي أصحابك يحزروها قبل ما يخلص الوقت.',
   englishDescription: 'Draw the word and race to guess each other’s sketches.',
   minPlayers: 2, maxPlayers: 20,

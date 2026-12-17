@@ -18,7 +18,7 @@ function party(t,gameId,n=4) {
 }
 
 test('catalog lists the five playable titles and blocks retired games', t=>{
-  assert.deepEqual(listGames().map(g=>g.title),['كود نيمز','ليلة العقارب','مين وراها','ارسمها','سباق الصور']);
+  assert.deepEqual(listGames().map(g=>g.title),['كود نيمز','ليلة العقارب','مين وراها','أُرسمها','سباق الصور']);
   const {m}=party(t,'CODENAMES');
   m.returnToLobby('s0');
   for(const gameId of ['BOMB','KHASERNY'])assert.throws(()=>m.selectGame({socketId:'s0',gameId}),{code:'INVALID_GAME'});

@@ -93,7 +93,7 @@ def create(browser, n):
         compare(p,'join')
         click(p,'العودة')
         p.set_viewport_size({'width':320,'height':568})
-        for item in ['كود نيمز','ليلة العقارب','ارسمها','مين وراها','سباق الصور']:
+        for item in ['كود نيمز','ليلة العقارب','أُرسمها','مين وراها','سباق الصور']:
             image=p.get_by_role('img',name=item,exact=True).first
             if image.count():
                 bounds=image.bounding_box()

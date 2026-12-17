@@ -14,7 +14,7 @@ from playwright.sync_api import sync_playwright, expect
 BASE = 'http://127.0.0.1:3197'
 GAME='scorpion' if '--scorpion' in sys.argv else 'drawing' if '--drawing' in sys.argv else 'mystery'
 OUT = Path('output/playwright')/(GAME+'-run')
-TITLE={'scorpion':'ليلة العقارب','drawing':'ارسمها','mystery':'مين وراها؟  •  سر القصر'}[GAME]
+TITLE={'scorpion':'ليلة العقارب','drawing':'أُرسمها','mystery':'مين وراها؟  •  سر القصر'}[GAME]
 SIX = GAME=='mystery' and '--six-models' in sys.argv
 LIVE = '--live' in sys.argv
 RECORD = '--record' in sys.argv

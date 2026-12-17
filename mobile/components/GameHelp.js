@@ -19,7 +19,7 @@ const guides={
     ['الفريق اللي بخلص وقته أول بخسر.','The first team to run out of time loses.'],
   ],
   DRAWING:[
-    ['ارسمها','Draw It!'],
+    ['أُرسمها','Draw It!'],
     ['لما يجي دورك اختار كلمة وارسمها بدون حروف. بتقدر ترسل تلميحين جاهزين بكل دور.','Draw one of three words without letters. You can share two automatic hints each turn.'],
     ['اكتب تخمينك قبل ما يخلص الوقت. إذا ظهرت «قرّبت!» جرّب كتابة ثانية.','Guess before time runs out. If you see “So close!” try another spelling.'],
     ['كل إجابة صحيحة بتعطي الرسّام ٢٥ نقطة. كل ما تحزر أسرع بتاخد نقاط أكثر. أعلى مجموع بيفوز.','Each correct guess gives the artist 25 points. Faster guesses earn more. Highest total wins.'],

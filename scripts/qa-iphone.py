@@ -23,7 +23,7 @@ with sync_playwright() as pw:
             page.wait_for_timeout(550)
             assert page.get_by_role("img",name="شو نلعب؟",exact=True).count()==0
             covers = [page.get_by_role("button",name=name,exact=True).bounding_box() for name in
-                      ["ليلة العقارب","مين وراها","كود نيمز","سباق الصور","ارسمها"]]
+                      ["ليلة العقارب","مين وراها","كود نيمز","سباق الصور","أُرسمها"]]
             print(engine,w,[(int(b["x"]),int(b["y"])) for b in covers])
             menu=page.get_by_test_id("menu-scroll")
             assert abs(menu.evaluate("el=>el.getBoundingClientRect().bottom")-h)<1

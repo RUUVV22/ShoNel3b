@@ -319,7 +319,7 @@ export function DrawingScreen({navigation,viewport}) {
     <ScrollView style={[mid.panel,{padding:0,flex:1,alignSelf:'stretch',backgroundColor:'#081528f5',maxWidth:wide?viewport.width*.4:undefined}]}
      keyboardShouldPersistTaps="handled" contentContainerStyle={{flexGrow:1,justifyContent:'space-evenly',gap:short?6:11,padding:short?8:14,paddingBottom:36}}>
       <View style={st.row}>
-       <ArabicText weight="extraBold" style={[mid.title,{flex:1,fontSize:short?24:wide?42:31}]}>ارسمها</ArabicText>
+       <ArabicText weight="extraBold" style={[mid.title,{flex:1,fontSize:short?24:wide?42:31}]}>أُرسمها</ArabicText>
       </View>
       <ArabicText weight="bold" style={st.center}>{d.answer?(drawer?'كلمتك':'الكلمة'):(drawer?'إنت الرسّام':name(d.drawer)+' يرسم')}</ArabicText>
       {d.answer&&<ArabicText weight="extraBold" style={{color:colors.plum,backgroundColor:colors.cream,fontSize:short?23:31,padding:7,borderRadius:13,textAlign:'center'}}>{d.answer}</ArabicText>}
