@@ -25,11 +25,11 @@ class RoomManager {
     this.onAsyncChange = onAsyncChange;
   }
 
-  createRoom({ name, socketId }) {
+  createRoom({ name, avatar, socketId }) {
     const cleanName = this.validateName(name);
     const roomCode = this.generateRoomCode();
     const player = this.createPlayer({
-      name: cleanName,
+      name: cleanName, avatar,
       socketId,
       team: TEAM.RED,
       role: ROLE.SPYMASTER,
@@ -55,7 +55,7 @@ class RoomManager {
     return this.sessionResult(room, player);
   }
 
-  joinRoom({ roomCode, name, socketId }) {
+  joinRoom({ roomCode, name, avatar, socketId }) {
     const room = this.requireRoom(roomCode);
     const cleanName = this.validateName(name);
 
@@ -67,7 +67,7 @@ class RoomManager {
 
     const assignment = this.nextAssignment(room);
     const player = this.createPlayer({
-      name: cleanName,
+      name: cleanName, avatar,
       socketId,
       team: assignment.team,
       role: assignment.role,
@@ -412,7 +412,7 @@ class RoomManager {
       gameCatalogVersion: 7,
       players: room.players.map(player => ({
         id: player.id,
-        name: player.name,
+        name: player.name, avatar: player.avatar,
         team: player.team,
         role: player.role,
         isHost: player.isHost,
@@ -521,12 +521,13 @@ class RoomManager {
     return { team: redCount <= blueCount ? TEAM.RED : TEAM.BLUE, role: ROLE.AGENT };
   }
 
-  createPlayer({ name, socketId, team, role, isHost }) {
+  createPlayer({ name, avatar, socketId, team, role, isHost }) {
     return {
       id: crypto.randomUUID(),
       sessionToken: crypto.randomBytes(24).toString('hex'),
       socketId,
       name,
+      avatar: Number.isInteger(avatar) && avatar >= 0 && avatar < 6 ? avatar : undefined,
       team,
       role,
       isHost,

@@ -11,7 +11,7 @@ export function TeamPanel({ team, players, remaining, selected, joining, onJoin,
   const color = teamColor(team);
   return (
     <View style={[styles.panel, selected && styles.selected]}>
-      <View style={[styles.header, { backgroundColor: color }]}>
+      <View style={[styles.header, { backgroundColor: team==='RED'?'#632f24':'#113a67' }]}>
         <View style={[styles.teamDot, { backgroundColor: colors.plum }]} />
         <ArabicText weight="extraBold" style={styles.title}>
           {TEAM_LABEL[team]}
@@ -36,18 +36,18 @@ export function TeamPanel({ team, players, remaining, selected, joining, onJoin,
   );
 }
 const styles = StyleSheet.create({
-  panel: { flexShrink: 0, minWidth: 0, borderRadius: radius.lg, borderWidth: 2.5, borderBottomWidth: 6,
-    borderColor: colors.plum, backgroundColor: colors.cream, overflow: 'hidden',
+  panel: { flexShrink: 0, minWidth: 0, borderRadius: radius.lg, borderWidth: 1, borderBottomWidth: 3,
+    borderColor: colors.line, backgroundColor: colors.panel, overflow: 'hidden',
     shadowColor: colors.plum, shadowOffset: { width: 3, height: 4 }, shadowOpacity: 0.2, shadowRadius: 0 },
-  selected: { borderBottomWidth: 8 },
+  selected: { borderColor: colors.blue, borderBottomWidth: 4 },
   header: { flexDirection: 'row-reverse', flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm, padding: spacing.md, minHeight: 56 },
   teamDot: { width: 11, height: 11, borderRadius: 6 },
-  title: { flex: 1, minWidth: 95, color: colors.plum, fontSize: 17 },
+  title: { flex: 1, minWidth: 95, color: colors.cream, fontSize: 17 },
   playerCount: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: radius.pill, backgroundColor: colors.cream },
   playerCountText: { color: colors.plum, fontSize: 11 },
   joinButton: { flexDirection: 'row-reverse', alignItems: 'center', gap: 4,
     borderWidth: 1.5, borderColor: colors.plum, borderRadius: radius.pill, minHeight: 42, paddingVertical: 5, paddingHorizontal: 10, backgroundColor: colors.cream },
-  joined: { backgroundColor: '#FFEAC0' },
+  joined: { backgroundColor: colors.blueSoft },
   joinText: { color: colors.plum, fontSize: 11 },
   remaining: { backgroundColor: colors.plum, minWidth: 28, height: 28, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
   remainingText: { color: colors.cream, fontSize: 12 },

@@ -202,3 +202,16 @@ test('two server-written hints per drawing turn are private until requested',t=>
   assert.deepEqual(view(1).drawing.hints,[]);
   assert.throws(()=>m.gameAction('s0',hint));
 });
+
+test('selected portraits are public and survive reconnect, invalid indexes are ignored', t=>{
+  const manager=new RoomManager();
+  t.after(()=>manager.clear());
+  const host=manager.createRoom({name:'Host',avatar:5,socketId:'a'});
+  const {roomCode}=host;
+  const guest=manager.joinRoom({roomCode,name:'Guest',avatar:2,socketId:'b'});
+  manager.joinRoom({roomCode,name:'Other',avatar:12,socketId:'c'});
+  const view=manager.serializeFor(roomCode,host.playerId);
+  assert.deepEqual(view.players.map(p=>p.avatar),[5,2,undefined]);
+  const restored=manager.reconnect({roomCode,sessionToken:guest.sessionToken,socketId:'d'});
+  assert.equal(restored.state.players.find(p=>p.id===guest.playerId).avatar,2);
+});

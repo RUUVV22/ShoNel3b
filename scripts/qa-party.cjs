@@ -6,6 +6,7 @@ const {createInterface}=require('node:readline');
 const {suspects}=require('../server/src/games/mystery');
 const server=createGameServer({insights:{memory:true,key:'qa-only-fixture'}});
 server.app.use(require('express').static(process.env.QA_WEB_DIR||'.qa_tmp/web', {etag:false, lastModified:false, setHeaders(response) { response.setHeader('Cache-Control','no-store'); }}));
+const random=server.roomManager.random;
 const clients=[];
 const ack=(socket,event,payload)=>new Promise((resolve,reject)=>socket.emit(event,payload,
   r=>r.ok?resolve(r):reject(new Error(r.code))));
@@ -25,6 +26,11 @@ async function main(){
       const room=server.roomManager.requireRoom(roomCode);
       const s=room.gameSession;
       console.log(JSON.stringify({team:s.team,correct:s.options.indexOf(s.id)}));
+      continue;
+    }
+    if(howMany==='reset-random'){
+      server.roomManager.random=random;
+      console.log('ready');
       continue;
     }
     if(howMany==='spy'){

@@ -1,3 +1,4 @@
+import {preferences} from './partyPreferences';
 import * as Haptics from 'expo-haptics';
 
 class SoundService {
@@ -23,14 +24,16 @@ class SoundService {
     const player = this.players.get(name);
     if (player) {
       try {
-        await player.seekTo?.(0);
+        player.volume=preferences().volume;
+        // A redundant seek before the first play can stall short WAVs on WebKit.
+        if (player.currentTime !== 0) await player.seekTo?.(0);
         if (!this.muted) await player.play?.();
       } catch {
         // Audio may be blocked until the first browser interaction; haptics still run on native.
       }
     }
 
-    if (name === 'tap' || name === 'menuPress' || name === 'menuCard') return;
+    if (!preferences().haptics || name === 'tap' || name === 'menuPress' || name === 'menuCard') return;
     const feedback = ['victory', 'correct'].includes(name)
       ? Haptics.NotificationFeedbackType.Success
       : ['defeat', 'assassin', 'wrong'].includes(name)

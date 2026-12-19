@@ -1,3 +1,5 @@
+import {PartySheet} from './PartySheet';
+import {ArabicText} from './ArabicText';
 import React, { useEffect, useState } from 'react';
 import { Alert, Platform } from 'react-native';
 import { PrimaryButton } from './PrimaryButton';
@@ -43,6 +45,7 @@ export function InstallAppButton() {
     };
   }, []);
 
+  const [instructions,show]=useState('');
   if (Platform.OS !== 'web' || installed) return null;
 
   const install = async () => {
@@ -56,8 +59,7 @@ export function InstallAppButton() {
 
     const userAgent = String(window.navigator.userAgent || '');
     const ios = /iPhone|iPad|iPod/i.test(userAgent);
-    Alert.alert(
-      'تثبيت اللعبة',
+    show(
       ios
         ? 'في Safari اضغط زر المشاركة، ثم اختر «إضافة إلى الشاشة الرئيسية».'
         : 'افتح قائمة المتصفح واختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».',
@@ -65,11 +67,15 @@ export function InstallAppButton() {
   };
 
   return (
+    <>{instructions?<PartySheet title="تثبيت اللعبة" close={()=>show('')}>
+      <ArabicText>{instructions}</ArabicText>
+      <PrimaryButton title="تمام" onPress={()=>show('')}/>
+    </PartySheet>:null}
     <PrimaryButton
       title={available ? 'تثبيت اللعبة على الشاشة' : 'إضافة اللعبة للشاشة الرئيسية'}
       icon="download-outline"
       variant="ghost"
       onPress={install}
-    />
+    /></>
   );
 }

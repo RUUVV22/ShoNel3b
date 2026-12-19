@@ -22,20 +22,20 @@ export function GameHeader({ layout,title, subtitle, onBack, rightIcon, rightLab
         <Pressable accessibilityRole="button" accessibilityLabel={rightLabel || "خيارات"} onPress={()=>{soundService.play('tap');onRightPress();}} style={styles.iconButton} hitSlop={2}>
           <Ionicons name={rightIcon} size={22} color={colors.cream} />
         </Pressable>
-      ) : null}
+      ) : <View style={styles.placeholder}/>}
     </View>
   );
 }
 const styles = StyleSheet.create({
   header: {
     flexDirection: 'row-reverse', alignItems: 'center', gap: 5, marginBottom: 10,
-    backgroundColor: colors.plum, borderWidth: 1, borderColor: '#bd9c66',
-    borderBottomWidth: 1, borderRadius: radius.lg, padding: spacing.sm,
+    backgroundColor:'transparent',
+    borderBottomWidth: 0, borderRadius: radius.lg, padding: spacing.sm,
   },
   copy: { flex: 1, alignItems: 'center' },
   title: { fontSize: 21, textAlign: 'center', color: colors.cream },
-  subtitle: { fontSize: 11, textAlign: 'center', color: colors.paperMuted },
-  iconButton: { width: 38, height: 38, borderRadius: radius.sm, backgroundColor: colors.panelRaised,
+  subtitle: { fontSize: 13, textAlign: 'center', color: colors.paperMuted },
+  iconButton: { width: 38, height: 38, borderRadius: 22, boxShadow:'0 3px 0 #041424',backgroundColor: '#152e46',
     borderWidth: 1, borderColor: colors.line, alignItems: 'center', justifyContent: 'center' },
   placeholder: { width: 38, height: 38 },
 });

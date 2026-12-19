@@ -1,3 +1,4 @@
+import {preferences,subscribe} from './partyPreferences';
 import {SCORPION_SFX} from '../constants/scorpionSfx';
 
 // All effects remain quieter than the narrator. Emphasis is reserved for
@@ -6,12 +7,13 @@ const players=new Map();
 let narrating=false;
 let releaseTimer=null;
 
+subscribe(rebalance);
 function rebalance(){
   for(const [id,player] of players){
     const config=SCORPION_SFX[id]||{};
     const nominal=config.volume??0.25;
     const duck=config.emphasis?0.78:0.35;
-    try{player.volume=Math.min(1,nominal*(narrating?duck:1));}catch{}
+    try{player.volume=Math.min(1,nominal*preferences().volume*(narrating?duck:1));}catch{}
   }
 }
 export function setScorpionNarrationDucking(durationMs){

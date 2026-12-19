@@ -1,0 +1,58 @@
+<!doctype html><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sho Nel3b? · Opening marks</title>
+<style>
+@font-face{font-family:T;src:url(../../node_modules/@expo-google-fonts/tajawal/800ExtraBold/Tajawal_800ExtraBold.ttf)}
+*{box-sizing:border-box}body{background:#07172a;color:#fff1d7;font:18px T;margin:auto;max-width:1300px}header,footer{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;gap:8px}button{font:inherit;cursor:pointer;background:#163650;border:1px solid #30516b;border-radius:24px;color:inherit;padding:8px 16px}button.on{background:#31cfc0;color:#07172a}main{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;padding:8px}article{position:relative;cursor:zoom-in;overflow:hidden;border:1px solid #26455b;border-radius:22px;background:radial-gradient(#678bad25 1px,transparent 1px) 0 0/14px 14px,radial-gradient(ellipse at 50% 30%,#154257,#0b2037 72%)}svg{display:block;width:100%}footer{position:absolute;top:0;left:0;padding:11px 14px;color:#94b8ca;font-size:16px}article:hover{border-color:#26cfc3}dialog{border:none;background:#091b2f;border-radius:24px;width:min(94vw,900px);padding:0;color:inherit}dialog::backdrop{background:#030914eb}dialog article{cursor:zoom-out}dialog button{position:absolute;top:12px;right:12px}body.sheet header{display:none}.sheet article{border:0;border-radius:0}.sheet main{padding:0;gap:2px}.sheet footer{font-size:21px;color:#fff1d7}.sheet{max-width:none}@media(max-width:690px){main{grid-template-columns:1fr}header{font-size:15px}}
+</style>
+<header><span>PARTY NIGHT &nbsp; / &nbsp; 10 MARKS</span><div><button onclick="show(false)">عربي</button> <button onclick="show(true)">English</button></div></header>
+<main></main><dialog onclick="this.close()"></dialog>
+<script>
+const ink='#061226',sea='#24d3bf',gold='#f2bc65',cream='#fff1d7',red='#ff7958'
+const paint={mint:['#aefff3','#34ddcb','#14b4a9','#058383'],ivory:['#ffffff','#fff3d9','#ffe5b9','#eeb570'],amber:['#fff4b1','#ffcf71','#ed9041','#a74c22'],coral:['#ffc38a','#ff8354','#e64d35','#ac2b20'],blue:['#b1faff','#42baff','#297dcc','#104678'],deep:['#27516c','#15354f','#0a243b','#07162a']}
+function logo(i,en){
+ const url=k=>'url(#p'+i+k+')', grad=k=>'<linearGradient id="p'+i+k+'" x2="0" y2="1">'+paint[k].map((c,j)=>'<stop offset="'+[0,.36,.76,1][j]+'" stop-color="'+c+'"/>').join('')+'</linearGradient>'
+ const group=(x,y,a,s,v)=>'<g transform="translate('+x+' '+y+') rotate('+a+') scale('+s+')">'+v+'</g>'
+ const path=(d,c,w=0,b=ink)=>'<path d="'+d+'" fill="'+c+'" stroke="'+b+'" stroke-width="'+w+'"/>'
+ const dot=(x,y,r,c,w=0,b=ink)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+c+'" stroke="'+b+'" stroke-width="'+w+'"/>'
+ const shine=(x,y,s=1)=>group(x,y,0,s,path('M0-18 Q2-2 14 0 Q2 2 0 18 Q-2 2 -14 0 Q-2-2 0-18',cream))
+ function card(x,y,a,s,k,h){
+ const rect=(d,c,w,b)=>'<rect x="'+(-49+d)+'" y="'+(-66+d)+'" width="'+(98-2*d)+'" height="'+(132-2*d)+'" rx="'+(14-d*.6)+'" fill="'+c+'" stroke="'+b+'" stroke-width="'+w+'"/>'
+ const face=['M-40 56Q-39 27-13 17L-11 10Q-20 6-20-5L-25-8L-21-16L-21-22Q-16-40 3-37Q25-37 23-13Q22 1 13 10L16 19Q40 29 40 56Z M-22-16Q-36-17-26-30Q-31-39-17-40Q-15-52-2-47Q9-54 15-43Q28-44 27-30Q36-25 23-9Z','M-41 57L-34 29L-16 18L-29 4L-12 7L-13 2L-21 0L-20-7L-26-10L-18-22L21-18L15 0L31-5L19 18L39 28L41 57Z M-33-26L-21-29L-13-50L4-47L15-49L22-26Q48-15 16-16L-27-21Z','M-40 56Q-36 27-15 22L-13 9Q-25-3-22-21L-28-28L-21-29L-25-38L-14-37L-16-44L-4-41Q8-52 22-38L30-36L22-27L21-16L26-8L21-6L19 5L10 7L12 16L26 12L22 24Q40 35 40 56Z'][h]
+ return group(x,y,a,s,rect(0,ink,10,ink)+rect(1,url(k),4,i===4?cream:gold)+rect(7,'none',2,'#152639aa')+path(face,ink)+path(h===1?'M-20-28L22-25L21-29L-18-32Z M-12 34L17 10L-4 35Z':'M-21 26L10 43L-13 27Z',h===1?sea:gold)+dot(-34,-49,3,ink))
+ }
+ const deck=(x=300,y=103,s=1,spread=23,ks=['coral','ivory','mint'])=>group(x,y,0,s,card(-85,24,-spread,1,ks[0],0)+card(85,24,spread,1,ks[2],2)+card(0,0,0,1.06,ks[1],1))
+ const pawn=(x,y,a,s)=>group(x,y,a,s,path('M-10-13Q-11 5-27 17Q-34 27-23 31Q0 40 24 31Q35 25 26 17Q12 4 11-13Z',url('coral'),7)+path('M-25 19Q0 27 25 19','none',3,gold)+dot(0,-26,20,url('coral'),6)+path('M-12-27Q-9-39 1-38','none',4,cream)+path('M-15-6Q0-2 15-6','none',4,gold))
+ const die=(x,y,a,s)=>group(x,y,a,s,path('M-36-19Q-39-26-29-30L-5-41Q0-43 6-40L32-28Q39-25 38-17L36 17Q36 24 28 27L5 39Q0 42-7 38L-32 23Q-36 21-36 16Z',url('ivory'),7)+path('M0-7L34-23L32 19L1 36Z','#e8a757')+path('M-34-23L0-7L34-23M0-7V37','none',3,ink)+[-1,0,1].map(j=>dot(j*11,-24+j*2,4,ink)).join('')+dot(-25,-6,5,ink)+dot(-11,17,5,ink)+[9,25].map(j=>dot(j,2-j*.42,4,ink)+dot(j,21-j*.42,4,ink)).join(''))
+ const word=(txt,x,y,width,k,a=0,edge=ink,lift=8)=>{
+ const ctx=document.createElement('canvas').getContext('2d');ctx.font='100px T';ctx.direction=en?'ltr':'rtl';let m=ctx.measureText(txt),z=width/m.width
+ const layer=(dy,w,c)=>'<text x="0" y="'+((m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/2+dy/z)+'" font-size="100" fill="'+c+'" stroke="'+c+'" stroke-width="'+w/z+'" paint-order="stroke" text-anchor="middle" direction="'+ctx.direction+'">'+txt+'</text>'
+ return group(x,y,a,z,layer(lift,24,edge)+layer(0,24,edge)+layer(lift,4,k==='mint'?'#006b72':'#b96336')+layer(0,1,url(k)))
+ }
+ const first=en?'Sho':'شو',last=en?'Nel3b?':'نلعب؟',all=en?'Sho Nel3b?':'شو نلعب؟'
+ const rays=(x,y,sz,c)=>group(x,y,0,sz,Array.from({length:12},(_,j)=>group(0,0,30*j,1,path('M-6-135L0-165L6-135Z',c))).join(''))
+ const arc=(x,y,r,c,w)=>dot(x,y,r,'none',w,c)
+ let v=''
+ const two=(y,w,z,w2,a=0,k='mint',l='ivory',x=300,x2=300)=>word(first,x,y,w,k,a)+word(last,x2,z,w2,l,a)
+ const burst=(x,y,s)=>group(x,y,0,s,[-1,1].map(t=>group(0,0,0,t+' 1',path('M118-44Q185-102 190-73Q194-55 118-44M135-25Q204-49 200-25Q198-8 135-25M127 6Q178-1 176 18Q170 34 127 6',url('amber'),5))).join(''))
+ switch(i){
+ case 1:v=burst(300,155,1.06)+deck(300,96,.92,19,['ivory','ivory','ivory'])+die(458,174,18,1.15)+pawn(483,265,18,1.26)+two(185,200,296,332,-3)+shine(152,218)+shine(394,54,.7);break
+ case 2:v=arc(300,192,151,sea,6)+arc(300,192,141,'#0b6572',3)+deck(300,133,1.24,28)+word(all,300,256,475,'ivory',-5)+die(259,337,-12,.78)+pawn(334,333,12,.9)+shine(78,185)+shine(495,116);break
+ case 3:v=dot(300,210,164,ink,6,gold)+arc(300,210,153,sea,3)+deck(300,107,.78,21,['mint','ivory','mint'])+two(184,159,280,248,0,'ivory','mint')+pawn(455,199,13,1.08)+die(143,200,-9,1)+shine(300,367,.7);break
+ case 4:v=deck(298,140,1.42,16,['blue','mint','coral'])+word(all,300,273,454,'ivory')+path('M154 344 Q306 311 446 336Q321 334 154 344',sea)+die(96,168,-18,.93)+pawn(505,157,14,1.16)+shine(440,63);break
+ case 5:v=group(295,203,-9,1,path('M-233 82L-199 27L-252 27L-160-40L-202-57L-79-80L8-164L43-92L185-131L165-52L251-28L182 27L209 92L74 81L52 152L-36 99L-158 141L-129 89Z','#08787d',7))+deck(180,132,.68,27)+die(123,251,-20,1.34)+pawn(502,194,18,1.22)+two(143,184,271,331,-9,'amber','ivory',373,314)+shine(140,95)+shine(384,345);break
+ case 6:v=deck(300,106,1.04,34,['mint','amber','mint'])+word(all,300,222,450,'mint',0)+path('M132 296Q300 351 468 296Q305 384 132 296',gold,4)+pawn(300,333,0,1)+die(114,307,-21,.83)+shine(484,295);break
+ case 7:v=deck(300,160,1.46,24,['coral','ivory','blue'])+two(226,151,314,274,0,'mint','ivory')+die(112,289,-16,1.11)+pawn(489,282,12,1.22)+shine(100,100)+shine(497,87,.8);break
+ case 8:v=group(300,213,0,1,arc(0,0,146,gold,4)+rays(0,0,1.08,gold))+deck(300,113,.97,23,['amber','mint','amber'])+two(189,192,294,306,4,'ivory','amber')+pawn(122,177,-14,1.28)+die(477,194,13,1.06)+shine(190,327);break
+ case 9:v=deck(300,193,1.24,40,['ivory','mint','ivory'])+word(all,300,306,425,'ivory',-2)+pawn(504,218,23,1.31)+die(107,182,-20,1.25)+shine(158,74,1.25)+shine(430,99,.7)+shine(480,81,1);break
+ case 10:v=burst(300,129,1.1)+deck(300,110,1.05,24,['coral','ivory','mint'])+two(191,194,294,308,-5,'mint','ivory',310,280)+die(102,205,-16,1)+pawn(488,230,17,1.35)+shine(438,335,1.2)+shine(204,45,.7);break
+ }
+ return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 420" stroke-linejoin="round" stroke-linecap="round" aria-label="'+all+'"><defs>'+Object.keys(paint).map(grad).join('')+'</defs><g style="filter:drop-shadow(0px 6px 0px #040d1c88)">'+v+'</g></svg>'
+}
+const main=document.querySelector('main'),dialog=document.querySelector('dialog')
+function show(en){
+ document.querySelectorAll('header button').forEach((b,i)=>b.classList.toggle('on',i===+en))
+ main.innerHTML=Array.from({length:10},(_,j)=>'<article tabindex="0">'+logo(j+1,en)+'<footer>'+String(j+1).padStart(2,'0')+'</footer></article>').join('')
+ main.querySelectorAll('article').forEach(a=>{a.onclick=()=>{dialog.innerHTML=a.outerHTML+'<button>×</button>';dialog.showModal()};a.onkeydown=e=>{if(e.key==='Enter')a.click()}})
+}
+document.fonts.load('100px T','شو نلعب؟ Sho Nel3b?').then(()=>show(location.hash==='#en'))
+</script>
+

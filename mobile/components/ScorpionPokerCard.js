@@ -1,4 +1,5 @@
 import {profiles} from './CharacterAvatar';
+import {usePreferences} from '../services/partyPreferences';
 import React, { useEffect, useRef } from 'react';
 import { Animated, Image, StyleSheet, View } from 'react-native';
 import { ArabicText } from './ArabicText';
@@ -9,9 +10,10 @@ import { getScorpionRole,SCORPION_ROLES } from '../constants/scorpionAssets';
 // The server never sends other players' cards until RESULT. Front artwork is
 // rendered only for an authorized private reveal, observation, or final result.
 export function ScorpionPokerCard({ roleId, variant = 0, width, faceUp = false, instant = false }) {
+  const {reducedMotion}=usePreferences();
   const flip = useRef(new Animated.Value(faceUp ? 1 : 0)).current;
   useEffect(() => {
-    if (instant) {
+    if (instant||reducedMotion) {
       flip.setValue(faceUp ? 1 : 0);
       return;
     }
@@ -22,7 +24,7 @@ export function ScorpionPokerCard({ roleId, variant = 0, width, faceUp = false, 
     });
     animation.start();
     return () => animation.stop();
-  }, [faceUp, flip, instant]);
+  }, [faceUp, flip, instant,reducedMotion]);
   const index=Math.max(0,SCORPION_ROLES.findIndex(r=>r.id===roleId));
   const art=profiles[(index+variant)%profiles.length];
   const backRotation = flip.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '180deg'] });

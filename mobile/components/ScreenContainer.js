@@ -20,7 +20,7 @@ export function ScreenContainer({ children, scroll = true, scrollRef, contentSty
   ) : <View style={[styles.fixedContent, adaptivePadding, contentStyle]}>{children}</View>;
   return (
     <View style={styles.background}>
-      <Scene shade={.22}/>
+      <Scene/>
       <SafeAreaView style={styles.safeArea} edges={bleed?['top','right','left']:['top','right','bottom','left']}>
         {keyboard ? (
           <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.keyboard}>
@@ -32,7 +32,7 @@ export function ScreenContainer({ children, scroll = true, scrollRef, contentSty
   );
 }
 const styles = StyleSheet.create({
-  background: { flex: 1, backgroundColor: colors.cream },
+  background: { flex: 1, backgroundColor: colors.ink },
   safeArea: { flex: 1 },
   keyboard: { flex: 1 },
   scrollContent: { flexGrow: 1, width: '100%', maxWidth: '100%', minWidth: 0, padding: spacing.lg, paddingBottom: spacing.xxl + 20, boxSizing:'border-box' },

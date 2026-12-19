@@ -1,4 +1,4 @@
-// Midnight courtyard
+// Party Night
 export const colors = Object.freeze({
   plum: '#091628',
   coral: '#ed654c',
@@ -6,8 +6,8 @@ export const colors = Object.freeze({
   cream: '#fff1d7',
   ink: '#091628',
   inkSoft: '#142943',
-  panel: '#091628',
-  panelRaised: '#1c3047',
+  panel: '#122e46',
+  panelRaised: '#193951',
   paper: '#fff1d7',
   paperMuted: '#F8DFB4',
   white: '#fff1d7',
@@ -25,17 +25,17 @@ export const colors = Object.freeze({
   assassin: '#091628',
   success: '#e9ba72',
   danger: '#ed654c',
-  muted: '#EED7B5',
+  muted: '#bfcbd8',
   inkMuted: '#49536a',
-  line: 'rgba(255,240,207,0.34)',
+  line: '#8bc2df44',
   paperLine: 'rgba(53,19,38,0.25)',
   shadow: '#091628',
-  overlay: 'rgba(28,9,19,0.86)',
+  overlay: '#010a19b8',
 });
 export const teamColor = team => team === 'RED' ? colors.coral : colors.teamBlue;
 export const cardColor = type => ({
-  RED: colors.coral,
-  BLUE: colors.teamBlue,
+  RED: '#ff906f',
+  BLUE: '#7dc3ff',
   NEUTRAL: colors.neutral,
   ASSASSIN: colors.plum,
 }[type] || colors.cream);

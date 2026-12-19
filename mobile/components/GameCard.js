@@ -1,3 +1,4 @@
+import {usePreferences} from '../services/partyPreferences';
 import {Image} from 'react-native';
 import {profiles} from './CharacterAvatar';
 import React, { memo, useEffect, useMemo, useRef } from 'react';
@@ -10,9 +11,10 @@ import { radius, shadow } from '../theme/layout';
 
 export const CARD_SUSPENSE_MS = 900;
 
-export const GameCard = memo(function GameCard({ card, slot=0,gap=0,deal=false,width, disabled, selecting, onPress }) {
+export const GameCard = memo(function GameCard({ card, slot=0,picked=false,gap=0,deal=false,width, disabled, selecting, onPress }) {
   // Fan the stack out once, without restarting on clue or score updates.
-  const animateEntry=useRef(deal).current;
+  const {reducedMotion}=usePreferences();
+  const animateEntry=useRef(deal&&!reducedMotion).current;
   const entry=useRef(new Animated.Value(animateEntry?0:1)).current;
   useEffect(()=>{
     if(!animateEntry)return;
@@ -32,7 +34,7 @@ export const GameCard = memo(function GameCard({ card, slot=0,gap=0,deal=false,w
   const identityTextColor = cardTextColor(card.type);
 
   useEffect(() => {
-    if (!selecting || card.revealed) return undefined;
+    if (reducedMotion || !selecting || card.revealed) return undefined;
     const driver = { x: 0, rotation: 0, scale: 1 };
     const sync = () => {
       shakeX.setValue(driver.x);
@@ -61,7 +63,7 @@ export const GameCard = memo(function GameCard({ card, slot=0,gap=0,deal=false,w
 
   useEffect(() => {
     let tween;
-    if (card.type && !hadIdentity.current) {
+    if (!reducedMotion && card.type && !hadIdentity.current) {
       const driver = { value: 0 };
       reveal.setValue(0);
       tween = gsap.to(driver, {
@@ -82,7 +84,7 @@ export const GameCard = memo(function GameCard({ card, slot=0,gap=0,deal=false,w
   // An actual 3D turn with a slight spring landing when a word is revealed.
   // Only animate NEW reveals; joining/reconnecting players see settled cards.
   useEffect(() => {
-    if (card.revealed && !wasRevealed.current) {
+    if (!reducedMotion && card.revealed && !wasRevealed.current) {
       flip.setValue(0);
       Animated.sequence([
         Animated.timing(flip, { toValue: 1, duration: 440, useNativeDriver: true }),
@@ -108,19 +110,20 @@ export const GameCard = memo(function GameCard({ card, slot=0,gap=0,deal=false,w
   return (
     <Animated.View style={{ width, transform: [
       {translateX:from((slot%5-2)*(width+gap))},
-      {translateY:from((2-Math.floor(slot/5))*(Math.max(38,width*.71)+gap))},
+      {translateY:from((2-Math.floor(slot/5))*(Math.max(38,width*.82)+gap))},
       { translateX: shakeX }, { rotate }, { rotateY: flipY }, { scale }] }}>
       <Pressable
-        testID="word-card" accessibilityRole="button"
+        testID="word-card" aria-pressed={card.revealed||picked} accessibilityRole="button"
         accessibilityLabel={`${card.word}${card.revealed ? '، مكشوفة' : ''}`}
-        accessibilityState={{ disabled: disabled || card.revealed, selected: card.revealed }}
+        accessibilityState={{ disabled: disabled || card.revealed, selected: card.revealed||picked }}
         disabled={disabled || card.revealed}
         onPress={() => onPress(card.id)}
         style={({ pressed }) => [
           styles.card,
-          { width, height: Math.max(38, width * 0.71) },
+          { width, height: Math.max(38, width * 0.82) },
           (disabled || card.revealed) && !card.revealed && !card.type && styles.disabled,
           card.revealed && styles.revealedCard,
+          picked&&{backgroundColor:'#adf9ef',borderColor:'#19bdae',borderWidth:3},
           pressed && styles.pressed,
         ]}
       >
@@ -169,13 +172,13 @@ export const GameCard = memo(function GameCard({ card, slot=0,gap=0,deal=false,w
 });
 
 const styles = StyleSheet.create({
-  trim:{position:'absolute',left:3,right:3,top:3,bottom:3,borderRadius:6,borderWidth:1},
+  trim:{position:'absolute',left:3,right:3,top:3,bottom:3,borderRadius:6,borderWidth:0},
   card: {
     overflow: 'hidden',
-    borderRadius: radius.sm,
-    borderWidth: 2,
+    borderRadius: 14,
+    borderWidth: 1,
     borderBottomWidth: 4,
-    borderColor: '#ba9662',
+    borderColor: '#b89965',
     backgroundColor: '#fff2d9',
     alignItems: 'center',
     justifyContent: 'center',

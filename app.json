@@ -44,7 +44,7 @@
       "package": "com.arabiccodenames.game",
       "adaptiveIcon": {
         "backgroundColor": "#071528",
-        "foregroundImage": "./assets/midnight/app.png"
+        "foregroundImage": "./assets/midnight/adaptive.png"
       },
       "permissions": [
         "CAMERA"

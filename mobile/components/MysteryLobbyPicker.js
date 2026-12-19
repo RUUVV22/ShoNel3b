@@ -42,10 +42,10 @@ export function MysteryLobbyPicker({players,viewerId,onSelect,busy}){
  </View>;
 }
 const styles=StyleSheet.create({
- section:{padding:14,borderRadius:19,backgroundColor:colors.plum,gap:12},
- title:{color:colors.mustard,fontSize:21},help:{color:colors.cream,fontSize:13},
+ section:{padding:14,borderRadius:23,backgroundColor:colors.panel,gap:12},
+ title:{color:colors.cream,fontSize:21},help:{color:colors.cream,fontSize:13},
  grid:{flexDirection:'row-reverse',flexWrap:'wrap',gap:7,justifyContent:'space-between'},
- card:{backgroundColor:colors.cream,borderColor:colors.mustard,borderWidth:3,borderBottomWidth:6,borderRadius:15,padding:6,alignItems:'center',minHeight:162,gap:2},
- selected:{borderColor:colors.coral,backgroundColor:'#FCE0AB'},taken:{opacity:.45},
- picture:{height:96,width:96,borderRadius:48},name:{color:colors.plum,fontSize:16},role:{color:colors.inkMuted,fontSize:11,textAlign:'center'},
+ card:{backgroundColor:colors.panelRaised,borderColor:colors.line,borderWidth:2,borderBottomWidth:4,borderRadius:23,padding:6,alignItems:'center',minHeight:162,gap:2},
+ selected:{borderColor:colors.blue,backgroundColor:'#104849'},taken:{opacity:.45},
+ picture:{height:96,width:96,borderRadius:48},name:{color:colors.cream,fontSize:16},role:{color:colors.muted,fontSize:11,textAlign:'center'},
 });

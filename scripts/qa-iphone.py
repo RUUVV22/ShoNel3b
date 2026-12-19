@@ -25,17 +25,24 @@ with sync_playwright() as pw:
             covers = [page.get_by_role("button",name=name,exact=True).bounding_box() for name in
                       ["ليلة العقارب","مين وراها","كود نيمز","سباق الصور","أُرسمها"]]
             print(engine,w,[(int(b["x"]),int(b["y"])) for b in covers])
+            assert page.get_by_test_id('game-range').evaluate_all(
+                'nodes=>nodes.length===5 && nodes.every(e=>e.scrollWidth<=e.clientWidth+1)'
+            ),(engine,w,'player counts')
             menu=page.get_by_test_id("menu-scroll")
             assert abs(menu.evaluate("el=>el.getBoundingClientRect().bottom")-h)<1
-            assert page.evaluate("""h=>Array.from(document.images).some(img=>{
+            assert page.evaluate("""h=>Array.from(document.querySelectorAll("[data-testid=party-scene]")).some(img=>{
                 const rect=img.getBoundingClientRect();
-                return img.complete && rect.top<=0 && rect.bottom>=h-1 && rect.width>=innerWidth-1;
+                return getComputedStyle(img).backgroundImage.includes("radial-gradient") && rect.top<=0 && rect.bottom>=h-1 && rect.width>=innerWidth-1;
             })""",h)
             page.screenshot(path=out/f"{engine}-{w}.png")
-            assert len(set(b["y"] for b in covers)) == (1 if w>h else 5)
+            assert len(set(b["y"] for b in covers)) == (1 if w>h else 3)
             action=page.get_by_role("button",name="أنشئ غرفة للّمة").bounding_box()
             assert (action['y']>covers[0]['y']) == (w>h)
             if w>h:
+                join=page.get_by_role("button",name="انضم للشِلّة").bounding_box()
+                shelf_bottom=max(b['y']+b['height'] for b in covers)
+                assert min(action['y'],join['y'])-shelf_bottom>=16,(engine,w,h,'room gap')
+                assert abs(action['y']-join['y'])<1
                 # Verify overflow and sideways navigation without adding fake games to the app.
                 shelf=page.get_by_test_id('game-shelf')
                 assert shelf.evaluate('''s=>{
@@ -64,6 +71,8 @@ with sync_playwright() as pw:
                 session.send("Input.synthesizePinchGesture",dict(x=w//2,y=h//2,scaleFactor=1.8,gestureSourceType="touch"))
                 assert page.evaluate("visualViewport.scale")==1
                 if w==390:
+                    page.set_viewport_size(dict(width=390,height=650))
+                    page.wait_for_timeout(450)
                     scrolled = "Array.from(document.querySelectorAll('#root *')).some(el => el.scrollTop>10)"
                     assert not page.evaluate(scrolled)
                     for y in range(600, 300, -20):
@@ -73,6 +82,7 @@ with sync_playwright() as pw:
                     session.send("Input.dispatchTouchEvent",dict(type="touchEnd",touchPoints=[]))
                     page.wait_for_function(scrolled,timeout=2500)
                 session.detach()
+        page.set_viewport_size(dict(width=390,height=844))
         page.get_by_role("button",name="أنشئ غرفة للّمة").tap()
         page.locator("input").first.wait_for(timeout=4000)
         # Simulate the standalone iPhone reporting a viewport 55px short.
@@ -85,6 +95,8 @@ with sync_playwright() as pw:
         app.set_viewport_size(dict(width=393,height=852))
         app.wait_for_timeout(400)
         assert abs(menu.evaluate("el=>el.getBoundingClientRect().bottom")-852)<1
+        page.close()
+        app.close()
         # Resize one session repeatedly, including split windows and desktop.
         for touch,sizes in [(True,[(320,568),(568,320),(360,800),(800,360),(375,667),(667,375),
                                     (430,932),(932,430),(540,720),(720,540),(768,1024),(1024,768),
@@ -93,7 +105,11 @@ with sync_playwright() as pw:
             view=browser.new_page(is_mobile=touch,has_touch=touch)
             view.add_init_script('''window.clips=[];
               const play=HTMLMediaElement.prototype.play;
-              HTMLMediaElement.prototype.play=function(){return play.call(this).then(()=>clips.push(this.currentSrc.split('/').pop().split('.')[0]))}''')
+              // WebKit can finish a short effect without dispatching "playing".
+              HTMLMediaElement.prototype.play=function(){
+                this.addEventListener('ended',()=>clips.push(this.currentSrc.split('/').pop().split('.')[0]),{once:true});
+                return play.call(this)
+              }''')
             view.goto("http://127.0.0.1:3001")
             scroll=view.get_by_test_id('menu-scroll')
             scroll.wait_for(timeout=12000)
@@ -103,9 +119,9 @@ with sync_playwright() as pw:
                 assert scroll.evaluate('''el=>{
                   const r=el.getBoundingClientRect();
                   return Math.abs(r.bottom-innerHeight)<1 && r.left>=-1 && r.right<=innerWidth+1 &&
-                   Array.from(document.images).some(im=>{
+                   Array.from(document.querySelectorAll("[data-testid=party-scene]")).some(im=>{
                      const b=im.getBoundingClientRect();
-                     return im.complete && b.top<=0 && b.left<=0 && b.right>=innerWidth-1 && b.bottom>=innerHeight-1;
+                     return getComputedStyle(im).backgroundImage.includes("radial-gradient") && b.top<=0 && b.left<=0 && b.right>=innerWidth-1 && b.bottom>=innerHeight-1;
                    });
                 }'''),(engine,w,h)
                 scroll.evaluate('el=>el.scrollTop=el.scrollHeight')
@@ -113,19 +129,27 @@ with sync_playwright() as pw:
                 assert bottom['y']+bottom['height']<=h+1,(engine,w,h,bottom)
                 scroll.evaluate('el=>el.scrollTop=0')
             print(engine,'responsive',len(sizes),'passed')
+            def press(label):
+                control=view.get_by_role('button',name=label,exact=True)
+                control.scroll_into_view_if_needed()
+                if touch:
+                    control.tap()
+                else:
+                    control.click()
             view.evaluate('clips.length=0')
-            view.get_by_role('button',name='سباق الصور',exact=True).click()
-            view.wait_for_timeout(300)
-            view.get_by_role('button',name='الإعدادات',exact=True).click()
+            press('سباق الصور')
+            view.wait_for_function('clips.length===1',timeout=3000)
+            press('الإعدادات')
+            view.get_by_role('button',name='إغلاق',exact=True).wait_for(timeout=3500)
             view.wait_for_function('clips.length>=2',timeout=3000)
             assert view.evaluate('clips')==['menuCard','menuPress'],view.evaluate('clips')
-            view.get_by_role('button',name='إغلاق',exact=True).click()
-            view.wait_for_timeout(400)
-            view.get_by_role('button',name='كتم الصوت',exact=True).click()
+            press('إغلاق')
+            view.wait_for_timeout(800)
+            press('كتم الصوت')
             view.wait_for_timeout(300)
             view.evaluate('clips.length=0')
-            view.get_by_role('button',name='سباق الصور',exact=True).click()
-            view.wait_for_timeout(350)
+            press('سباق الصور')
+            view.wait_for_timeout(800)
             assert not view.evaluate('clips')
             view.close()
         browser.close()

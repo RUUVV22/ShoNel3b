@@ -39,7 +39,7 @@ export function HowToPlayScreen({ navigation }) {
         ))}
       </View>
       <View style={styles.tip}>
-        <Ionicons name="sparkles" size={20} color={colors.gold} />
+        <Ionicons name="bulb-outline" size={20} color={colors.gold} />
         <ArabicText style={styles.tipText}>نصيحة: فكّر في العلاقة بين الكلمات، لا في الكلمة الأقرب فقط.</ArabicText>
       </View>
     </ScreenContainer>
@@ -47,15 +47,15 @@ export function HowToPlayScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  hero: { padding: spacing.lg, borderRadius: radius.lg, backgroundColor: colors.plum, borderWidth: 2, borderBottomWidth: 6, borderColor: colors.plum, marginBottom: spacing.lg },
+  hero: { padding: spacing.lg, borderRadius: radius.lg, backgroundColor: colors.panel, borderWidth: 2, borderBottomWidth: 4, borderColor: colors.plum, marginBottom: spacing.lg },
   heroTitle: { color: colors.gold, fontSize: 25 },
   heroText: { color: colors.paperMuted, fontSize: 14, lineHeight: 24, marginTop: spacing.sm },
   steps: { gap: spacing.md },
-  step: { flexDirection: 'row-reverse', gap: spacing.md, padding: spacing.md, borderRadius: radius.md, borderWidth: 2, borderBottomWidth: 5, borderColor: colors.plum, backgroundColor: colors.cream },
+  step: { flexDirection: 'row-reverse', gap: spacing.md, padding: spacing.md, borderRadius: 23, borderWidth: 2, borderBottomWidth: 5, borderColor: colors.line, backgroundColor: colors.panel },
   iconShell: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.mustard, borderWidth: 1, borderColor: colors.plum },
   copy: { flex: 1 },
-  stepTitle: { fontSize: 16, color: colors.plum },
-  stepText: { color: colors.inkMuted, fontSize: 13, lineHeight: 21, marginTop: 2 },
-  tip: { flexDirection: 'row-reverse', alignItems: 'center', gap: spacing.sm, padding: spacing.md, marginTop: spacing.lg, borderRadius: radius.md, borderWidth: 2, borderColor: colors.plum, backgroundColor: colors.mustard },
+  stepTitle: { fontSize: 16, color: colors.cream },
+  stepText: { color: colors.muted, fontSize: 13, lineHeight: 21, marginTop: 2 },
+  tip: { flexDirection: 'row-reverse', alignItems: 'center', gap: spacing.sm, padding: spacing.md, marginTop: spacing.lg, borderRadius: 23, borderWidth: 2, borderColor: colors.plum, backgroundColor: colors.mustard },
   tipText: { flex: 1, color: colors.plum, fontSize: 13 },
 });

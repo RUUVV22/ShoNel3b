@@ -1,3 +1,4 @@
+import {usePreferences} from '../services/partyPreferences';
 import React, { useEffect, useRef } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
 import { gsap } from 'gsap';
@@ -8,6 +9,7 @@ import { colors, teamColor } from '../theme/colors';
 import { radius, shadow, spacing } from '../theme/layout';
 
 export function TurnTransitionOverlay({ team }) {
+  const {reducedMotion}=usePreferences();
   const progress = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
@@ -16,13 +18,14 @@ export function TurnTransitionOverlay({ team }) {
     const sync = () => progress.setValue(driver.value);
     progress.setValue(0);
     soundService.play('turn');
+    if(reducedMotion)return;
     const timeline = gsap.timeline();
     timeline
       .to(driver, { value: 1, duration: 0.46, ease: 'back.out(1.8)', onUpdate: sync })
       .to(driver, { value: 1, duration: 0.82 })
       .to(driver, { value: 0, duration: 0.34, ease: 'power2.in', onUpdate: sync });
     return () => timeline.kill();
-  }, [progress, team]);
+  }, [progress, team,reducedMotion]);
 
   const translateY = progress.interpolate({ inputRange: [0, 1], outputRange: [-90, 0] });
   const scale = progress.interpolate({ inputRange: [0, 1], outputRange: [0.86, 1] });

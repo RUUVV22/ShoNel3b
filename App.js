@@ -51,5 +51,5 @@ export default function App() {
 }
 
 const styles = StyleSheet.create({
-  loading: { flex: 1, backgroundColor: colors.cream },
+  loading: { flex: 1, backgroundColor: colors.ink },
 });

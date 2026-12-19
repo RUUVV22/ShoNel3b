@@ -1,3 +1,5 @@
+import {ConfirmSheet} from '../components/PartySheet';
+import {GameMenu} from '../components/GameMenu';
 import {IconKey,DockButton,SoundKey,Divider,mid} from '../components/Midnight';
 import {useLayoutChoice} from '../components/LayoutChoice';
 import React,{useState,useEffect} from 'react';
@@ -78,7 +80,7 @@ function PanelModal({visible,close,children}){
  return visible?<View style={[StyleSheet.absoluteFill,{zIndex:100}]}>
   <View style={st.modalBackground}><ScrollView contentContainerStyle={st.modalScroll}>
     <View style={st.modalPanel}><Pressable accessibilityRole="button" accessibilityLabel="إغلاق" onPress={close} style={st.close}>
-     <Ionicons name="close-circle" size={29} color={'#dfb974'}/>
+     <Ionicons name="close-circle" size={29} color={colors.cream}/>
     </Pressable>{children}</View>
   </ScrollView></View>
  </View>:null;
@@ -113,6 +115,7 @@ function InvestigationCue({active}){
 }
 
 export function MysteryScreen({navigation,viewport}){
+ const [confirmCase,setConfirmCase]=React.useState(null);
   const layout=useLayoutChoice('Mystery');
  const {language,t}=useLanguage();
  const {gameState,actions,busyAction}=useGame();
@@ -178,11 +181,8 @@ export function MysteryScreen({navigation,viewport}){
  };
  const closeCase=()=>{
    const message=t('تنهي التحقيق وترجع كل اللاعبين للّمة؟','End this case for everyone?');
-   if(Platform.OS==='web'){
-     if(window.confirm(message)) actions.closeCase();
-   } else Alert.alert(t('إنهاء التحقيق','End case'),message,[
-     {text:t('إلغاء','Cancel'),style:'cancel'},{text:t('تأكيد','Confirm'),onPress:actions.closeCase}
-   ]);
+   setEvents(false);
+   setConfirmCase({title:t('إنهاء التحقيق','End case'),message,accept:actions.closeCase,danger:true});
  };
  const roster=<View style={st.roster}>
   {game.players.map(id=>{
@@ -195,7 +195,7 @@ export function MysteryScreen({navigation,viewport}){
     </View>;
   })}
  </View>;
- const board=<View style={st.boardArea}>
+ const board=<View style={[st.boardArea,{borderRadius:23,overflow:'hidden'}]}>
   <MysteryBoard setWalking={setWalking} focus={focus} game={game} disabled={!active||game.phase!=='MOVE'||busy}
     onPreview={(tile,confirm)=>send(confirm?{action:'move'}:{action:'preview',destination:tile})}/>
  </View>;
@@ -234,7 +234,7 @@ export function MysteryScreen({navigation,viewport}){
       :<ArabicText style={st.turnHelp}>{t('بنستنى ','Waiting for ')}{playerName(game.pendingResponderId)}{t(' يعرض الدليل بسرية.',' to reveal evidence privately.')}</ArabicText>}
     </View>:null}
   {active&&['POST_SUGGEST','TURN_END'].includes(game.phase)?<PrimaryButton title={t('أنهِ دوري','End turn')} disabled={busy} onPress={()=>send({action:'end'})}/>:null}
-  {canAccuse?<PrimaryButton compact variant="gold" title={t('اتهام نهائي','Final accusation')} onPress={()=>setAccOpen(true)}/>:null}
+  {canAccuse?<PrimaryButton compact variant="ghost" title={t('اتهام نهائي','Final accusation')} onPress={()=>setAccOpen(true)}/>:null}
   {me&&!game.mayAccuse?<ArabicText style={st.warning}>{t('فقدت حق الاتهام، بس بتقدر تكشف الأدلة.','You can no longer accuse, but you must still disprove suggestions.')}</ArabicText>:null}
   {isHost&&game.canRecover?<PrimaryButton compact variant="ghost" title={t('تجاوز إجراء لاعب منقطع','Recover disconnected player action')} disabled={busy} onPress={()=>send({action:'recover'})}/>:null}
  </View>;
@@ -259,18 +259,16 @@ export function MysteryScreen({navigation,viewport}){
  ];
  return <View style={{flex:1,overflow:'hidden'}}>
    <View style={{height:bar,paddingHorizontal:7,alignItems:'center',flexDirection:'row',gap:6}}>
-     <IconKey label="العودة" icon="arrow-forward" onPress={navigation.goBack} size={compact?36:44}/>
-     <View style={{flex:1}}/>
+     <GameMenu navigation={navigation}/>
+     <ArabicText weight="extraBold" style={[mid.title,{fontSize:22,flex:1}]}>{t('مين وراها','Who did it?')}</ArabicText>
      {tools.slice(3).map(([icon,title,action])=><IconKey key={icon} label={title} icon={icon} onPress={action} size={compact?36:42}/>)}
-     <SoundKey size={compact?36:42}/>
    </View>
    {game.phase==='RESULT'?<ScrollView contentContainerStyle={{padding:14}}>{result}</ScrollView>:<>
      <View style={{flex:1,flexDirection:narrow?'column':layout.compact?'row':'row-reverse',alignItems:'center',justifyContent:'center',gap:6}}>
        <View style={{width:boardWidth}}>{board}</View>
-       <ScrollView key={game.phase+game.turnsTaken+Boolean(game.preview)} style={[mid.panel,{padding:0,backgroundColor:'#091525f5',flexGrow:0,flexShrink:1,width:narrow?'98%':side,height:narrow?height-bar-boardWidth-8:height-bar-6}]}
+       <ScrollView key={game.phase+game.turnsTaken+Boolean(game.preview)} style={[{padding:0,backgroundColor:'transparent',flexGrow:0,flexShrink:1,width:narrow?'98%':side,height:narrow?height-bar-boardWidth-8:height-bar-6}]}
         contentContainerStyle={{flexGrow:1,justifyContent:'space-evenly',gap:compact?3:9,padding:compact?6:14,paddingBottom:22}}>
-         <ArabicText weight="extraBold" style={[mid.title,{fontSize:compact?23:Math.min(side*.14,49)}]}>مين وراها</ArabicText>
-         <Divider/>
+
          {roster}
          {focus&&<PrimaryButton compact title={t('الخريطة','Map')} icon="map-outline" onPress={()=>setFocus(null)}/>}
          {turnPanel}
@@ -281,6 +279,7 @@ export function MysteryScreen({navigation,viewport}){
        </ScrollView>
      </View>
      <InvestigationCue active={active&&game.phase==='SUGGEST'&&!walking}/>
+     <ConfirmSheet prompt={confirmCase} close={()=>setConfirmCase(null)}/>
      <PanelModal visible={eventsOpen} close={()=>setEvents(false)}>
        {events}
        {isHost&&<PrimaryButton compact title="إنهاء التحقيق والعودة للّمة" onPress={closeCase}/>}
@@ -325,34 +324,34 @@ const st=StyleSheet.create({
  portrait:{width:27,height:27,maxWidth:'100%',borderRadius:40,borderColor:'#78475C',borderWidth:2},
  rosterName:{maxWidth:'100%',fontSize:13,color:colors.cream},
  boardArea:{gap:9},
- turnPanel:{backgroundColor:'transparent',borderWidth:0,borderColor:'#dfb974',borderRadius:18,padding:9,gap:7},
- turnTitle:{textAlign:'center',fontSize:21,color:'#ffdd98',borderBottomWidth:1,borderColor:'#855731',paddingBottom:6},turnHelp:{fontSize:13,color:colors.cream,lineHeight:21},
+ turnPanel:{backgroundColor:colors.panel,borderWidth:0,borderColor:'#dfb974',borderRadius:18,padding:9,gap:7},
+ turnTitle:{textAlign:'center',fontSize:21,color:'#6fe2d2',borderBottomWidth:1,borderColor:colors.line,paddingBottom:6},turnHelp:{fontSize:13,color:colors.cream,lineHeight:21},
  warning:{fontSize:14,color:'#FFC38A',lineHeight:22},
  dice:{flexDirection:'row-reverse',alignItems:'center',justifyContent:'center',gap:9,flexWrap:'wrap'},
  die:{width:44,height:44},diceText:{fontSize:22,color:'#dfb974'},
- form:{gap:11},locationTag:{backgroundColor:'#dfb974',padding:10,borderRadius:10,fontSize:15,color:'#091628f5'},
+ form:{gap:11},locationTag:{backgroundColor:'#19bdae26',padding:10,borderRadius:20,fontSize:15,color:'#6fe2d2'},
  optionsWrap:{gap:7},caption:{fontSize:16,color:colors.cream},
  optionGrid:{flexDirection:'row-reverse',flexWrap:'wrap',gap:7},
- option:{minHeight:44,justifyContent:"center",borderColor:'#dfb974',borderWidth:2,backgroundColor:colors.cream,borderRadius:11,padding:9,minWidth:70,flexShrink:1},
- optionSelected:{backgroundColor:'#dfb974',borderColor:colors.coral},
- optionText:{fontSize:13,color:'#091628f5',textAlign:'center'},
+ option:{minHeight:44,justifyContent:"center",borderColor:colors.line,borderWidth:2,backgroundColor:colors.panelRaised,borderRadius:22,padding:9,minWidth:70,flexShrink:1},
+ optionSelected:{backgroundColor:'#104849',borderColor:colors.blue},
+ optionText:{fontSize:14,color:colors.cream,textAlign:'center'},
  choices:{flexDirection:'row-reverse',justifyContent:'center',gap:7,flexWrap:'wrap'},
  evidenceCard:{width:105,backgroundColor:'#112738',padding:5,borderRadius:12,borderWidth:2,borderColor:'#dfb974',alignItems:'center',gap:5},
  evidenceImage:{height:84,width:84,borderRadius:8},evidenceName:{fontSize:13,color:colors.cream,textAlign:'center'},
  actions:{flexDirection:'row-reverse',flexWrap:'wrap',alignItems:'center',justifyContent:'space-evenly',gap:7},
- menu:{flex:1,justifyContent:'center',minHeight:46,flexDirection:'row-reverse',gap:5,padding:4,backgroundColor:'#091628f5',borderRadius:10,alignItems:'center'},
+ menu:{flex:1,justifyContent:'center',minHeight:46,flexDirection:'row-reverse',gap:5,padding:4,backgroundColor:colors.panel,borderRadius:10,alignItems:'center'},
  menuText:{fontSize:13,color:colors.cream},
  handPanel:{padding:12,backgroundColor:colors.cream,borderRadius:15,borderWidth:2,borderColor:'#091628f5',gap:8},
  handHint:{fontSize:12,color:colors.inkMuted},
  events:{padding:14,borderRadius:15,borderWidth:2,borderColor:'#091628f5',backgroundColor:colors.cream,gap:7},
  eventText:{fontSize:13,color:'#091628f5',textAlign:'right'},
- result:{backgroundColor:'#091628f5',borderRadius:18,padding:20,gap:11},
+ result:{backgroundColor:colors.panel,borderRadius:18,padding:20,gap:11},
  resultArt:{width:'100%',height:170,borderRadius:14},
  resultTitle:{color:'#dfb974',fontSize:27,textAlign:'center'},
  resultText:{color:colors.cream,fontSize:17,textAlign:'center'},
- modalBackground:{flex:1,justifyContent:'center',backgroundColor:'#21131ECC',padding:10},
+ modalBackground:{flex:1,justifyContent:'center',backgroundColor:colors.overlay,padding:10},
  modalScroll:{flexGrow:1,justifyContent:'center',alignItems:'center',paddingVertical:22},
- modalPanel:{width:'100%',maxWidth:650,borderColor:'#f8c544',borderWidth:3,shadowColor:'#ffd650',shadowRadius:7,shadowOpacity:1,shadowOffset:{width:0,height:0},backgroundColor:'#091628f5',padding:16,borderRadius:18,gap:12},
+ modalPanel:{width:'100%',maxWidth:650,backgroundColor:colors.panel,borderRadius:27,padding:16,gap:12,borderColor:'#8ccedb55',borderWidth:2},
  close:{alignSelf:'flex-start'},lessonText:{color:colors.cream,fontSize:18,lineHeight:29,textAlign:'right'},
  tutorialArt:{height:120,width:'100%',borderRadius:10},
 });

@@ -98,7 +98,7 @@ export function GameProvider({ children }) {
         }
         if (['INVALID_SESSION', 'ROOM_NOT_FOUND'].includes(response?.code)) {
           clearLocalSession();
-          showNotice(response.message);
+          showNotice(response.message,'expired');
         }
       });
     };
@@ -202,16 +202,16 @@ export function GameProvider({ children }) {
     await clearLocalSession();
   }, [clearLocalSession, emitAction]);
 
-  const createRoom = useCallback(async (name) => {
-    const response = await emitAction('room:create', { name });
+  const createRoom = useCallback(async (name, avatar) => {
+    const response = await emitAction('room:create', { name, avatar });
     if (response.ok) await persistJoinedSession(response, String(name).trim());
     return response;
   }, [emitAction, persistJoinedSession]);
 
-  const joinRoom = useCallback(async (roomCode, name) => {
+  const joinRoom = useCallback(async (roomCode, name, avatar) => {
     const normalizedRoomCode = String(roomCode || '').trim().toUpperCase();
     if (sessionRef.current?.roomCode === normalizedRoomCode) return { ok: true, resumed: true };
-    const response = await emitAction('room:join', { roomCode, name });
+    const response = await emitAction('room:join', { roomCode, name, avatar });
     if (response.ok) await persistJoinedSession(response, String(name).trim());
     return response;
   }, [emitAction, persistJoinedSession]);
@@ -239,6 +239,7 @@ export function GameProvider({ children }) {
   }, [muted]);
 
   const actions = useMemo(() => ({
+    reconnect:()=>socketRef.current?.connect(),
     createRoom,
     joinRoom,
     leaveRoom,

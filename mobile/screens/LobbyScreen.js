@@ -1,8 +1,11 @@
+import {PartySheet,ConfirmSheet} from '../components/PartySheet';
+import {surface} from '../theme/party';
+import {ScrollView} from 'react-native';
 import {GameHelp} from '../components/GameHelp';
 import {useLayoutChoice} from '../components/LayoutChoice';
 import {OrientationChoice} from '../components/GameStage';
 import React, { useEffect, useRef } from 'react';
-import { Alert, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { ScreenContainer } from '../components/ScreenContainer';
 import { GameHeader } from '../components/GameHeader';
@@ -18,12 +21,14 @@ import { MysteryLobbyPicker } from '../components/MysteryLobbyPicker';
 import { useGame } from '../context/GameContext';
 import { useLanguage } from '../context/LanguageContext';
 import { ROLE, STATUS, TEAM } from '../constants/game';
-import { colors, teamColor } from '../theme/colors';
+import { colors } from '../theme/colors';
 import { radius, spacing } from '../theme/layout';
 import { roomJoinUrl } from '../utils/deepLinks';
 import { soundService } from '../services/sounds';
 
 export function LobbyScreen({ navigation }) {
+  const [invite,setInvite]=React.useState(false);
+  const [prompt,setPrompt]=React.useState(null);
   const layout=useLayoutChoice('Lobby');
   const { actions, busyAction, connectionStatus, gameState, session, showNotice } = useGame();
   const { t } = useLanguage();
@@ -71,16 +76,7 @@ export function LobbyScreen({ navigation }) {
     player.role === ROLE.SPYMASTER ? ROLE.AGENT : ROLE.SPYMASTER);
   const moveTeam = player => actions.updatePlayer(player.id,
     player.team === TEAM.RED ? TEAM.BLUE : TEAM.RED, player.role);
-  const confirm = (title, message, onConfirm) => {
-    if (Platform.OS === 'web') {
-      if (typeof window !== 'undefined' && window.confirm(message)) onConfirm();
-    } else {
-      Alert.alert(title, message, [
-        { text: t('إلغاء', 'Cancel'), style: 'cancel' },
-        { text: t('تأكيد', 'Confirm'), style: 'destructive', onPress: onConfirm },
-      ]);
-    }
-  };
+  const confirm = (title,message,accept)=>setPrompt({title,message,accept,danger:true});
   const removePlayer = player => confirm('إزالة لاعب', 'إزالة ' + player.name + ' من اللمّة؟',
     () => actions.removePlayer(player.id));
   const leave = () => confirm('مغادرة الغرفة', 'متأكد إنك بدك تترك اللمّة؟', async () => {
@@ -97,73 +93,54 @@ export function LobbyScreen({ navigation }) {
         <ConnectionPill status={connectionStatus} />
           {selectedGame&&<GameHelp id={selectedGame.id}/>}
         <View style={styles.hostPill}>
-          <Ionicons name="star" size={14} color={colors.plum} />
+          <Ionicons name="star" size={14} color={colors.blueSoft} />
           <ArabicText weight="bold" style={styles.hostPillText}>
             {t('المضيف: ', 'Host: ')}{host?.name || '...'}
           </ArabicText>
         </View>
       </View>
 
-      {!selectedGame || showAll ? <>
-      <View style={[styles.roomPanel,layout.compact&&{padding:12,gap:7}]}>
-        {!layout.compact&&<View style={styles.roomHeading}>
-          <ArabicText weight="extraBold" style={styles.roomHeadingText}>{t('بطاقة اللمّة', 'YOUR PARTY PASS')}</ArabicText>
-          <ArabicText style={styles.roomInstructions}>{t('ابعث الرمز لأصحابك وخلي اللمّة تكبر!', 'Share your code and gather the gang!')}</ArabicText>
-        </View>}
-        <RoomCode code={gameState.roomId} onCopied={() => showNotice(t('نسخنا الرمز!', 'Room code copied!'), 'success')} />
-        <View style={styles.qrWrap}>
-          <QRCodeDisplay roomCode={gameState.roomId} compact />
-          <View style={styles.inviteCopy}>
-            <ArabicText weight="extraBold" style={styles.inviteTitle}>{t('جاهزين للّمة؟', 'INVITE YOUR FRIENDS')}</ArabicText>
-            <ArabicText style={styles.inviteText}>{t('شارك الرابط أو خلّي صاحبك يمسح الرمز.', 'Share the link or scan this code.')}</ArabicText>
-            <ArabicText style={styles.deepLink} numberOfLines={2}>{roomJoinUrl(gameState.roomId)}</ArabicText>
-          </View>
-        </View>
+      <ConfirmSheet prompt={prompt} close={()=>setPrompt(null)}/>
+      {invite&&<PartySheet title={t('اعزم أصحابك','Invite friends')} close={()=>setInvite(false)}>
+        <View style={{alignItems:'center'}}><QRCodeDisplay roomCode={gameState.roomId} compact/></View>
+        <RoomCode code={gameState.roomId} onCopied={()=>showNotice(t('نسخنا الرمز!','Code copied!'),'success')}/>
+        <ArabicText selectable style={{textAlign:'center',writingDirection:'ltr'}}>{roomJoinUrl(gameState.roomId)}</ArabicText>
+        <PrimaryButton title={t('رجوع للغرفة','Back to room')} onPress={()=>setInvite(false)}/>
+      </PartySheet>}
+      <View style={[surface,{padding:13,gap:10,marginBottom:14}]}>
+       <RoomCode code={gameState.roomId} onCopied={()=>showNotice(t('نسخنا الرمز!','Code copied!'),'success')}/>
+       <ScrollView horizontal showsHorizontalScrollIndicator contentContainerStyle={{gap:5,paddingVertical:4}}>
+        {gameState.players.map(player=><View key={player.id} style={[{alignItems:'center',width:50,gap:4},!player.connected&&styles.offline]}>
+         <CharacterAvatar name={player.name} index={player.avatar} size={43}/>
+         <ArabicText weight="bold" style={{fontSize:13}} numberOfLines={1}>{player.name}</ArabicText>
+         {isHost&&!player.isHost&&<Pressable accessibilityRole="button" accessibilityLabel={'إزالة '+player.name} hitSlop={5} onPress={()=>removePlayer(player)} style={{position:'absolute',top:0,left:0,backgroundColor:colors.ink,borderRadius:12}}>
+          <Ionicons name="close-circle-outline" color={colors.cream} size={19}/>
+         </Pressable>}
+        </View>)}
+       </ScrollView>
+       <PrimaryButton compact variant="ghost" icon="qr-code-outline" title={t('اعزم أصحابك','Invite friends')+' · '+connectedCount+'/'+gameState.maxPlayers} onPress={()=>setInvite(true)}/>
       </View>
-
-      <View style={styles.sectionHead}>
-        <ArabicText weight="extraBold" style={styles.sectionTitle}>{t('اللي قاعدين معنا', 'AT THE TABLE')}</ArabicText>
-        <View style={styles.countTag}><ArabicText weight="bold" style={styles.countText}>{connectedCount} {t('من','of')} {gameState.maxPlayers}</ArabicText></View>
-      </View>
-      <View style={styles.roster}>
-        {gameState.players.map(player => (
-          <View key={player.id} style={[styles.rosterCard, !player.connected && styles.offline]}>
-            <CharacterAvatar name={player.name} accent={teamColor(player.team)} size={47} />
-            <ArabicText weight="bold" style={styles.rosterName} numberOfLines={1}>{player.name}</ArabicText>
-            {player.isHost ? <Ionicons name="star" color={colors.coral} size={14} /> :
-              isHost ? <Pressable accessibilityRole="button" accessibilityLabel={'إزالة '+player.name}
-                onPress={()=>removePlayer(player)} style={styles.remove}>
-                <Ionicons name="close-circle-outline" size={21} color={colors.cream} />
-              </Pressable> : null}
-          </View>
-        ))}
-      </View>
-
+      {(!selectedGame || showAll)&&<>
       <View style={styles.sectionHead}>
         <ArabicText weight="extraBold" style={styles.sectionTitle}>{t('شو بدنا نلعب؟', "WHAT'S ON THE TABLE?")}</ArabicText>
         <ArabicText style={styles.sectionHint}>{isHost ? t('إنت صاحب القرار', 'Host chooses') : t('المضيف بختار', 'Host picks')}</ArabicText>
       </View>
       {serverNeedsUpdate ? <View style={styles.readiness}><Ionicons name="warning-outline" size={22} color={colors.plum}/><ArabicText style={styles.readinessText}>{t('السيرفر المتصل قديم! لازم تحدّث وتشغّل الـ Node.js backend الجديد (مش بس الويب). ','This room needs a server update.')}</ArabicText></View> : null}
-      </> : <RoomCode code={gameState.roomId} onCopied={() => showNotice('نسخنا الرمز', 'success')} />}
+      </>}
       <View style={{flexDirection:'row-reverse',flexWrap:'wrap',gap:8}}>
       {(gameState.availableGames || []).filter(g => ['RACE','CODENAMES','WEREWOLF','MEN_WARAHA','DRAWING'].includes(g.id)
         && (!selectedGame || showAll || g.id===selectedGame.id)).map(game => {
-        const shelf=!layout.compact&&(!selectedGame||showAll);
+
         const selected = game.id === gameState.selectedGameId;
         return (
           <Pressable key={game.id} accessibilityRole="button" accessibilityLabel={game.englishTitle || game.title}
             accessibilityState={{ selected, disabled: !isHost }}
             disabled={!isHost || busyAction === 'lobby:select-game'}
             onPress={async () => {if (selected) setShowAll(!showAll); else if ((await actions.selectGame(game.id)).ok) setShowAll(false);}}
-            style={({ pressed }) => [styles.gameOption, {flexGrow:1,flexBasis:shelf?'46%':'100%',minWidth:0},
-              shelf&&{flexDirection:'column',padding:0,gap:0,marginVertical:0,borderWidth:0,borderBottomWidth:0,backgroundColor:'transparent'}, selected && styles.gameSelected, pressed && styles.pressed]}>
-            <GameLogo id={game.id} size={52} compact={!shelf} fluid={shelf} poster={shelf}/>
-            <View style={[styles.gameCopy,shelf&&{display:'none'}]}>
-              <ArabicText weight="extraBold" style={styles.gameTitle}>{t(game.title, game.englishTitle || game.title)}</ArabicText>
-              {!shelf&&<ArabicText style={styles.gameDesc}>{t(game.description, game.englishDescription || 'The secret-word party challenge')}</ArabicText>}
-              <ArabicText weight="medium" style={styles.gamePlayers}>{game.minPlayers}{t(' إلى ','–')}{game.maxPlayers} {t('لاعبين', 'players')}</ArabicText>
-            </View>
-            <View style={[styles.selectMark,shelf&&{position:'absolute',top:5,right:5,backgroundColor:colors.mustard,width:25,height:25}, selected && styles.selectMarkActive]}>
+            style={({ pressed }) => [styles.gameOption, {flexGrow:1,flexBasis:(!selectedGame||showAll)?'46%':'100%',minWidth:0},
+              {flexDirection:'column',padding:0,gap:0,marginVertical:0,borderWidth:0,borderBottomWidth:0,backgroundColor:'transparent'}, selected && styles.gameSelected, pressed && styles.pressed]}>
+            <GameLogo id={game.id} size={52} fluid poster shortLabel={!selectedGame||showAll} style={{aspectRatio:undefined,height:!selectedGame||showAll?176:154,borderColor:selected?'#6fe2d2':colors.line}}/>
+            <View style={[styles.selectMark,{position:'absolute',top:5,right:5,backgroundColor:colors.blue,width:25,height:25}, selected && styles.selectMarkActive]}>
               <Ionicons name={selected ? 'checkmark' : 'add'} color={colors.plum} size={23} />
             </View>
           </Pressable>
@@ -205,7 +182,7 @@ export function LobbyScreen({ navigation }) {
       {!showAll && <>
       <View style={[styles.readiness, gameState.canStart && styles.ready]}>
         <Ionicons name={gameState.canStart ? 'checkmark-circle' : 'information-circle'}
-          size={20} color={colors.plum} />
+          size={20} color={colors.blueSoft} />
         <ArabicText weight="bold" style={styles.readinessText}>
           {!selectedGame ? t('المضيف يختار اللعبة أولاً', 'Waiting for the host to choose a game')
             : gameState.canStart ? (isWerewolf
@@ -236,48 +213,25 @@ const styles = StyleSheet.create({
   loadingText: { color: colors.cream },
   pills: { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm, marginBottom: spacing.md },
   hostPill: { flexDirection: 'row-reverse', alignItems: 'center', gap: 6, borderWidth: 1.5, borderColor: colors.plum, borderRadius: radius.pill,
-    backgroundColor: colors.mustard, paddingHorizontal: 12, paddingVertical: 6 },
-  hostPillText: { color: colors.plum, fontSize: 12 },
-  roomPanel: { backgroundColor: colors.plum, borderWidth: 2.5, borderBottomWidth: 1, borderColor: colors.gold,
-    borderRadius: 26, padding: spacing.lg, gap: spacing.md, overflow: 'hidden',
-    shadowColor: colors.plum, shadowOffset: { width: 4, height: 5 }, shadowOpacity: 0.2, shadowRadius: 0 },
-  roomHeading: { gap: 2 },
-  roomHeadingText: { color: colors.cream, fontSize: 22 },
-  roomInstructions: { color: colors.paperMuted, fontSize: 12 },
-  qrWrap: { flexWrap:'wrap',flexDirection: 'row-reverse', alignItems: 'center', gap: spacing.md },
-  inviteCopy: { minWidth: 102, flex: 1, gap: 6 },
-  inviteTitle: { color: colors.mustard, fontSize: 16 },
-  inviteText: { color: colors.cream, fontSize: 12 },
-  deepLink: { fontSize: 10, color: colors.paperMuted, writingDirection: 'ltr', textAlign: 'left' },
+    backgroundColor: colors.panel, paddingHorizontal: 12, paddingVertical: 6 },
+  hostPillText: { color: colors.cream, fontSize: 12 },
   sectionHead: { flexDirection: 'row-reverse', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm, marginTop: spacing.xl, marginBottom: spacing.md },
   sectionTitle: { color: colors.cream, fontSize: 22 },
   sectionHint: { color: colors.cream, fontSize: 11 },
-  countTag: { backgroundColor: colors.mustard, borderRadius: radius.pill, borderColor: colors.plum, borderWidth: 1.5, paddingVertical: 3, paddingHorizontal: 11 },
-  countText: { color: colors.plum, fontSize: 13 },
-  roster: { flexDirection: 'row-reverse', flexWrap: 'wrap', gap: spacing.sm },
-  rosterCard: { flexDirection: 'row-reverse', alignItems: 'center', gap: 6, flexBasis: '45%', flexGrow: 1, minWidth: 158,
-    backgroundColor: colors.plum,borderWidth:1,borderColor:colors.gold, borderRadius: radius.md,
-    padding: 6, shadowColor: colors.plum, shadowOffset: { width: 2, height: 2 }, shadowOpacity: 0.14, shadowRadius: 0 },
   offline: { opacity: 0.5 },
-  remove: { width:40,height:42,alignItems:"center",justifyContent:"center" },
-  rosterName: { flex: 1, color: colors.cream, fontSize: 13 },
   gameOption: { marginVertical: 5, flexDirection: 'row-reverse', alignItems: 'center', gap: spacing.md, borderWidth: 2.5,
     borderBottomWidth: 6, borderColor: colors.plum, borderRadius: radius.lg, backgroundColor: colors.cream, padding: spacing.md },
-  gameSelected: { backgroundColor: colors.mustard },
+  gameSelected: { backgroundColor: 'transparent' },
   pressed: { transform: [{ translateY: 2 }] },
-  gameCopy: { flex: 1, gap: 3 },
-  gameTitle: { color: colors.plum, fontSize: 18 },
-  gameDesc: { color: colors.plum, fontSize: 13 },
-  gamePlayers: { color: colors.plum, fontSize: 12 },
   selectMark: { width: 34, height: 34, borderRadius: 17, backgroundColor: colors.cream, borderColor: colors.plum, borderWidth: 2,
     alignItems: 'center', justifyContent: 'center' },
   selectMarkActive: { backgroundColor: colors.coral },
   teamHelp: { fontSize: 12, color: colors.cream, marginBottom: spacing.md },
   teams: { gap: spacing.md },
-  readiness: { flexDirection: 'row-reverse', alignItems: 'center', gap: spacing.sm, backgroundColor: '#FFE0BD',
+  readiness: { flexDirection: 'row-reverse', alignItems: 'center', gap: spacing.sm, backgroundColor: colors.panel,
     borderWidth: 2, borderColor: colors.plum, borderRadius: radius.md, padding: spacing.md, marginTop: spacing.xl, marginBottom: spacing.md },
-  ready: { backgroundColor: colors.mustard },
-  readinessText: { flex: 1, color: colors.plum, fontSize: 12 },
+  ready: { backgroundColor:'#19bdae22',borderColor:'#19bdae66' },
+  readinessText: { flex: 1, color: colors.cream, fontSize: 15 },
   waitingHost: { minHeight: 56, flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'center', gap: spacing.sm,
     borderRadius: radius.md, backgroundColor: colors.plum, padding: spacing.md },
   waitingHostText: { color: colors.cream, textAlign: 'center', fontSize: 13 },

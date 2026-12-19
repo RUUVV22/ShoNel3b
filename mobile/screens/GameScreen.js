@@ -1,12 +1,11 @@
+import {ConfirmSheet} from '../components/PartySheet';
+import {GameMenu} from '../components/GameMenu';
 import {GameHelp} from '../components/GameHelp';
-import {SoundKey,IconKey,Divider,mid} from '../components/Midnight';
-import {CharacterAvatar} from '../components/CharacterAvatar';
+import {mid} from '../components/Midnight';
 import {useLayoutChoice} from '../components/LayoutChoice';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ScrollView, Alert, Keyboard, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { ScrollView, Keyboard, Platform, StyleSheet, View } from 'react-native';
 import { ScreenContainer } from '../components/ScreenContainer';
-import { GameHeader } from '../components/GameHeader';
-import { GameLogo } from '../components/GameLogo';
 import { TurnIndicator } from '../components/TurnIndicator';
 import { CluePanel } from '../components/CluePanel';
 import { CARD_SUSPENSE_MS, GameCard } from '../components/GameCard';
@@ -21,13 +20,14 @@ import { colors, teamColor } from '../theme/colors';
 import { radius, spacing } from '../theme/layout';
 
 export function GameScreen({ navigation,viewport }) {
+  const [prompt,setPrompt]=useState(null);
+  const [candidate,pick]=useState(null);
   const layout=useLayoutChoice('Game');
   const {
     actions,
     busyAction,
     gameState,
-    muted,
-    toggleMute,
+
   } = useGame();
   const {width,height}=viewport;
   const [editing,setEditing]=useState(false);
@@ -56,10 +56,9 @@ export function GameScreen({ navigation,viewport }) {
   const canSelect = gameState?.status === STATUS.ACTIVE && isMyTurn && !isSpymaster && Boolean(gameState.clue);
   // React Native / web share this layout; size by available viewport, not user agent.
   const desktopLayout = width > height && width>=500;
-  const boardWidth=Math.max(205,Math.floor(desktopLayout?Math.max(224,Math.min(width-Math.max(228,width*.34),(height-71)*1.32,1300)):Math.min(width-34,(height-191)*1.18)));
+  const boardWidth=Math.max(205,Math.floor(desktopLayout?Math.max(224,Math.min(width-Math.max(228,width*.34),(height-76)*1.14,1300)):Math.min(width-34,(height-191)*1.18)));
   const cardGap = width < 370 ? 4 : width < 650 ? 5 : width < 1024 ? 7 : 9;
   const cardWidth = (boardWidth - cardGap * 4) / 5;
-  const playerRole = isSpymaster ? 'قائد الفريق — ترى هويات البطاقات' : 'لاعب — اختر كلمات فريقك';
 
   useEffect(() => {
     const cards = gameState?.board || [];
@@ -92,13 +91,14 @@ export function GameScreen({ navigation,viewport }) {
     previousStatus.current = gameState?.status;
   }, [gameState?.status, gameState?.winner, me]);
 
+  useEffect(()=>{pick(null);setPrompt(null);},[gameState?.round,gameState?.currentTeam,gameState?.clue?.word,gameState?.guessesRemaining]);
   const teams = useMemo(() => [TEAM.RED, TEAM.BLUE], []);
   if (!gameState || !me) {
     return <ScreenContainer scroll={false} contentStyle={styles.center}><ArabicText style={styles.muted}>جارٍ تحميل الجولة…</ArabicText></ScreenContainer>;
   }
 
   const handleSelect = async (cardId) => {
-    if (selectingCardId || pendingSelection.current) return;
+    if (!canSelect || selectingCardId || pendingSelection.current) return;
     pendingSelection.current = true;
     setSelectingCardId(cardId);
     soundService.play('select');
@@ -111,17 +111,12 @@ export function GameScreen({ navigation,viewport }) {
 
   const redistribute = () => {
     const message = 'تنهي الجولة وترجّع الكل لتوزيع الفرق بنفس الغرفة؟';
-    if (Platform.OS === 'web') {
-      if (window.confirm(message)) actions.returnToLobby();
-    } else Alert.alert('توزيع الفرق', message, [
-      {text:'إلغاء', style:'cancel'}, {text:'تأكيد', onPress: actions.returnToLobby},
-    ]);
+    setPrompt({title:'إعادة توزيع الفرق',message,accept:actions.returnToLobby,danger:true});
   };
-
+  const selected=gameState.board.find(c=>c.id===candidate&&!c.revealed);
   const scores=<View style={[styles.scoreRow,{marginBottom:3}]}>
    {teams.map(team=><View key={team} style={{flex:1,alignItems:'center',gap:4}}>
-     <CharacterAvatar size={desktopLayout?Math.min(97,height*.13):46} accent={teamColor(team)} index={team==='RED'?2:1}/>
-     <View style={[styles.score,{alignSelf:'stretch',flex:undefined,backgroundColor:team==='RED'?'#a33820':'#165790',borderColor:teamColor(team),borderWidth:1,borderBottomWidth:1}]}>
+     <View style={[styles.score,{alignSelf:'stretch',flex:undefined,backgroundColor:team==='RED'?'#632f24':'#113a67',borderColor:teamColor(team),borderWidth:1,borderBottomWidth:1}]}>
       <ArabicText weight="bold" adjustsFontSizeToFit numberOfLines={2} style={[styles.scoreName,{textAlign:'center',lineHeight:17}]}>{TEAM_LABEL[team]}</ArabicText>
       <ArabicText weight="extraBold" style={styles.scoreNumber}>{gameState.remainingCards[team]}</ArabicText>
      </View>
@@ -139,7 +134,7 @@ export function GameScreen({ navigation,viewport }) {
             width={cardWidth}
             selecting={selectingCardId === card.id}
             disabled={!canSelect || Boolean(selectingCardId) || busyAction === 'game:select-card'}
-            onPress={handleSelect}
+            picked={candidate===card.id} onPress={id=>pick(id===candidate?null:id)}
           />
         ))}
       </View>
@@ -159,19 +154,19 @@ export function GameScreen({ navigation,viewport }) {
         scopeKey={`${gameState.roomId}:${gameState.round}:${gameState.currentTeam}:${gameState.clueHistory?.length || 0}`}
       />
       {canSelect ? (
-        <View style={styles.agentActions}>
+        <View style={{gap:8}}>
+          <PrimaryButton disabled={!selected||!!selectingCardId} title={selected?'أكّد التخمين · '+selected.word:'أكّد التخمين'}
+           onPress={()=>setPrompt({title:'نعتمد «'+selected.word+'»؟',message:'إذا كانت الكلمة غلط، ممكن ينتهي دوركم.',accept:()=>handleSelect(selected.id)})}/>
           <ArabicText style={styles.guesses}>المحاولات المتاحة: {gameState.guessesRemaining}</ArabicText>
-          <PrimaryButton compact title="إنهاء الدور" icon="stop-circle-outline" loading={busyAction === 'game:end-turn'} disabled={Boolean(selectingCardId)} onPress={actions.endTurn} />
+          <PrimaryButton compact variant="ghost" title="إنهاء الدور" icon="stop-circle-outline" loading={busyAction === 'game:end-turn'} disabled={Boolean(selectingCardId)} onPress={actions.endTurn} />
         </View>
       ) : null}
     </>
   );
 
-  const controls=<ScrollView style={[mid.panel,{backgroundColor:'#081326f5',padding:0,flex:1,maxWidth:focused?540:desktopLayout?Math.max(215,width*.31):undefined,alignSelf:focused?'center':'stretch',width:focused?'100%':undefined}]} contentContainerStyle={{padding:8,gap:5,paddingBottom:focused?6:36,flexGrow:1,justifyContent:'space-evenly'}} keyboardShouldPersistTaps="handled">
+  const controls=<ScrollView style={[{padding:0,flex:1,maxWidth:focused?540:desktopLayout?Math.max(215,width*.31):undefined,alignSelf:focused?'center':'stretch',width:focused?'100%':undefined}]} contentContainerStyle={{padding:8,gap:9,paddingBottom:focused?6:24,flexGrow:1,justifyContent:'flex-start'}} keyboardShouldPersistTaps="handled">
       {!focused&&<>
-      <ArabicText weight="extraBold" style={[mid.title,{fontSize:desktopLayout?Math.min(41,width*.039):24}]}>كود نيمز</ArabicText>
-      <ArabicText style={{textAlign:'center',fontSize:12}}>{playerRole}</ArabicText>
-      <Divider/>
+
       {layout.compact?turn:scores}{layout.compact?scores:turn}</>}
       {clueControls}
       {!focused&&me.isHost&&<PrimaryButton compact variant="ghost" title="إعادة توزيع الفرق" icon="people-outline" onPress={redistribute} disabled={Boolean(busyAction||selectingCardId)}/>}
@@ -179,12 +174,13 @@ export function GameScreen({ navigation,viewport }) {
   return (
     <View style={{flex:1,padding:7}}>
       <View style={{display:focused?'none':'flex',flexDirection:'row',gap:7,alignItems:'center',paddingBottom:6}}>
-       <IconKey size={38} label="العودة" icon="arrow-forward" onPress={navigation.goBack}/>
-       <View style={{flex:1}}/><GameHelp id="CODENAMES"/><SoundKey size={38}/>
+       <GameMenu navigation={navigation}/>
+       <ArabicText weight="extraBold" style={[mid.title,{flex:1,fontSize:22}]}>كود نيمز</ArabicText><GameHelp id="CODENAMES"/>
       </View>
       <View style={{flex:1,alignItems:'center',justifyContent:'center',gap:6,flexDirection:desktopLayout&&!focused?(layout.compact?'row':'row-reverse'):'column'}}>
        {board}{controls}
       </View>
+      <ConfirmSheet prompt={prompt} close={()=>setPrompt(null)}/>
       <TurnTransitionOverlay team={gameState.currentTeam}/>
       <GameResultModal
         visible={gameState.status === STATUS.FINISHED}
@@ -214,7 +210,7 @@ const styles = StyleSheet.create({
     shadowColor: colors.plum, shadowOffset: { width: 3, height: 4 }, shadowOpacity: 0.22, shadowRadius: 0 },
   scoreRow: { flexDirection: 'row', gap: 6, marginBottom: 4 },
   score: { flex: 1, minHeight: 43, flexDirection: 'row-reverse', alignItems: 'center', gap: 5, paddingHorizontal: spacing.sm,
-    borderWidth: 2, borderBottomWidth: 5, borderRadius: radius.sm, backgroundColor: colors.plum },
+    borderWidth: 2, borderBottomWidth: 5, borderRadius: 23, backgroundColor: colors.panel },
   scoreDot: { width: 7, height: 22, borderRadius: 4 },
   scoreName: { flex: 1, fontSize: 13 },
   scoreNumber: { fontSize: 18, textAlign: 'center' },

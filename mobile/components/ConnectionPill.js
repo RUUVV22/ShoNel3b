@@ -11,7 +11,7 @@ const labels = {
 };
 
 export function ConnectionPill({ status }) {
-  const dotColor = status === 'connected' ? colors.success : status === 'connecting' ? colors.gold : colors.danger;
+  const dotColor = status === 'connected' ? colors.blueSoft : status === 'connecting' ? colors.gold : colors.danger;
   return (
     <View style={styles.pill}>
       <View style={[styles.dot, { backgroundColor: dotColor }]} />
@@ -29,10 +29,10 @@ const styles = StyleSheet.create({
     paddingVertical: 5,
     paddingHorizontal: 10,
     borderRadius: radius.pill,
-    backgroundColor: colors.plum,
+    backgroundColor: colors.panel,
     borderWidth: 1.5,
-    borderColor: colors.cream,
+    borderColor: colors.line,
   },
   dot: { width: 8, height: 8, borderRadius: 4 },
-  label: { color: colors.paperMuted, fontSize: 12 },
+  label: { color: colors.muted, fontSize: 12 },
 });

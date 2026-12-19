@@ -1,15 +1,8 @@
 # Sho Nel3b? — Asset & Art Style Guide
 
-## Current direction — Midnight courtyard
+## Current direction — Party Night 03
 
-The approved reference screens supersede the original retro style below. Use the [app captures](output/playwright/party/gallery.html) for the current layouts and `assets/midnight/` for the original production artwork. Keep the Arabic spelling, image quality, legibility and interaction checks from the earlier guide.
-
-- Use ink navy #091628, warm ivory #FFF1D7, brushed gold #E9BA72, turquoise #19BDAE and orange #ED654C. Use a turquoise gradient for primary actions and outlined navy for secondary ones.
-- Represent people with featureless silhouettes. Identify players through names, color and turn indicators. No detailed faces in avatars, covers, pawns or role cards.
-- Use one horizontal scrolling row of game posters in landscape with room actions underneath. Stack wide game banners below the room actions in portrait.
-- Use the integrated glossy illustrated wordmarks with three detective silhouettes on the cards in both languages. Do not overlay a separate text panel. Use orange and blue for team labels and game pieces.
-- Keep chairs on the outside of the oval rail and the cards on the felt. Use the same positions for interaction, dealing and exchange animations. Preserve the three center cards.
-- Keep the palace courtyard passable according to the server plan. Keep the drawing canvas and word grid clear of the action panel. Test RTL and narrow landscape layouts.
+Use the [approved design chapter in README](README.md#دليل-التصميم-المعتمد) and [current screens](output/playwright/party03/index.html). Brand 10 is the sole approved mark for app, splash and social. Preserve the Midnight illustrated covers, featureless silhouettes and Tajawal ExtraBold lettering. Use EffectCraft for social media composition and export. The earlier references below are for maintaining legacy artwork only.
 
 ## Archived retro artwork
 

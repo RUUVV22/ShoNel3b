@@ -45,14 +45,13 @@ export function GameStage({id,Screen,...props}){
  const bounds={safe:padding,width:width-(padding.paddingLeft+padding.paddingRight),height:height-(padding.paddingTop+padding.paddingBottom)};
  return <View style={{flex:1,overflow:'hidden',backgroundColor:'#071528'}}>
    <View style={[{position:'absolute',width,height,top:offsetTop},rotate&&{left:(w-h)/2,top:offsetTop+(h-w)/2,transform:[{rotate:'90deg'}]}]}>
-     <Scene id={id==='CODENAMES'?'desk':id==='DRAWING'?'draw':'menu'}
-       shade={id==='CODENAMES'?.04:id==='WEREWOLF'?.52:.12}/>
+     <Scene/>
      <View style={[{flex:1},id!=='WEREWOLF'&&padding]}>
        <Screen {...props} viewport={bounds}/>
      </View>
      {Platform.OS==='web'&&document.fullscreenEnabled&&<Pressable accessibilityRole="button" accessibilityLabel="ملء الشاشة"
       onPress={()=>{(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>{});}}
-      style={{position:'absolute',bottom:padding.paddingBottom+3,right:padding.paddingRight+3,backgroundColor:'#1c100de0',borderRadius:18,padding:8,zIndex:12}}>
+      style={{position:'absolute',bottom:padding.paddingBottom+3,right:padding.paddingRight+3,backgroundColor:'#152e46',borderColor:'#8bc2df44',borderWidth:1,borderRadius:18,padding:8,zIndex:12}}>
        <Ionicons name="expand-outline" size={17} color="#f5deb1"/>
      </Pressable>}
    </View>

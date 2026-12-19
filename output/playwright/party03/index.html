@@ -1,0 +1,15 @@
+<!doctype html><html dir="rtl" lang="ar"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>شو نلعب؟ | Party Night</title>
+<style>body{background:radial-gradient(#1b3448 1px,transparent 1px) 0 0/18px 18px #08192b;color:#fffaec;font:17px Tahoma,Arial;margin:5vw auto;padding:0 5vw;max-width:1220px}h2{margin-top:50px;color:#45e1c9}section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:16px}a{background:#122e44;color:inherit;border-radius:20px;text-align:center;padding:14px;display:block;text-decoration:none;border:1px solid #315268}a:hover,a:focus{border-color:#33d5bf}img{display:block;width:100%;height:clamp(240px,34vw,430px);object-fit:contain;margin-bottom:12px}b{color:#ffc776}p{line-height:1.7}</style>
+<b lang="en">03 • PARTY NIGHT</b><h1>شو نلعب؟</h1><p>لقطات من النسخة التجريبية. اضغط على أي صورة لتشوفها بحجمها الكامل.</p>
+<script>
+for (let [name,...shots] of [
+['من الاختيار للّمة','home الرئيسية','create إنشاء غرفة','join الانضمام','lobby غرفة الشِلّة','invite-sheet دعوة أصحابك','settings الإعدادات','vote التصويت','help كيف نلعب؟'],
+['ليلة العقارب','village-landscape الطاولة','full-table ١٦ لاعب','deal توزيع البطاقات'],
+['مين وراها','manor-wide القصر','notes الملاحظات','cards بطاقاتي','accuse الاتهام'],
+['كود نيمز','teams توزيع الفرق','codenames الكلمات','clue-keyboard التلميح','confirm-guess تأكيد التخمين'],
+['أُرسمها','draw لوحة الرسم','shapes الأشكال','close-guess تخمين قريب','guess الإجابة'],
+['سباق الصور','picture-race-lobby قبل السباق','race السؤال','race-wide بالعرض'],
+['على الكمبيوتر','home-desktop الرئيسية','manor-wide-desktop القصر','village-landscape-desktop ليلة العقارب','draw-desktop الرسم','codenames-desktop كود نيمز','owner لوحة الإدارة']
+]){
+document.body.insertAdjacentHTML('beforeend','<h2>'+name+'</h2><section>'+shots.map(item=>{let [id,...words]=item.split(' '),label=words.join(' ');return '<a href="'+id+'.png"><img alt="'+label+'" src="'+id+'.png">'+label+'</a>'}).join('')+'</section>')}
+</script></html>

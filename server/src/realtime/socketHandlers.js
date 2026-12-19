@@ -44,13 +44,13 @@ function registerSocketHandlers(io, roomManager,stats) {
       return result;
     };
 
-    handle('room:create', ({ name }) => {
-      const result = roomManager.createRoom({ name, socketId: socket.id });
+    handle('room:create', ({ name, avatar }) => {
+      const result = roomManager.createRoom({ name, avatar, socketId: socket.id });
       return enter(result);
     });
 
-    handle('room:join', ({ roomCode, name }) => {
-      const result = roomManager.joinRoom({ roomCode, name, socketId: socket.id });
+    handle('room:join', ({ roomCode, name, avatar }) => {
+      const result = roomManager.joinRoom({ roomCode, name, avatar, socketId: socket.id });
       return enter(result);
     });
 

@@ -45,8 +45,8 @@ export function GameHelp({id,size=36}){
   return <>
     <IconKey label={label} icon="help-circle-outline" size={size} onPress={()=>setOpen(true)}/>
     <Modal visible={open} transparent animationType="fade" supportedOrientations={['portrait','landscape']} onRequestClose={()=>setOpen(false)}>
-      <View style={{flex:1,backgroundColor:'#030b19da',alignItems:'center',justifyContent:'center'}}>
-        <View style={[mid.panel,{width:'90%',maxWidth:480,maxHeight:'84%',gap:12,padding:16,backgroundColor:'#091628'}]}>
+      <View style={{flex:1,backgroundColor:'#010a19b8',alignItems:'center',justifyContent:'center'}}>
+        <View style={[mid.panel,{width:'90%',maxWidth:480,maxHeight:'84%',gap:12,padding:16,backgroundColor:'#122e46',borderRadius:27,borderWidth:2,borderColor:'#8ccedb55'}]}>
           <ArabicText dir={t('rtl','ltr')} weight="extraBold" style={[mid.title,{fontSize:22}]}>{label}</ArabicText>
           <ScrollView style={{flexShrink:1}} contentContainerStyle={{gap:12}}>
             {steps.map(([ar,en],i)=><ArabicText dir={t('rtl','ltr')} key={i} weight="bold" style={{fontSize:17,lineHeight:26,textAlign:t('right','left'),writingDirection:t('rtl','ltr')}}>{i+1}. {t(ar,en)}</ArabicText>)}

@@ -1,3 +1,4 @@
+import {GameMenu} from '../components/GameMenu';
 import React,{useEffect,useRef,useState} from 'react';
 import {View,Image,ScrollView,StyleSheet,Pressable} from 'react-native';
 import {ArabicText as Text} from '../components/ArabicText';
@@ -47,32 +48,32 @@ export function RaceScreen({navigation,viewport:{width,height}}){
  const clocks=<View style={st.row}>{['RED','BLUE'].map(id=>{
    const on=s.team===id;
    const left=on?Math.max(0,s.deadline-Math.max(now,s.start)):s.remaining[id];
-   return <View key={id} style={[st.clock,{backgroundColor:id==='RED'?'#952f17':'#13457a',borderColor:on?'#ffcf80':'transparent'}]}>
+   return <View key={id} style={[st.clock,{backgroundColor:id==='RED'?'#632f24':'#113a67',borderColor:on?'#ffcf80':'transparent'}]}>
      <Text weight="bold" style={st.center}>{teamName(id)} · {s.scores[id]}</Text>
      <Text weight="extraBold" style={[st.center,{fontSize:wide?25:30,color:left<6000?'#ffe475':'white'}]}>{(left/1000).toFixed(1)}</Text>
    </View>;
  })}</View>;
  return <ScrollView contentContainerStyle={{flexGrow:1,padding:10,gap:8}}>
    <View style={st.row}>
-    <IconKey label="العودة" icon="arrow-forward" onPress={navigation.goBack} size={36}/>
+    <GameMenu navigation={navigation}/>
     <Text weight="extraBold" style={[mid.title,{flex:1,fontSize:22}]}>{t('سباق الصور','Picture Race')}</Text>
-    <GameHelp id="RACE"/><SoundKey size={36}/>
+    <GameHelp id="RACE"/>
    </View>
    <View style={{flex:1,alignItems:'center',justifyContent:'center',gap:14,flexDirection:wide?'row':'column'}}>
     <View style={{alignItems:'center',gap:7}}>
-     {!wide&&clocks}
-     <View style={{padding:4,borderWidth:2,borderRadius:28,borderColor:activeColor,backgroundColor:'#071428'}}>
+
+     <View style={{padding:5,borderRadius:23,backgroundColor:'#fff1d7',transform:[{rotate:'-3deg'}]}}>
        {waiting||s.winner?<Image source={require('../../assets/midnight/race3.jpg')} style={{width:size,height:size,borderRadius:22}}/>:<Picture id={s.id} size={size}/>}
      </View>
     </View>
-    <View style={[mid.panel,{gap:9,width:wide?'51%':'100%',maxWidth:560,padding:10,backgroundColor:'#091628f5'}]}>
-     {wide&&clocks}
+    <View style={[{gap:9,width:wide?'51%':'100%',maxWidth:560,padding:10,backgroundColor:'transparent'}]}>
+     {clocks}
      <Text weight="extraBold" style={[st.center,{color:activeColor,fontSize:19}]}>{s.winner?t('فاز الفريق ','Winner • ')+teamName(s.winner):waiting?t('استعدوا ','Ready ')+Math.ceil((s.start-now)/1000):mine?t('دوركم، شو بالصورة؟','Your turn! What is it?'):t('دور الفريق ','Playing • ')+teamName(s.team)}</Text>
      {!s.winner&&<View style={[st.row,{flexWrap:'wrap'}]}>{s.choices.map((c,index)=>
        <Pressable accessibilityRole="button" key={index} disabled={!ready} testID={'answer-'+index}
         onPress={()=>actions.gameAction({action:'answer',turn:s.turn,round:s.round,index})}
-        style={({pressed})=>[st.answer,{backgroundColor:ready?(pressed?'#86e6d6':'#fff1d7'):'#20334c'}]}>
-        <Text weight="extraBold" style={[st.center,{color:ready?'#091628':'#c1d0e4',fontSize:17}]}>{waiting?'…':t(c.ar,c.en)}</Text>
+        style={({pressed})=>[st.answer,{backgroundColor:ready?(pressed?'#146f70':'#19344b'):'#20334c'}]}>
+        <Text weight="extraBold" style={[st.center,{color:ready?'#fff1d7':'#c1d0e4',fontSize:17}]}>{waiting?'…':t(c.ar,c.en)}</Text>
        </Pressable>)}</View>}
      {s.last&&<Text style={st.center}>{g.players.find(p=>p.id===s.last.playerId)?.name} · {s.last.correct?t('إجابة صحيحة','Correct'):t('خطأ، خصم ٣ ثواني','Miss, 3 seconds lost')}</Text>}
      {me.isHost&&s.winner&&<PrimaryButton compact title={t('العب من جديد','Rematch')} onPress={actions.restartGame}/>}
@@ -84,6 +85,6 @@ export function RaceScreen({navigation,viewport:{width,height}}){
 const st=StyleSheet.create({
  row:{flexDirection:'row',alignItems:'center',justifyContent:'center',gap:8,alignSelf:'stretch'},
  center:{textAlign:'center',color:'#fff1d7',fontSize:15},
- clock:{flex:1,minWidth:100,padding:5,borderRadius:15,borderWidth:2},
- answer:{width:'47%',minHeight:47,justifyContent:'center',borderRadius:13,padding:5},
+ clock:{flex:1,minWidth:100,padding:5,borderRadius:23,borderWidth:1},
+ answer:{width:'47%',minHeight:47,justifyContent:'center',borderRadius:23,borderColor:'#ffffff2e',borderWidth:2,boxShadow:'0 4px 0 #041121',padding:5},
 });

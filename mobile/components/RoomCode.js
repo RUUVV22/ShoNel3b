@@ -29,10 +29,10 @@ export function RoomCode({ code, onCopied }) {
 }
 const styles = StyleSheet.create({
   container: { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md,
-    backgroundColor: colors.cream, borderWidth: 2, borderBottomWidth: 5, borderColor: colors.plum,
-    borderRadius: radius.md, paddingVertical: spacing.md, paddingHorizontal: spacing.lg },
-  caption: { color: colors.inkMuted, fontSize: 12 },
-  code: { color: colors.plum, fontSize: 30, letterSpacing: 5, writingDirection: 'ltr', textAlign: 'right' },
+    backgroundColor: 'transparent', borderWidth:0,
+    borderRadius: radius.md, paddingVertical: 2, paddingHorizontal: 4 },
+  caption: { color: colors.muted, fontSize: 12 },
+  code: { color: colors.cream, fontSize: 29, letterSpacing: 5, writingDirection: 'ltr', textAlign: 'right' },
   copy: { backgroundColor: colors.mustard, borderWidth: 1.5, borderColor: colors.plum,
     width: 35, height: 35, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
 });

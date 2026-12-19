@@ -20,8 +20,18 @@ if (!fs.existsSync(path.join(outputDir, 'index.html'))) {
   throw new Error('Run the Expo web export before preparing the PWA.');
 }
 
-fs.copyFileSync(path.join(projectRoot, 'assets', 'midnight', 'pwa-icon-192.png'), path.join(outputDir, 'pwa-icon-192.png'));
-fs.copyFileSync(path.join(projectRoot, 'assets', 'midnight', 'pwa-icon-512.png'), path.join(outputDir, 'pwa-icon-512.png'));
+// Keep the installed app's identity stable. Only change icon URLs when the art changes.
+function publishIcon(size) {
+  const name = `pwa-icon-${size}.png`;
+  const data = fs.readFileSync(path.join(projectRoot, 'assets', 'midnight', name));
+  const version = crypto.createHash('sha256').update(data).digest('hex').slice(0, 12);
+  const file = `pwa-icon-${size}-${version}.png`;
+  fs.writeFileSync(path.join(outputDir, file), data);
+  fs.writeFileSync(path.join(outputDir, name), data);
+  return file;
+}
+const smallIcon = publishIcon(192);
+const largeIcon = publishIcon(512);
 
 const manifest = {
   name: 'شو نلعب؟',
@@ -36,8 +46,8 @@ const manifest = {
   theme_color: '#071528',
   background_color: '#071528',
   icons: [
-    { src: './pwa-icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
-    { src: './pwa-icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' },
+    { src: './' + smallIcon, sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
+    { src: './' + largeIcon, sizes: '512x512', type: 'image/png', purpose: 'any maskable' },
   ],
 };
 fs.writeFileSync(path.join(outputDir, 'manifest.webmanifest'), `${JSON.stringify(manifest, null, 2)}\n`);
@@ -45,7 +55,7 @@ fs.writeFileSync(path.join(outputDir, 'manifest.webmanifest'), `${JSON.stringify
 let html = fs.readFileSync(path.join(outputDir, 'index.html'), 'utf8');
 const pwaHead = [
   `  <link rel="manifest" href="${rootUrl}manifest.webmanifest">`,
-  `  <link rel="apple-touch-icon" href="${rootUrl}pwa-icon-512.png">`,
+  `  <link rel="apple-touch-icon" href="${rootUrl}${largeIcon}">`,
   '  <meta name="mobile-web-app-capable" content="yes">',
   '  <meta name="apple-mobile-web-app-capable" content="yes">',
   '  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">',
@@ -77,6 +87,12 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   if (new URL(event.request.url).pathname.startsWith('/admin')) return;
   if (event.request.method !== 'GET' || new URL(event.request.url).origin !== self.location.origin) return;
+  if (new URL(event.request.url).pathname === ROOT_URL + 'manifest.webmanifest') {
+    event.respondWith(fetch(event.request, {cache:'no-cache'}).then(response =>
+      response.ok ? response : caches.match(event.request).then(saved => saved || response)
+    ).catch(() => caches.match(event.request)));
+    return;
+  }
   if (event.request.mode === 'navigate') {
     event.respondWith(fetch(event.request).then((response) => {
       const copy = response.clone();

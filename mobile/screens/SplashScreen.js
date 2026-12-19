@@ -1,55 +1,102 @@
-import {BrandLogo} from '../components/BrandLogo';
+import React, {useEffect, useMemo, useRef, useState} from 'react';
+import {AccessibilityInfo, Animated, Easing, Platform, StyleSheet, View, useWindowDimensions} from 'react-native';
 import {Scene} from '../components/Midnight';
-import React, { useEffect, useRef } from 'react';
-import { Animated, Image, StyleSheet, View } from 'react-native';
-import { PaperTexture } from '../components/PaperTexture';
-import { ArabicText } from '../components/ArabicText';
-import { useLanguage } from '../context/LanguageContext';
-import { colors } from '../theme/colors';
-import { spacing } from '../theme/layout';
+import {ArabicText} from '../components/ArabicText';
+import {useLanguage} from '../context/LanguageContext';
+import {usePreferences} from '../services/partyPreferences';
+import bounds from '../../assets/midnight/intro/bounds.json';
 
-export function SplashScreen({ navigation }) {
-  const { t } = useLanguage();
-  const pop = useRef(new Animated.Value(0.8)).current;
-  const fade = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    Animated.parallel([
-      Animated.spring(pop, { toValue: 1, friction: 5, tension: 80, useNativeDriver: true }),
-      Animated.timing(fade, { toValue: 1, duration: 450, useNativeDriver: true }),
-    ]).start();
-    const timer = setTimeout(() => navigation.replace('Home'), 1900);
-    return () => clearTimeout(timer);
-  }, [fade, navigation, pop]);
+const images = {
+  burst: require('../../assets/midnight/intro/burst.png'),
+  left: require('../../assets/midnight/intro/left.png'),
+  right: require('../../assets/midnight/intro/right.png'),
+  center: require('../../assets/midnight/intro/center.png'),
+  'first-ar': require('../../assets/midnight/intro/first-ar.png'),
+  'first-en': require('../../assets/midnight/intro/first-en.png'),
+  'last-ar': require('../../assets/midnight/intro/last-ar.png'),
+  'last-en': require('../../assets/midnight/intro/last-en.png'),
+  die: require('../../assets/midnight/intro/die.png'),
+  pawn: require('../../assets/midnight/intro/pawn.png'),
+  spark: require('../../assets/midnight/intro/spark.png'),
+  star: require('../../assets/midnight/intro/star.png'),
+};
 
-  return (
-    <View style={styles.screen}>
-      <Scene/>
-      <Animated.View style={[styles.poster, { opacity: fade, transform: [{ scale: pop }] }]}>
-        <BrandLogo size={184} style={{marginBottom:18}}/>
-        <View style={styles.rule} />
-        <ArabicText weight="extraBold" style={styles.subtitle}>{t('لمّة أحلى، ألعاب أكثر!', 'MORE GAMES. MORE MEMORIES.')}</ArabicText>
-        <ArabicText style={styles.body}>{t('جمّع الشِلّة واختاروا اللعبة', 'Get the gang together and pick a game')}</ArabicText>
-        <View style={styles.tokens}>
-          {[colors.coral, colors.mustard, colors.cream].map((color, index) => (
-            <View key={index} style={[styles.token, { backgroundColor: color }]} />
-          ))}
-        </View>
-      </Animated.View>
-      <ArabicText style={styles.footer}>SHO NEL3B? • GAME NIGHT CLUB</ArabicText>
-    </View>
-  );
+// Keyframes in the approved 600 × 420 artwork coordinate system.
+// Each row gives time in ms, x, y, rotation in degrees, scale and opacity.
+const tracks = {
+  burst: [[530,0,30,0,.2,0],[700,0,-4,0,1.09,1],[850,0,0,0,1,1]],
+  left: [[220,90,42,24,.83,0],[310,74,24,20,.93,1],[505,-6,-2,-4,1.02,1],[640,0,0,0,1,1]],
+  right: [[270,-90,42,-24,.83,0],[360,-74,24,-20,.93,1],[555,6,-2,4,1.02,1],[690,0,0,0,1,1]],
+  center: [[0,0,133,-12,.48,0],[120,0,52,-5,.87,1],[265,0,-9,2,1.06,1],[400,0,0,0,1,1]],
+  first: [[530,0,58,7,.48,0],[650,0,9,1,.94,1],[730,0,-5,-2,1.08,1],[865,0,0,0,1,1]],
+  last: [[690,0,55,6,.64,0],[850,0,-8,-2,1.07,1],[990,0,2,1,.98,1],[1090,0,0,0,1,1]],
+  die: [[640,-146,-55,-203,.6,0],[760,-91,-68,-139,.86,1],[916,-29,1,-48,1,1],[994,-12,-14,-18,1,1],[1090,0,0,0,1,1]],
+  pawn: [[745,68,-141,25,.68,0],[850,40,-117,13,.92,1],[1030,0,4,-8,1,1],[1110,-4,-9,4,1.02,1],[1220,0,0,0,1,1]],
+  spark: [[1110,0,0,-90,0,0],[1280,0,0,-22,1.46,1],[1470,0,0,0,1,1]],
+  star: [[1240,0,0,-90,0,0],[1410,0,0,-22,1.6,1],[1600,0,0,0,1,1]],
+};
+
+function interpolate(time,inputRange,outputRange) {
+  return time.interpolate({inputRange,outputRange,extrapolate:'clamp'});
 }
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.cream, alignItems: 'center', justifyContent: 'center', padding: spacing.lg, overflow: 'hidden' },
-  poster: { alignItems: 'center', justifyContent: 'center', width: '100%', maxWidth: 480, overflow:'hidden',minHeight: 340, borderWidth: 3, borderBottomWidth: 1,borderColor:colors.gold,
-    borderRadius: 36, backgroundColor:'#071527cb',padding: spacing.lg, shadowColor: colors.plum, shadowOpacity: 0.32, shadowRadius: 0, shadowOffset: { width: 7, height: 9 } },
-  tape: { width: 90, height: 15, backgroundColor: colors.mustard, position: 'absolute', top: -10, transform: [{ rotate: '-4deg' }], borderWidth: 1.5, borderColor: colors.plum },
-  sunTop: { position: 'absolute', width: 180, height: 180, borderRadius: 90, backgroundColor: colors.mustard, top: -76, right: -65, borderWidth: 3, borderColor: colors.plum },
-  sunBottom: { position: 'absolute', width: 185, height: 185, borderRadius: 94, backgroundColor: colors.coral, bottom: -95, left: -65, borderWidth: 3, borderColor: colors.plum },
-  rule: { width: 128, height: 5, backgroundColor: colors.coral, borderRadius: 5, marginTop: -7, marginBottom: spacing.lg },
-  subtitle: { color: colors.cream, fontSize: 24, lineHeight: 34, textAlign: 'center' },
-  body: { color: colors.paperMuted, fontSize: 14, textAlign: 'center', marginTop: 6 },
-  tokens: { flexDirection: 'row', gap: 9, marginTop: spacing.xl },
-  token: { width: 21, height: 21, borderRadius: 11, borderWidth: 2, borderColor: colors.cream },
-  footer: { position: 'absolute', bottom: 24, color: colors.cream, fontSize: 11, letterSpacing: 2, textAlign: 'center' },
+
+function opening(time,unit,language) {
+  return Object.entries(tracks).map(([id,frames])=>{
+    const key = id==='first'||id==='last' ? id+'-'+language : id;
+    const [x,y,w,h]=bounds[key];
+    const axis=(column,convert=v=>v)=>interpolate(time,frames.map(f=>f[0]),frames.map(f=>convert(f[column])));
+    const transform=[
+      {translateX:axis(1,v=>(x+w/2-300+v)*unit)},
+      {translateY:axis(2,v=>(y+h/2-210+v)*unit)},
+      {rotate:axis(3,v=>v+'deg')},
+      {scale:axis(4)},
+    ];
+    return <Animated.Image key={key} source={images[key]} fadeDuration={0} resizeMode="contain"
+      style={{position:'absolute',width:w*unit,height:h*unit,opacity:axis(5),transform}}/>;
+  });
+}
+
+export function SplashScreen({navigation}) {
+  const {language,t}=useLanguage();
+  const {width,height}=useWindowDimensions();
+  const {reducedMotion}=usePreferences();
+  const [systemReduced,setSystemReduced]=useState(()=>Platform.OS==='web' && typeof window!=='undefined' &&
+    !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+  const reduce=reducedMotion||systemReduced;
+  const time=useRef(new Animated.Value(reduce?1700:0)).current;
+  const unit=Math.min(width*.96,(height-58)/.7,540)/600;
+  const artwork=useMemo(()=>opening(time,unit,language),[time,unit,language]);
+
+  useEffect(()=>{
+    if(Platform.OS==='web') return;
+    AccessibilityInfo.isReduceMotionEnabled().then(setSystemReduced).catch(()=>{});
+    const sub=AccessibilityInfo.addEventListener('reduceMotionChanged',setSystemReduced);
+    return ()=>sub.remove();
+  },[]);
+  useEffect(()=>{
+    const animation=Animated.timing(time,{toValue:2300,duration:2300,easing:Easing.linear,useNativeDriver:Platform.OS!=='web'});
+    if(reduce) time.setValue(1700);
+    else {time.setValue(0);animation.start();}
+    const timer=setTimeout(()=>{
+      if(navigation.isFocused()) navigation.replace('Home');
+    },reduce?650:2300);
+    return ()=>{clearTimeout(timer);animation.stop();};
+  },[time,navigation,reduce]);
+
+  return <View style={styles.screen}>
+    <Scene/>
+    <Animated.View testID="brand-intro" accessible accessibilityLabel={t('شو نلعب؟','Sho Nel3b?')}
+      style={[styles.content,{opacity:interpolate(time,[2100,2300],[1,0])}]}>
+      <View style={[styles.content,{width:600*unit,height:420*unit}]}>{artwork}</View>
+      <Animated.View style={{opacity:interpolate(time,[1120,1490],[0,1]),transform:[{translateY:interpolate(time,[1120,1490],[9,0])}]}}>
+        <ArabicText weight="extraBold" style={styles.subtitle}>{t('لَمّة وحدة، ألعاب كثيرة','One room, many games')}</ArabicText>
+      </Animated.View>
+    </Animated.View>
+  </View>;
+}
+
+const styles=StyleSheet.create({
+  screen:{flex:1,alignItems:'center',justifyContent:'center',backgroundColor:'#091628',overflow:'hidden'},
+  content:{alignItems:'center',justifyContent:'center'},
+  subtitle:{color:'#fff1d7',fontSize:20,textAlign:'center',marginTop:6},
 });

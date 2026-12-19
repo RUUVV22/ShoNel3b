@@ -1,3 +1,4 @@
+import {usePreferences} from '../services/partyPreferences';
 import React, { useEffect, useRef } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
 import { ArabicText } from './ArabicText';
@@ -6,13 +7,15 @@ import { colors, teamColor } from '../theme/colors';
 import { radius, spacing } from '../theme/layout';
 
 export function TurnIndicator({ team, isMyTurn }) {
+  const {reducedMotion}=usePreferences();
   const scale = useRef(new Animated.Value(1)).current;
   useEffect(() => {
+    if(reducedMotion)return;
     Animated.sequence([
       Animated.timing(scale, { toValue: 1.035, duration: 180, useNativeDriver: true }),
       Animated.spring(scale, { toValue: 1, friction: 6, useNativeDriver: true }),
     ]).start();
-  }, [scale, team]);
+  }, [scale, team,reducedMotion]);
 
   return (
     <Animated.View style={[styles.container, { borderColor: teamColor(team), transform: [{ scale }] }]}>

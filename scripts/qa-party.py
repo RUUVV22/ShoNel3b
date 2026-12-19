@@ -48,9 +48,9 @@ def check_edges(p,name):
     p.set_viewport_size(dict(width=852,height=393))
     p.wait_for_timeout(520)
     shot(p,'edges-'+name)
-    assert p.evaluate('''()=>Array.from(document.querySelectorAll('img')).some(img=>{
+    assert p.evaluate('''()=>Array.from(document.querySelectorAll('[data-testid=party-scene]')).some(img=>{
         const r=img.getBoundingClientRect();
-        return img.complete && r.left<=1 && r.top<=1 && r.right>=innerWidth-1 && r.bottom>=innerHeight-1
+        return getComputedStyle(img).backgroundImage.includes("radial-gradient") && r.left<=1 && r.top<=1 && r.right>=innerWidth-1 && r.bottom>=innerHeight-1
     })'''),name
     safe.evaluate("el=>el.remove()")
     p.set_viewport_size(original)
@@ -113,6 +113,9 @@ def create(browser, n):
         shot(p,'invite')
         button(p,'Draw It!').scroll_into_view_if_needed()
         shot(p,'lobby')
+        p.get_by_role('button',name=re.compile('اعزم أصحابك')).first.click()
+        shot(p,'invite-sheet')
+        click(p,'رجوع للغرفة')
     server.stdin.write(f'{code} {1 if n==2 else n}\n')
     server.stdin.flush()
     assert server.stdout.readline().strip()=='joined'
@@ -122,8 +125,12 @@ def create(browser, n):
 def community(p,code):
     click(p,'العودة')
     click(p,'الإعدادات')
-    button(p,'@shonel3b').wait_for()
     shot(p,'settings')
+    click(p,'مستوى الصوت 60%')
+    p.get_by_role('switch',name='تقليل الحركة').click()
+    expect(p.get_by_role('switch',name='تقليل الحركة')).to_be_checked()
+    click(p,'فريق العمل')
+    button(p,'@shonel3b').wait_for()
     click(p,'إغلاق')
     click(p,'صوّت للّمة')
     button(p,'سباق الصور').last.click()
@@ -153,6 +160,9 @@ def race(p,code):
     server.stdin.flush()
     assert server.stdout.readline().strip()=='ready'
     click(p,'يلا نلعب!')
+    server.stdin.write(code+' reset-random\n')
+    server.stdin.flush()
+    assert server.stdout.readline().strip()=='ready'
     p.get_by_test_id('race-picture').wait_for()
     expect(p.get_by_test_id('answer-0')).to_be_enabled(timeout=6500)
     def active():
@@ -181,6 +191,9 @@ def spy(p,code):
     server.stdin.flush()
     assert server.stdout.readline().strip()=='ready'
     click(p,'يلا نلعب!')
+    server.stdin.write(code+' reset-random\n')
+    server.stdin.flush()
+    assert server.stdout.readline().strip()=='ready'
     word=p.get_by_placeholder('الكلمة الدالة')
     word.wait_for()
     p.wait_for_timeout(1800)
@@ -224,6 +237,13 @@ def agent(p,code):
     p.get_by_text('التلميح الحالي',exact=True).wait_for()
     p.wait_for_timeout(1600)
     wide_shot(p,'agent')
+    card=p.locator('[data-testid="word-card"]:not([aria-disabled=true])').first
+    if card.count() and card.is_enabled():
+        card.click()
+        p.get_by_role('button',name=re.compile('^أكّد التخمين')).click()
+        shot(p,'confirm-guess')
+        click(p,'إلغاء')
+        expect(card).to_have_attribute('aria-pressed','true')
 
 
 def teams(p,code):
@@ -246,9 +266,11 @@ def teams(p,code):
     check_edges(p,'codenames')
     wide_shot(p,'codenames')
     compare(p,'codenames')
+    click(p,'قائمة اللعب')
     click(p,'العودة')
     click(p,'كمّل مع شِلّتك')
     click(p,'إعادة توزيع الفرق')
+    click(p,'تأكيد')
     p.get_by_test_id('team-RED').wait_for()
     p.reload()
     p.get_by_test_id('team-BLUE').wait_for()
@@ -306,6 +328,7 @@ def mystery(p,code):
     click(p,'إغلاق')
     p.reload()
     board.wait_for()
+    click(p,'قائمة اللعب')
     click(p,'العودة')
     click(p,'كمّل مع شِلّتك')
     board.wait_for()
@@ -494,8 +517,10 @@ def draw(p,code):
         expect(remote).to_have_count(len(before))
     click(p,'رسم حر')
     click(p,'أعطِ تلميح (2/2)')
+    click(p,'شارك التلميح')
     guest.get_by_test_id('hints').wait_for()
     click(p,'أعطِ تلميح (1/2)')
+    click(p,'شارك التلميح')
     expect(button(p,'استخدمت التلميحين')).to_be_disabled()
     expect(guest.get_by_test_id('hints')).to_contain_text('عدد الحروف')
     shot(p,'draw')

@@ -10,8 +10,8 @@ export function FormField({ label, icon, style, inputStyle, ...inputProps }) {
     <View style={[styles.field, style]}>
       {label ? <ArabicText weight="bold" style={styles.label}>{label}</ArabicText> : null}
       <View style={styles.inputShell}>
-        {icon ? <Ionicons name={icon} size={21} color={colors.plum} /> : null}
-        <TextInput placeholderTextColor={colors.inkMuted} {...inputProps}
+        {icon ? <Ionicons name={icon} size={21} color={colors.cream} /> : null}
+        <TextInput placeholderTextColor={colors.muted} {...inputProps}
           style={[styles.input, inputStyle]} />
       </View>
     </View>
@@ -22,11 +22,11 @@ const styles = StyleSheet.create({
   label: { color: colors.cream, fontSize: 14 },
   inputShell: {
     minHeight: 56, flexDirection: 'row-reverse', alignItems: 'center', gap: spacing.sm,
-    paddingHorizontal: spacing.md, borderWidth: 2, borderBottomWidth: 4,
-    borderColor: colors.plum, borderRadius: radius.md, backgroundColor: colors.cream,
+    paddingHorizontal: spacing.md, borderWidth: 1,
+    borderColor: colors.line, borderRadius: 23, backgroundColor: '#ffffff0d',
   },
   input: {
-    flex: 1, color: colors.plum, fontFamily: 'Tajawal_500Medium',
+    flex: 1, color: colors.cream, fontFamily: 'Tajawal_500Medium',
     fontSize: 16, textAlign: 'right', writingDirection: 'rtl', paddingVertical: 8,
   },
 });

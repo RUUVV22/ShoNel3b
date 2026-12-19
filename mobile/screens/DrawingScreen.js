@@ -1,3 +1,5 @@
+import {PartySheet} from '../components/PartySheet';
+import {GameMenu} from '../components/GameMenu';
 import {soundService} from '../services/sounds';
 import {useLanguage} from '../context/LanguageContext';
 import {GameHelp} from '../components/GameHelp';
@@ -203,7 +205,7 @@ function Sketchpad({small,lines,editable,stroke,clear,undo,large,padWidth}) {
       <View style={[st.toolGroup,small&&{gap:3}]}>
       {ink.map((c,i)=><Pressable key={c} accessibilityRole="button" accessibilityLabel={labels[i]}
         accessibilityState={{selected:color===i}} onPress={()=>{soundService.play('tap');setColor(i);if(i===6)setTool('pen');}}
-        style={[st.swatch,small&&{width:26,height:26}, {backgroundColor:c},color===i&&st.focus]}>
+        style={[st.swatch,small&&{width:30,height:30}, {backgroundColor:c},color===i&&st.focus]}>
         {color===i&&i!==6&&<Ionicons name="checkmark" color={i===2?colors.plum:colors.cream} size={20}/>}
         {i===6 && <Ionicons name="bandage-outline" color={colors.plum} size={19}/>}
       </Pressable>)}
@@ -212,7 +214,7 @@ function Sketchpad({small,lines,editable,stroke,clear,undo,large,padWidth}) {
       {tools.map(([id,icon,ar,en])=><Pressable key={id} accessibilityRole="button"
         accessibilityLabel={t(ar,en)} accessibilityState={{selected:tool===id}}
         onPress={()=>{soundService.play('tap');setTool(id);if(color===6)setColor(0);}}
-        style={[st.tool,small&&{width:32,height:32},tool===id&&st.activeTool]}>
+        style={[st.tool,small&&{width:38,height:38},tool===id&&st.activeTool]}>
         <Ionicons name={icon} size={small?20:23} color={tool===id?'#091628':'#FFF1D7'}/>
       </Pressable>)}
       </View>
@@ -237,6 +239,8 @@ export function DrawingScreen({navigation,viewport}) {
   const {gameState,actions,busyAction}=useGame();
   const {drawing:d,currentPlayerId:me,players,serverTime,hostId}=gameState;
   const {t}=useLanguage();
+  const [hintOpen,setHintOpen]=useState(false);
+  useEffect(()=>{setHintOpen(false);},[d.phase,d.round,d.turn]);
   const hints=d.hints||[];
   const previousHints=useRef(hints.length);
   useEffect(()=>{
@@ -287,15 +291,12 @@ export function DrawingScreen({navigation,viewport}) {
   const clock=String(Math.floor(remaining/60)).padStart(2,'0')+':'+String(remaining%60).padStart(2,'0');
   return <View style={{flex:1,padding:6}}>
     <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',paddingHorizontal:5,height:short?39:56}}>
-      <IconKey size={short?35:42} label="العودة" onPress={navigation.goBack} icon="arrow-forward"/>
-      <View style={[st.clock,remaining<11&&{backgroundColor:'#ab412d'}]}>
-        <ArabicText weight="extraBold" style={{fontSize:short?20:29,textAlign:'center'}}>{done?'النتيجة النهائية':clock}</ArabicText>
-      </View>
+      <GameMenu navigation={navigation}/>
+      <ArabicText weight="extraBold" style={{fontSize:22,textAlign:'center'}}>{t('أُرسمها','Draw It!')}</ArabicText>
       <GameHelp id="DRAWING" size={short?35:42}/>
-      <SoundKey size={short?35:42}/>
     </View>
     {hints.length>0&&d.phase==='DRAW'&&<ArabicText testID="hints" accessibilityLiveRegion="polite" weight="bold"
-      style={{color:'#ffdc99',textAlign:'center',fontSize:short?13:16,backgroundColor:'#091628',borderRadius:8,padding:3}}>
+      style={{color:'#ffdc99',textAlign:'center',fontSize:short?13:16,backgroundColor:colors.panel,borderRadius:15,padding:3}}>
       {hints.map(h=>t(h.ar,h.en)).join('  /  ')}
     </ArabicText>}
     <View style={{flex:1,flexDirection:wide?(layout.compact?'row':'row-reverse'):'column',alignItems:'center',justifyContent:'center',gap:7,paddingVertical:3}}>
@@ -309,23 +310,28 @@ export function DrawingScreen({navigation,viewport}) {
         padWidth={padWidth} small={columnWidth<640} editable={drawing} stroke={line=>actions.stroke({...scope,...line})} clear={()=>{soundService.play('leave');send('clear');}} undo={()=>{soundService.play('tap');send('undo');}} large={padWidth>640}/>}
       {!drawer && d.phase==='DRAW' && (found?<ArabicText style={st.center}>صح! استنّى باقي الشلّة</ArabicText>:
         <View>
-          {last?.close&&<ArabicText dir={t('rtl','ltr')} accessibilityLiveRegion="polite" weight="extraBold" style={{textAlign:'center',color:'#ffd589',fontSize:17,backgroundColor:'#091628',borderRadius:8,padding:3}}>{t('قرّبت! جرّب كمان مرة','So close! Try again')}</ArabicText>}
+          {last?.close&&<ArabicText dir={t('rtl','ltr')} accessibilityLiveRegion="polite" weight="extraBold" style={{textAlign:'center',color:'#ffd589',fontSize:17,backgroundColor:colors.panel,borderRadius:15,padding:3}}>{t('قرّبت! جرّب كمان مرة','So close! Try again')}</ArabicText>}
           <View style={st.row}>
           <TextInput accessibilityLabel="تخمينك" placeholder="شو الرسمة؟" maxLength={30} style={st.input}
             value={guess} onChangeText={setGuess} onSubmitEditing={submit} returnKeyType="send"/>
           <PrimaryButton compact title="خمّن" onPress={submit} disabled={!guess.trim() || !!busyAction}/>
         </View></View>)}
     </View>
-    <ScrollView style={[mid.panel,{padding:0,flex:1,alignSelf:'stretch',backgroundColor:'#081528f5',maxWidth:wide?viewport.width*.4:undefined}]}
-     keyboardShouldPersistTaps="handled" contentContainerStyle={{flexGrow:1,justifyContent:'space-evenly',gap:short?6:11,padding:short?8:14,paddingBottom:36}}>
-      <View style={st.row}>
-       <ArabicText weight="extraBold" style={[mid.title,{flex:1,fontSize:short?24:wide?42:31}]}>أُرسمها</ArabicText>
+    <ScrollView style={[{padding:0,flex:1,alignSelf:'stretch',backgroundColor:'transparent',maxWidth:wide?viewport.width*.4:undefined}]}
+     keyboardShouldPersistTaps="handled" contentContainerStyle={{flexGrow:1,justifyContent:'flex-start',gap:short?6:11,padding:short?8:14,paddingBottom:36}}>
+      <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:7}}>
+       <ArabicText weight="bold" numberOfLines={2} style={{color:'#6fe2d2',backgroundColor:'#ffffff0d',borderRadius:18,padding:8,flexShrink:1,fontSize:16}}>
+        {done?'النتيجة النهائية':d.answer?(drawer?'كلمتك · ':'الكلمة · ')+d.answer:(drawer?'إنت الرسّام':name(d.drawer)+' يرسم')}
+       </ArabicText>
+       <ArabicText weight="extraBold" style={{fontSize:short?20:25,color:remaining<11?'#ff906f':colors.cream}}>{clock}</ArabicText>
       </View>
-      <ArabicText weight="bold" style={st.center}>{d.answer?(drawer?'كلمتك':'الكلمة'):(drawer?'إنت الرسّام':name(d.drawer)+' يرسم')}</ArabicText>
-      {d.answer&&<ArabicText weight="extraBold" style={{color:colors.plum,backgroundColor:colors.cream,fontSize:short?23:31,padding:7,borderRadius:13,textAlign:'center'}}>{d.answer}</ArabicText>}
       {drawer&&d.phase==='DRAW'&&<PrimaryButton compact icon="bulb-outline"
         title={hints.length===2?t('استخدمت التلميحين','Both hints used'):t('أعطِ تلميح','Give a hint')+' ('+(2-hints.length)+'/2)'}
-        disabled={hints.length>=2||!!busyAction} onPress={()=>send('hint')}/>}
+        disabled={hints.length>=2||!!busyAction} onPress={()=>setHintOpen(true)}/>}
+      {hintOpen&&drawer&&d.phase==='DRAW'&&<PartySheet title={t('نعطيهم تلميح؟','Give a hint?')} close={()=>setHintOpen(false)}>
+        <ArabicText>{hints.length?t('راح يظهر عدد الحروف للكل.','Everyone will see the word length.'):t('راح يظهر تصنيف الكلمة وأول حرف للكل.','Everyone will see the category and first letter.')}</ArabicText>
+        <PrimaryButton title={t('شارك التلميح','Share hint')} disabled={!!busyAction} onPress={()=>{setHintOpen(false);send('hint');}}/>
+      </PartySheet>}
     <View style={d.messages.length?st.panel:null}>
       {d.messages.slice(0,5).map((m,i)=><ArabicText key={i} style={m.correct?st.heading:st.center}>
         {name(m.id)} {m.correct?t('عرف الكلمة','guessed correctly'): ' • '+m.text}
@@ -334,7 +340,7 @@ export function DrawingScreen({navigation,viewport}) {
     <Divider/>
     <ArabicText weight="extraBold" style={[mid.title,{fontSize:short?17:22}]}>النقاط</ArabicText>
     {ranking.map((id,index)=><View key={id} style={[st.score,layout.compact&&{padding:3}]}>
-      <CharacterAvatar name={name(id)} index={d.players.indexOf(id)} size={short?30:wide?66:40}/>
+      <CharacterAvatar name={name(id)} index={players.find(p=>p.id===id)?.avatar??d.players.indexOf(id)} size={short?30:wide?66:40}/>
       <ArabicText numberOfLines={1} weight="bold" style={[st.name,{flex:1,textAlign:'center'}]}>{name(id)}</ArabicText>
       <ArabicText weight="extraBold" style={[st.name,{paddingHorizontal:10,paddingVertical:3,backgroundColor:'#086668',borderWidth:1,borderColor:colors.gold,borderRadius:11}]}>{d.scores[id]}</ArabicText>
     </View>)}
@@ -347,20 +353,20 @@ export function DrawingScreen({navigation,viewport}) {
 const st=StyleSheet.create({
   root:{width:'100%',maxWidth:780,alignSelf:'center',gap:9},
   clock:{minWidth:145,justifyContent:'center',borderWidth:1.5,borderColor:colors.gold,backgroundColor:'#07575c',flexDirection:'row',alignItems:'center',gap:4,borderRadius:14,paddingHorizontal:8,paddingVertical:2},
-  panel:{backgroundColor:colors.plum,borderRadius:20,padding:12,gap:12},
+  panel:{backgroundColor:colors.panel,borderRadius:20,padding:12,gap:12},
   heading:{color:colors.mustard,textAlign:'center',fontSize:19},
   center:{textAlign:'center',fontSize:16},
   row:{flexDirection:'row-reverse',alignItems:'center',gap:8,justifyContent:'center',flexWrap:'wrap'},
   input:{flex:1,minHeight:46,backgroundColor:colors.cream,borderRadius:12,color:colors.plum,fontSize:17,textAlign:'right',paddingHorizontal:12},
-  frame:{borderRadius:12,overflow:'hidden',borderWidth:2,borderColor:colors.mustard},
+  frame:{borderRadius:23,overflow:'hidden',borderWidth:2,borderColor:colors.mustard},
   pad:{width:'100%',aspectRatio:1.5,backgroundColor:ink[6]},
-  tools:{padding:5,alignSelf:'center',backgroundColor:'#09152af7',borderWidth:1,borderColor:'#b6a077',borderRadius:18,flexDirection:'row-reverse',flexWrap:'wrap',justifyContent:'center',gap:7},
+  tools:{padding:5,alignSelf:'center',backgroundColor:colors.panel,borderWidth:1,borderColor:colors.line,borderRadius:23,boxShadow:'0 4px 0 #041322',flexDirection:'row-reverse',flexWrap:'wrap',justifyContent:'center',gap:7},
   toolGroup:{flexDirection:'row-reverse',alignItems:'center',gap:5},
-  tool:{width:40,height:40,borderRadius:10,alignItems:'center',justifyContent:'center'},
+  tool:{width:40,height:40,borderRadius:20,alignItems:'center',justifyContent:'center'},
   activeTool:{backgroundColor:'#19BDAE',borderWidth:1,borderColor:'#fff1d7'},
   swatch:{width:36,height:36,borderRadius:20,borderWidth:1,borderColor:colors.cream,alignItems:'center',justifyContent:'center'},
   focus:{borderWidth:4,borderColor:'#fff'},
   title:{fontSize:22,color:colors.plum},name:{fontSize:18,color:colors.cream},
-  rank:{width:26,height:26,borderRadius:13,alignItems:'center',justifyContent:'center',backgroundColor:colors.plum},
+  rank:{width:30,height:30,borderRadius:13,alignItems:'center',justifyContent:'center',backgroundColor:colors.plum},
   score:{gap:9,alignItems:'center',flexDirection:'row-reverse',justifyContent:'space-between',borderWidth:1,borderColor:'#496173',padding:5,borderRadius:26,backgroundColor:'#0d1b2f'},
 });

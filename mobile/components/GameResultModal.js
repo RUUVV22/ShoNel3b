@@ -13,7 +13,7 @@ export function GameResultModal({ visible, winner, reason, myTeam, isHost, loadi
   return (
     <Modal onRequestClose={onBack} visible={visible} transparent animationType="fade" statusBarTranslucent>
       <ScrollView style={{backgroundColor:colors.overlay}} contentContainerStyle={styles.overlay}>
-        <LinearGradient colors={[colors.panelRaised, colors.inkSoft]} style={[styles.card, { borderColor: teamColor(winner) }]}>
+        <LinearGradient colors={[colors.panel, colors.panel]} style={[styles.card, { borderColor: teamColor(winner) }]}>
           <View style={[styles.iconShell, { backgroundColor: teamColor(winner) }]}>
             <Ionicons name={didWin ? 'trophy' : 'flag'} size={38} color={colors.plum} />
           </View>
@@ -44,7 +44,7 @@ const styles = StyleSheet.create({
     maxWidth: 430,
     alignItems: 'center',
     padding: spacing.md, gap: 8,
-    borderRadius: radius.lg,
+    borderRadius: 27,
     borderWidth: 2,
     ...shadow,
   },

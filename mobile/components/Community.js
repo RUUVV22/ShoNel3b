@@ -1,3 +1,5 @@
+import {usePreferences,setPreference} from '../services/partyPreferences';
+import {overlay,sheet} from '../theme/party';
 import React,{useState} from 'react';
 import {Linking,Modal,Pressable,View,ScrollView,StyleSheet,TextInput} from 'react-native';
 import {Ionicons} from '@expo/vector-icons';
@@ -22,6 +24,15 @@ export function Community({mode,close,picked}){
   const [note,write]=useState('');
   const [done,finish]=useState(false);
   const [error,fail]=useState('');
+  const prefs=usePreferences();
+  const [showCredits,setCredits]=useState(false);
+  const switchRow=(title,on,press)=><Pressable accessibilityRole="switch" accessibilityLabel={title} accessibilityState={{checked:on}} aria-checked={on}
+    onPress={press} style={[s.switchRow,on&&s.selected]}>
+   <Text weight="bold">{title}</Text>
+   <View style={{width:44,borderRadius:14,padding:3,alignItems:on?'flex-end':'flex-start',backgroundColor:on?'#149f94':'#8193a9'}}>
+    <View style={{width:19,height:19,borderRadius:12,backgroundColor:'white'}}/>
+   </View>
+  </Pressable>;
   const settings=mode==='settings';
   const choices=(list,value,update)=><View style={s.row}>{list.map(([id,ar,en])=>
     <Pressable key={id} accessibilityRole="button" accessibilityState={{selected:id===value}} accessibilityLabel={t(ar,en)}
@@ -36,18 +47,32 @@ export function Community({mode,close,picked}){
   return <Modal transparent animationType="fade" visible onRequestClose={close} supportedOrientations={['portrait','landscape']}>
    <View style={s.back}>
     <View style={s.panel}>
-     <View style={s.header}><Text weight="extraBold" style={s.title}>{settings?t('الإعدادات','Settings'):t('صوّت للّمة','Party picks')}</Text>
+     <View style={s.header}><Text weight="extraBold" style={s.title}>{settings?(showCredits?t('فريق العمل','Credits'):t('الإعدادات','Settings')):t('صوّت للّمة','Party picks')}</Text>
       <IconKey icon="close" label={t('إغلاق','Close')} onPress={close} size={36}/></View>
      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{gap:13,padding:16}}>
-     {settings?<><PrimaryButton compact icon={muted?'volume-mute':'volume-high'} variant="ghost" onPress={toggleMute}
-        title={muted?t('تشغيل الصوت','Enable sound'):t('كتم الصوت','Mute sound')}/>
+     {settings?<>{!showCredits?<>
+      {switchRow(t('المؤثرات الصوتية','Sound effects'),!muted,toggleMute)}
+      <View style={{flexDirection:'row',alignItems:'center'}}>
+       {Array.from({length:11},(_,i)=><Pressable key={i} accessibilityRole="button" accessibilityLabel={t('مستوى الصوت ','Volume ')+i*10+'%'}
+          onPress={()=>{setPreference({volume:i/10});soundService.play('menuPress');}}
+          style={{flex:1,height:36,justifyContent:'center'}}>
+         <View style={{height:6,backgroundColor:i<=Math.round(prefs.volume*10)?'#6fe2d2':'#52657a'}}/>
+         {i===Math.round(prefs.volume*10)&&<View style={{position:'absolute',alignSelf:'center',width:17,height:17,borderRadius:10,backgroundColor:'#19bdae'}}/>}
+       </Pressable>)}
+      </View>
+      {switchRow(t('اهتزاز خفيف','Haptics'),prefs.haptics,()=>setPreference({haptics:!prefs.haptics}))}
+      {switchRow(t('تقليل الحركة','Reduce motion'),prefs.reducedMotion,()=>setPreference({reducedMotion:!prefs.reducedMotion}))}
       {choices([['ar','العربية','العربية'],['en','English','English']],language,changeLanguage)}
-      <InstallAppButton/><Divider/>
+      <InstallAppButton/>
+      <PrimaryButton variant="ghost" title={t('فريق العمل','Credits')} onPress={()=>setCredits(true)}/>
+      <PrimaryButton title={t('حفظ التغييرات','Done')} onPress={close}/>
+     </>:<>
       <BrandLogo size={96} style={{alignSelf:'center'}}/>
       <Text style={s.label}>{credits.developer||t('تطوير فريق شو نلعب؟','Created by Sho Nel3b?')}</Text>
       <PrimaryButton compact icon="logo-instagram" title="@shonel3b" onPress={()=>Linking.openURL(credits.instagram)}/>
       {credits.linkedin&&<PrimaryButton compact icon="logo-linkedin" title="LinkedIn" onPress={()=>Linking.openURL(credits.linkedin)}/>}
-     </>:done?<><Ionicons name="trophy" size={74} color="#efbe6a" style={{alignSelf:'center'}}/>
+      <PrimaryButton variant="ghost" title={t('رجوع للإعدادات','Back to settings')} onPress={()=>setCredits(false)}/>
+     </>}</>:done?<><Ionicons name="trophy" size={74} color="#efbe6a" style={{alignSelf:'center'}}/>
        <Text weight="extraBold" style={s.title}>{t('وصل صوتك!','Vote received!')}</Text>
        <PrimaryButton title={t('رجوع للألعاب','Back to games')} onPress={close}/></>:<>
        <Text weight="extraBold" style={s.label}>{t('أي لعبة حاب تقيّمها؟','Pick a game to rate')}</Text>
@@ -70,12 +95,13 @@ export function Community({mode,close,picked}){
   </Modal>;
 }
 const s=StyleSheet.create({
- back:{flex:1,justifyContent:'center',alignItems:'center',backgroundColor:'#020918d9'},
- panel:{backgroundColor:'#091628',borderWidth:1,borderColor:'#dcaf71',borderRadius:22,width:'92%',maxWidth:490,maxHeight:'86%',overflow:'hidden'},
- header:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',backgroundColor:'#122d42',padding:14},
- title:{textAlign:'center',color:'#ffdb9e',fontSize:23},
+ back:{flex:1,justifyContent:'center',alignItems:'center',...overlay},
+ switchRow:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',padding:12,minHeight:49,borderRadius:23,borderColor:'#8bc2df44',borderWidth:1,backgroundColor:'#ffffff0d'},
+ panel:{...sheet,width:'92%',maxWidth:490,maxHeight:'86%',overflow:'hidden'},
+ header:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',backgroundColor:'#122e46',padding:14},
+ title:{textAlign:'center',color:'#fff1d7',fontSize:23},
  label:{textAlign:'center',fontSize:16},
  row:{flexDirection:'row',gap:7,flexWrap:'wrap',justifyContent:'center'},
  chip:{padding:10,borderRadius:14,borderWidth:1,borderColor:'#42607b',backgroundColor:'#132840'},
- selected:{borderColor:'#64ecda',backgroundColor:'#00695f'},
+ selected:{borderColor:'#64ecda',backgroundColor:'#19bdae26'},
 });
