@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import {effectPlayer} from '../services/effectPlayer';
 import { createAudioPlayer } from 'expo-audio';
 import { SCORPION_AUDIO_SOURCES } from '../constants/scorpionAudioSources';
 import { SCORPION_NARRATION_SOURCES } from '../constants/scorpionNarrationSources';
@@ -17,7 +18,7 @@ export function ScorpionAudioLayer() {
     for (const [id, source] of Object.entries(SCORPION_AUDIO_SOURCES)) {
       let player;
       try {
-        player = createAudioPlayer(source);
+        player = effectPlayer(source);
         player.volume = SCORPION_SFX[id]?.volume ?? 0.6;
         player.loop = Boolean(SCORPION_SFX[id]?.loop);
         releases.push(registerScorpionSfx(id, player));

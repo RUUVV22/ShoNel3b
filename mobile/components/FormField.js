@@ -1,18 +1,20 @@
 import React from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import {useLanguage} from '../context/LanguageContext';
 import { ArabicText } from './ArabicText';
 import { colors } from '../theme/colors';
 import { radius, spacing } from '../theme/layout';
 
 export function FormField({ label, icon, style, inputStyle, ...inputProps }) {
+  const {t}=useLanguage();
   return (
     <View style={[styles.field, style]}>
-      {label ? <ArabicText weight="bold" style={styles.label}>{label}</ArabicText> : null}
+      {label ? <ArabicText weight="bold" style={[styles.label,{textAlign:t('right','left')}]}>{label}</ArabicText> : null}
       <View style={styles.inputShell}>
         {icon ? <Ionicons name={icon} size={21} color={colors.cream} /> : null}
         <TextInput placeholderTextColor={colors.muted} {...inputProps}
-          style={[styles.input, inputStyle]} />
+          autoComplete="off" style={[styles.input,{textAlign:t('right','left'),writingDirection:t('rtl','ltr')}, inputStyle]} />
       </View>
     </View>
   );

@@ -18,10 +18,10 @@ import { radius, spacing } from '../theme/layout';
 export function JoinRoomScreen({ navigation, route }) {
   const [avatar,setAvatar]=useState(()=>Math.floor(Math.random()*6));
   const layout=useLayoutChoice('JoinRoom');
-  const { actions, busyAction, lastName, session, gameState } = useGame();
+  const { actions, busyAction, session, gameState } = useGame();
   const { t } = useLanguage();
   const [name, setName] = useState('');
-  useFocusEffect(useCallback(() => { setName(lastName); }, [lastName]));
+  useFocusEffect(useCallback(() => { setName(''); }, []));
   const [roomCode, setRoomCode] = useState(parseRoomCode(route.params?.roomCode) || '');
   useEffect(() => {
     const parsed = parseRoomCode(route.params?.roomCode);

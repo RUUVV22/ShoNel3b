@@ -292,7 +292,7 @@ export function DrawingScreen({navigation,viewport}) {
   return <View style={{flex:1,padding:6}}>
     <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',paddingHorizontal:5,height:short?39:56}}>
       <GameMenu navigation={navigation}/>
-      <ArabicText weight="extraBold" style={{fontSize:22,textAlign:'center'}}>{t('أُرسمها','Draw It!')}</ArabicText>
+      <ArabicText weight="extraBold" style={{fontSize:22,textAlign:'center'}}>{t('أُرسمها · جولة ','Draw It! · Round ')}{d.cycle}</ArabicText>
       <GameHelp id="DRAWING" size={short?35:42}/>
     </View>
     {hints.length>0&&d.phase==='DRAW'&&<ArabicText testID="hints" accessibilityLiveRegion="polite" weight="bold"
@@ -321,7 +321,7 @@ export function DrawingScreen({navigation,viewport}) {
      keyboardShouldPersistTaps="handled" contentContainerStyle={{flexGrow:1,justifyContent:'flex-start',gap:short?6:11,padding:short?8:14,paddingBottom:36}}>
       <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:7}}>
        <ArabicText weight="bold" numberOfLines={2} style={{color:'#6fe2d2',backgroundColor:'#ffffff0d',borderRadius:18,padding:8,flexShrink:1,fontSize:16}}>
-        {done?'النتيجة النهائية':d.answer?(drawer?'كلمتك · ':'الكلمة · ')+d.answer:(drawer?'إنت الرسّام':name(d.drawer)+' يرسم')}
+        {done?t('الفائز · ','Winner · ')+name(d.winner):d.answer?(drawer?'كلمتك · ':'الكلمة · ')+d.answer:(drawer?'إنت الرسّام':name(d.drawer)+' يرسم')}
        </ArabicText>
        <ArabicText weight="extraBold" style={{fontSize:short?20:25,color:remaining<11?'#ff906f':colors.cream}}>{clock}</ArabicText>
       </View>
@@ -338,14 +338,14 @@ export function DrawingScreen({navigation,viewport}) {
       </ArabicText>)}
     </View>
     <Divider/>
-    <ArabicText weight="extraBold" style={[mid.title,{fontSize:short?17:22}]}>النقاط</ArabicText>
+    <ArabicText weight="extraBold" style={[mid.title,{fontSize:short?17:22}]}>{t('النقاط · الهدف ','Score · Goal ')}{d.target}</ArabicText>
     {ranking.map((id,index)=><View key={id} style={[st.score,layout.compact&&{padding:3}]}>
       <CharacterAvatar name={name(id)} index={players.find(p=>p.id===id)?.avatar??d.players.indexOf(id)} size={short?30:wide?66:40}/>
       <ArabicText numberOfLines={1} weight="bold" style={[st.name,{flex:1,textAlign:'center'}]}>{name(id)}</ArabicText>
       <ArabicText weight="extraBold" style={[st.name,{paddingHorizontal:10,paddingVertical:3,backgroundColor:'#086668',borderWidth:1,borderColor:colors.gold,borderRadius:11}]}>{d.scores[id]}</ArabicText>
     </View>)}
     {hostId===me && <View style={st.row}>
-      {done && <PrimaryButton title="جولة جديدة" onPress={actions.restartGame}/>}
+      {done && <PrimaryButton title={t('مباراة جديدة','Play again')} onPress={actions.restartGame}/>}
       <PrimaryButton compact variant="ghost" title="العودة للّمة" onPress={actions.returnToLobby}/>
     </View>}
     </ScrollView></View></View>;

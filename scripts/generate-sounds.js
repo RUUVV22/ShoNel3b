@@ -117,8 +117,8 @@ const sounds = {
 };
 
 fs.mkdirSync(OUTPUT_DIR, { recursive: true });
+// Preserve rendered Gemini effects. Only regenerate the legacy game cues here.
 Object.entries(sounds).forEach(([name, events]) => {
+  if (['menuCard','menuPress','tap','select','send','close','join','leave'].includes(name)) return;
   fs.writeFileSync(path.join(OUTPUT_DIR, `${name}.wav`), wavBuffer(render(events)));
 });
-
-console.log(`Generated ${Object.keys(sounds).length} sound effects in ${OUTPUT_DIR}`);

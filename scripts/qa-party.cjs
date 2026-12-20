@@ -5,13 +5,14 @@ const {once}=require('node:events');
 const {createInterface}=require('node:readline');
 const {suspects}=require('../server/src/games/mystery');
 const server=createGameServer({insights:{memory:true,key:'qa-only-fixture'}});
-server.app.use(require('express').static(process.env.QA_WEB_DIR||'.qa_tmp/web', {etag:false, lastModified:false, setHeaders(response) { response.setHeader('Cache-Control','no-store'); }}));
+server.app.use(require('express').static(process.env.QA_WEB_DIR||'.qa_tmp/web', {etag:true, lastModified:true, setHeaders(response) { response.setHeader('Cache-Control','no-store'); }}));
 const random=server.roomManager.random;
 const clients=[];
+const port=Number(process.env.QA_PORT||3197);
 const ack=(socket,event,payload)=>new Promise((resolve,reject)=>socket.emit(event,payload,
   r=>r.ok?resolve(r):reject(new Error(r.code))));
 async function main(){
-  await server.start(3197,'127.0.0.1');
+  await server.start(port,'127.0.0.1');
   console.log('ready');
   for await (const line of createInterface({input:process.stdin})) {
     const [roomCode,howMany]=line.split(' ');
@@ -53,7 +54,7 @@ async function main(){
       continue;
     }
     for(let i=1;i<Number(howMany);i++){
-      const socket=io('http://127.0.0.1:3197',{transports:['websocket']});
+      const socket=io('http://127.0.0.1:'+port,{transports:['websocket']});
       clients.push(socket);
       await once(socket,'connect');
       await ack(socket,'room:join',{roomCode,name:'Guest '+i});

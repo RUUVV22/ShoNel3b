@@ -3,7 +3,7 @@ import {surface} from '../theme/party';
 import {ScrollView} from 'react-native';
 import {GameHelp} from '../components/GameHelp';
 import {useLayoutChoice} from '../components/LayoutChoice';
-import {OrientationChoice} from '../components/GameStage';
+import {useWindowDimensions} from 'react-native';
 import React, { useEffect, useRef } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -29,6 +29,8 @@ import { soundService } from '../services/sounds';
 export function LobbyScreen({ navigation }) {
   const [invite,setInvite]=React.useState(false);
   const [prompt,setPrompt]=React.useState(null);
+  const {width,height}=useWindowDimensions();
+  const portrait=height>=width;
   const layout=useLayoutChoice('Lobby');
   const { actions, busyAction, connectionStatus, gameState, session, showNotice } = useGame();
   const { t } = useLanguage();
@@ -65,9 +67,9 @@ export function LobbyScreen({ navigation }) {
   const host = gameState.players.find(player => player.id === gameState.hostId);
   const isHost = Boolean(me?.isHost);
   const isCodenames = gameState.selectedGameId === 'CODENAMES';
-  const isWerewolf = gameState.selectedGameId === 'WEREWOLF';
+  const isWerewolf = ['WEREWOLF','MAFIA'].includes(gameState.selectedGameId);
   const selectedGame = (gameState.availableGames || []).find(game => game.id === gameState.selectedGameId);
-  const serverNeedsUpdate = !['RACE','CODENAMES','WEREWOLF','DRAWING','MEN_WARAHA'].every(id => (gameState.availableGames || []).some(game => game.id === id));
+  const serverNeedsUpdate = !['MAFIA','RACE','CODENAMES','WEREWOLF','DRAWING','MEN_WARAHA'].every(id => (gameState.availableGames || []).some(game => game.id === id));
   const redPlayers = gameState.players.filter(p => p.team === TEAM.RED);
   const bluePlayers = gameState.players.filter(p => p.team === TEAM.BLUE);
   const connectedCount = gameState.players.filter(p => p.connected).length;
@@ -91,13 +93,14 @@ export function LobbyScreen({ navigation }) {
       <GameHeader layout={layout} title={t('غرفة الشِلّة', 'THE GAME ROOM')} subtitle={t('الكل هون.. شو نلعب؟', "Everyone's here. What's next?")} onBack={navigation.goBack} rightIcon="exit-outline" rightLabel="مغادرة الغرفة" onRightPress={leave} />
       <View style={styles.pills}>
         <ConnectionPill status={connectionStatus} />
-          {selectedGame&&<GameHelp id={selectedGame.id}/>}
-        <View style={styles.hostPill}>
+        <View style={{flexDirection:'row',alignItems:'center',gap:8,flexShrink:1}}>
+          {selectedGame&&<GameHelp size={36} id={selectedGame.id}/>}
+        <View style={[styles.hostPill,{flexShrink:1}]}>
           <Ionicons name="star" size={14} color={colors.blueSoft} />
-          <ArabicText weight="bold" style={styles.hostPillText}>
+          <ArabicText weight="bold" numberOfLines={1} style={[styles.hostPillText,{flexShrink:1}]}>
             {t('المضيف: ', 'Host: ')}{host?.name || '...'}
           </ArabicText>
-        </View>
+        </View></View>
       </View>
 
       <ConfirmSheet prompt={prompt} close={()=>setPrompt(null)}/>
@@ -128,7 +131,7 @@ export function LobbyScreen({ navigation }) {
       {serverNeedsUpdate ? <View style={styles.readiness}><Ionicons name="warning-outline" size={22} color={colors.plum}/><ArabicText style={styles.readinessText}>{t('السيرفر المتصل قديم! لازم تحدّث وتشغّل الـ Node.js backend الجديد (مش بس الويب). ','This room needs a server update.')}</ArabicText></View> : null}
       </>}
       <View style={{flexDirection:'row-reverse',flexWrap:'wrap',gap:8}}>
-      {(gameState.availableGames || []).filter(g => ['RACE','CODENAMES','WEREWOLF','MEN_WARAHA','DRAWING'].includes(g.id)
+      {(gameState.availableGames || []).filter(g => ['MAFIA','RACE','CODENAMES','WEREWOLF','MEN_WARAHA','DRAWING'].includes(g.id)
         && (!selectedGame || showAll || g.id===selectedGame.id)).map(game => {
 
         const selected = game.id === gameState.selectedGameId;
@@ -137,9 +140,9 @@ export function LobbyScreen({ navigation }) {
             accessibilityState={{ selected, disabled: !isHost }}
             disabled={!isHost || busyAction === 'lobby:select-game'}
             onPress={async () => {if (selected) setShowAll(!showAll); else if ((await actions.selectGame(game.id)).ok) setShowAll(false);}}
-            style={({ pressed }) => [styles.gameOption, {flexGrow:1,flexBasis:(!selectedGame||showAll)?'46%':'100%',minWidth:0},
+            style={({ pressed }) => [styles.gameOption, {flexGrow:1,flexBasis:!portrait&&(!selectedGame||showAll)?'46%':'100%',minWidth:0},
               {flexDirection:'column',padding:0,gap:0,marginVertical:0,borderWidth:0,borderBottomWidth:0,backgroundColor:'transparent'}, selected && styles.gameSelected, pressed && styles.pressed]}>
-            <GameLogo id={game.id} size={52} fluid poster shortLabel={!selectedGame||showAll} style={{aspectRatio:undefined,height:!selectedGame||showAll?176:154,borderColor:selected?'#6fe2d2':colors.line}}/>
+            <GameLogo id={game.id} size={52} fluid poster banner={portrait} shortLabel={!portrait&&(!selectedGame||showAll)} style={{aspectRatio:undefined,height:portrait?Math.min(160,Math.max(112,width*.34)):!selectedGame||showAll?176:154,borderColor:selected?'#6fe2d2':colors.line}}/>
             <View style={[styles.selectMark,{position:'absolute',top:5,right:5,backgroundColor:colors.blue,width:25,height:25}, selected && styles.selectMarkActive]}>
               <Ionicons name={selected ? 'checkmark' : 'add'} color={colors.plum} size={23} />
             </View>
@@ -147,7 +150,7 @@ export function LobbyScreen({ navigation }) {
         );
       })}
       </View>
-      {selectedGame && !showAll && <OrientationChoice key={selectedGame.id} id={selectedGame.id}/>}
+
       {selectedGame && <PrimaryButton compact variant="ghost" icon={showAll?'chevron-up':'chevron-down'}
         title={showAll?t('العودة للتحضير','Back to setup'):t('الدعوة واللاعبون والألعاب','Invites, players & games')}
         onPress={() => setShowAll(!showAll)} />}
@@ -186,7 +189,7 @@ export function LobbyScreen({ navigation }) {
         <ArabicText weight="bold" style={styles.readinessText}>
           {!selectedGame ? t('المضيف يختار اللعبة أولاً', 'Waiting for the host to choose a game')
             : gameState.canStart ? (isWerewolf
-              ? t('يلا نبلّش! بعدها المضيف بختار بطاقات الجولة داخل اللعبة', 'Start to select the Scorpion Night cards inside the game')
+              ? t('يلا نبلّش! بعدها المضيف بختار بطاقات الجولة داخل اللعبة', 'Start to select the role cards inside the game')
               : t('جاهزين! يلا نبلّش الجولة', "Everyone's ready to play!"))
               : isCodenames ? t('كود نيمز تحتاج ٤: قائد ولاعب في كل فريق', 'Codenames needs 4 players: a spymaster and agent on each team') : t('بانتظار العدد المطلوب من اللاعبين','Waiting for enough players')}
         </ArabicText>
@@ -208,7 +211,7 @@ export function LobbyScreen({ navigation }) {
   );
 }
 const styles = StyleSheet.create({
-  content: { width: '100%', maxWidth: 720, alignSelf: 'center' },
+  content: { width: '100%', maxWidth: 720, alignSelf: 'center',gap:10 },
   loading: { alignItems: 'center', justifyContent: 'center' },
   loadingText: { color: colors.cream },
   pills: { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm, marginBottom: spacing.md },

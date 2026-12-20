@@ -30,6 +30,16 @@ test('108 picture prompts, server clocks, wrong answer, duplicate, handover and 
    if(i===106)assert.equal(seen.size,107);
  }
  assert.equal(race.tick(s,s.deadline),true);
+ assert.deepEqual(s.scores,{RED:0,BLUE:1});
+ assert.equal(s.status,'ACTIVE');
+ assert.equal(s.heat,2);
+ assert.throws(()=>act(stale,s.start));
+ race.tick(s,s.deadline);
+ assert.deepEqual(s.scores,{RED:1,BLUE:1});
+ race.tick(s,s.deadline);
+ race.tick(s,s.deadline);
+ race.tick(s,s.deadline);
+ assert.equal(s.scores.BLUE,3);
  assert.equal(s.winner,'BLUE');
  assert.equal(s.status,'FINISHED');
 });

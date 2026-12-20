@@ -33,7 +33,7 @@ export function RaceScreen({navigation,viewport:{width,height}}){
    const delta=g.serverTime-Date.now();
    setNow(g.serverTime);
    if(s.winner){soundService.play(s.winner===me.team?'victory':'defeat');return;}
-   if(last.current!==s.turn) soundService.play(s.last?.correct?'correct':'wrong');
+   if(s.last&&last.current!==s.turn) soundService.play(s.last?.correct?'correct':'wrong');
    last.current=s.turn;
    const timer=setInterval(()=>setNow(Date.now()+delta),75);
    return ()=>clearInterval(timer);
@@ -49,14 +49,14 @@ export function RaceScreen({navigation,viewport:{width,height}}){
    const on=s.team===id;
    const left=on?Math.max(0,s.deadline-Math.max(now,s.start)):s.remaining[id];
    return <View key={id} style={[st.clock,{backgroundColor:id==='RED'?'#632f24':'#113a67',borderColor:on?'#ffcf80':'transparent'}]}>
-     <Text weight="bold" style={st.center}>{teamName(id)} · {s.scores[id]}</Text>
+     <Text weight="bold" style={st.center}>{teamName(id)} · {s.scores[id]}/{s.target}</Text>
      <Text weight="extraBold" style={[st.center,{fontSize:wide?25:30,color:left<6000?'#ffe475':'white'}]}>{(left/1000).toFixed(1)}</Text>
    </View>;
  })}</View>;
  return <ScrollView contentContainerStyle={{flexGrow:1,padding:10,gap:8}}>
    <View style={st.row}>
     <GameMenu navigation={navigation}/>
-    <Text weight="extraBold" style={[mid.title,{flex:1,fontSize:22}]}>{t('سباق الصور','Picture Race')}</Text>
+    <Text weight="extraBold" style={[mid.title,{flex:1,fontSize:22}]}>{t('سباق الصور · جولة ','Picture Race · Round ')}{s.heat}</Text>
     <GameHelp id="RACE"/>
    </View>
    <View style={{flex:1,alignItems:'center',justifyContent:'center',gap:14,flexDirection:wide?'row':'column'}}>
@@ -68,7 +68,7 @@ export function RaceScreen({navigation,viewport:{width,height}}){
     </View>
     <View style={[{gap:9,width:wide?'51%':'100%',maxWidth:560,padding:10,backgroundColor:'transparent'}]}>
      {clocks}
-     <Text weight="extraBold" style={[st.center,{color:activeColor,fontSize:19}]}>{s.winner?t('فاز الفريق ','Winner • ')+teamName(s.winner):waiting?t('استعدوا ','Ready ')+Math.ceil((s.start-now)/1000):mine?t('دوركم، شو بالصورة؟','Your turn! What is it?'):t('دور الفريق ','Playing • ')+teamName(s.team)}</Text>
+     <Text weight="extraBold" style={[st.center,{color:activeColor,fontSize:19}]}>{s.winner?t('فاز الفريق ','Winner • ')+teamName(s.winner):waiting?(s.lastWinner?teamName(s.lastWinner)+t(' كسب الجولة · ',' won the round · '):t('استعدوا ','Ready '))+Math.ceil((s.start-now)/1000):mine?t('دوركم، شو بالصورة؟','Your turn! What is it?'):t('دور الفريق ','Playing • ')+teamName(s.team)}</Text>
      {!s.winner&&<View style={[st.row,{flexWrap:'wrap'}]}>{s.choices.map((c,index)=>
        <Pressable accessibilityRole="button" key={index} disabled={!ready} testID={'answer-'+index}
         onPress={()=>actions.gameAction({action:'answer',turn:s.turn,round:s.round,index})}

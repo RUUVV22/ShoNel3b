@@ -41,15 +41,16 @@ const canStart = room => {
 };
 function beginTurn(s, now) {
   s.turn++;
-  if (s.turn >= s.players.length) {
+  if (s.winner) {
     s.status = STATUS.FINISHED;
     s.phase = 'RESULT';
     s.deadline = null;
     return;
   }
   s.phase = 'PICK';
+  if(s.deck.length<3)s.deck=shuffle(words,Math.random);
   s.choices = s.deck.splice(0, 3);
-  s.drawer = s.players[s.turn];
+  s.drawer = s.players[s.turn%s.players.length];
   s.answer = null;
   s.guessed = [];
   s.messages = [];
@@ -61,7 +62,7 @@ function beginTurn(s, now) {
 function createSession(round, random, room) {
   if (!canStart(room)) throw new GameError('NOT_READY');
   const players = room.players.filter(p => p.connected).map(p => p.id);
-  const s = {round, players, deck: shuffle(words, random), turn: -1, status: STATUS.ACTIVE,
+  const s = {round, players, target:100,winner:null, deck: shuffle(words, random), turn: -1, status: STATUS.ACTIVE,
     scores: Object.fromEntries(players.map(id => [id, 0]))};
   beginTurn(s, Date.now());
   return s;
@@ -122,10 +123,16 @@ function act(s, player, payload, now = Date.now()) {
     const correct = guess === answer;
     const close = !correct && isClose(guess,answer);
     if (correct) {
-      s.scores[player.id] += 50 + Math.ceil((s.deadline-now)/1500);
-      s.scores[s.drawer] += 25;
+      // The first accepted guess breaks a simultaneous crossing in favour of the guesser.
+      const award=(id,n)=>{
+        if(s.winner)return;
+        s.scores[id]=Math.min(s.target,s.scores[id]+n);
+        if(s.scores[id]===s.target)s.winner=id;
+      };
+      award(player.id,10+Math.min(5,Math.floor((s.deadline-now)/12500)));
+      if(s.guessed.length<3)award(s.drawer,4);
       s.guessed.push(player.id);
-      if (s.guessed.length === s.players.length - 1) reveal(s, now);
+      if (s.winner || s.guessed.length === s.players.length - 1) reveal(s, now);
     }
     s.messageId = (s.messageId || 0) + 1;
     s.messages.unshift({seq:s.messageId,id:player.id,correct,close,text:correct ? '' : word.trim()});
@@ -136,7 +143,7 @@ function act(s, player, payload, now = Date.now()) {
 }
 function serialize(s, viewer) {
   const {phase, drawer, turn, round, players, scores, deadline, guessed, lines, messages} = s;
-  return {drawing: {phase, drawer, turn, round, players, scores, deadline, guessed, lines,
+  return {drawing: {target:s.target,winner:s.winner,cycle:1+Math.floor(s.turn/players.length),phase, drawer, turn, round, players, scores, deadline, guessed, lines,
     hints:s.hints.slice(),
     messages: messages.filter(m => !m.close || m.id === viewer.id),
     choices: viewer.id === drawer && phase === 'PICK' ? s.choices : undefined,

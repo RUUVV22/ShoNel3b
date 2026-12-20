@@ -1,3 +1,4 @@
+import {VolumeSlider} from './VolumeSlider';
 import {usePreferences,setPreference} from '../services/partyPreferences';
 import {overlay,sheet} from '../theme/party';
 import React,{useState} from 'react';
@@ -52,14 +53,7 @@ export function Community({mode,close,picked}){
      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{gap:13,padding:16}}>
      {settings?<>{!showCredits?<>
       {switchRow(t('المؤثرات الصوتية','Sound effects'),!muted,toggleMute)}
-      <View style={{flexDirection:'row',alignItems:'center'}}>
-       {Array.from({length:11},(_,i)=><Pressable key={i} accessibilityRole="button" accessibilityLabel={t('مستوى الصوت ','Volume ')+i*10+'%'}
-          onPress={()=>{setPreference({volume:i/10});soundService.play('menuPress');}}
-          style={{flex:1,height:36,justifyContent:'center'}}>
-         <View style={{height:6,backgroundColor:i<=Math.round(prefs.volume*10)?'#6fe2d2':'#52657a'}}/>
-         {i===Math.round(prefs.volume*10)&&<View style={{position:'absolute',alignSelf:'center',width:17,height:17,borderRadius:10,backgroundColor:'#19bdae'}}/>}
-       </Pressable>)}
-      </View>
+      <VolumeSlider/>
       {switchRow(t('اهتزاز خفيف','Haptics'),prefs.haptics,()=>setPreference({haptics:!prefs.haptics}))}
       {switchRow(t('تقليل الحركة','Reduce motion'),prefs.reducedMotion,()=>setPreference({reducedMotion:!prefs.reducedMotion}))}
       {choices([['ar','العربية','العربية'],['en','English','English']],language,changeLanguage)}

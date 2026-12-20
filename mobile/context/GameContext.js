@@ -11,6 +11,7 @@ import {
   SESSION_STORAGE_KEY,
 } from '../constants/config';
 import { createGameSocket, normalizeServerUrl } from '../services/socket';
+import { STATUS } from '../constants/game';
 import { soundService } from '../services/sounds';
 
 const GameContext = createContext(null);
@@ -24,7 +25,7 @@ export function GameProvider({ children }) {
   const [notice, setNotice] = useState(null);
   const [busyAction, setBusyAction] = useState(null);
   const [muted, setMuted] = useState(false);
-  const [lastName, setLastName] = useState('');
+
   const socketRef = useRef(null);
   const sessionRef = useRef(null);
   const joiningRef = useRef(false);
@@ -48,9 +49,9 @@ export function GameProvider({ children }) {
       AsyncStorage.getItem(SERVER_STORAGE_KEY),
       AsyncStorage.getItem(SESSION_STORAGE_KEY),
       AsyncStorage.getItem(MUTE_STORAGE_KEY),
-      AsyncStorage.getItem(LAST_NAME_STORAGE_KEY),
+      AsyncStorage.removeItem(LAST_NAME_STORAGE_KEY),
       AsyncStorage.getItem("@sho/device"),
-    ]).then(([storedServer, storedSession, storedMuted, storedName, installation]) => {
+    ]).then(([storedServer, storedSession, storedMuted, , installation]) => {
       // Anonymous installation label for counting repeat plays, never a login credential.
       device.current=installation||Array.from({length:4},()=>Math.random().toString(36).slice(2,10)).join('');
       if(!installation)AsyncStorage.setItem('@sho/device',device.current).catch(()=>{});
@@ -62,7 +63,7 @@ export function GameProvider({ children }) {
       sessionRef.current = parsedSession;
       setMuted(initialMuted);
       soundService.setMuted(initialMuted);
-      setLastName(storedName || '');
+
       setReady(true);
     }).catch(() => {
       setReady(true);
@@ -123,6 +124,11 @@ export function GameProvider({ children }) {
     });
     if (Platform.OS === 'web') window.addEventListener('pageshow',resume);
     socket.on('action:error', (response) => showNotice(response?.message));
+    socket.on('mafia:replaced', () => {
+      sessionRef.current=null;
+      setGameState(null);
+      showNotice('الجلسة مفتوحة على جهاز ثاني');
+    });
     socket.on('room:removed', async ({ message }) => {
       await clearLocalSession();
       showNotice(message || 'تمت إزالتك من الغرفة');
@@ -170,7 +176,7 @@ export function GameProvider({ children }) {
     });
   }), [showNotice]);
 
-  const persistJoinedSession = useCallback(async (response, name) => {
+  const persistJoinedSession = useCallback(async (response) => {
     if (Platform.OS === 'web') {
       const url = new URL(window.location.href);
       if (url.searchParams.has('room')) {
@@ -186,11 +192,8 @@ export function GameProvider({ children }) {
     sessionRef.current = nextSession;
     setSession(nextSession);
     setGameState(response.state);
-    setLastName(name);
-    await AsyncStorage.multiSet([
-      [SESSION_STORAGE_KEY, JSON.stringify(nextSession)],
-      [LAST_NAME_STORAGE_KEY, name],
-    ]);
+
+    await AsyncStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(nextSession));
     soundService.play('join');
   }, []);
 
@@ -204,17 +207,17 @@ export function GameProvider({ children }) {
 
   const createRoom = useCallback(async (name, avatar) => {
     const response = await emitAction('room:create', { name, avatar });
-    if (response.ok) await persistJoinedSession(response, String(name).trim());
+    if (response.ok) await persistJoinedSession(response);
     return response;
   }, [emitAction, persistJoinedSession]);
 
   const joinRoom = useCallback(async (roomCode, name, avatar) => {
     const normalizedRoomCode = String(roomCode || '').trim().toUpperCase();
-    if (sessionRef.current?.roomCode === normalizedRoomCode) return { ok: true, resumed: true };
+    if (sessionRef.current?.roomCode === normalizedRoomCode && gameState?.status!==STATUS.LOBBY) return { ok: true, resumed: true };
     const response = await emitAction('room:join', { roomCode, name, avatar });
-    if (response.ok) await persistJoinedSession(response, String(name).trim());
+    if (response.ok) await persistJoinedSession(response);
     return response;
-  }, [emitAction, persistJoinedSession]);
+  }, [emitAction, persistJoinedSession, gameState?.status]);
 
   const updateServerUrl = useCallback(async (value) => {
     const normalized = normalizeServerUrl(value);
@@ -273,7 +276,7 @@ export function GameProvider({ children }) {
     setNotice,
     busyAction,
     muted,
-    lastName,
+
     updateServerUrl,
     toggleMute,
     showNotice,
@@ -283,7 +286,7 @@ export function GameProvider({ children }) {
     busyAction,
     connectionStatus,
     gameState,
-    lastName,
+
     muted,
     notice,
     ready,

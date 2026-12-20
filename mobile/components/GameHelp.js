@@ -6,6 +6,17 @@ import {PrimaryButton} from './PrimaryButton';
 import {useLanguage} from '../context/LanguageContext';
 
 const guides={
+  MAFIA:[
+    ['مافيا','Mafia'],
+    ['من ٥ إلى ٢٠ بنفس المكان. المضيف لاعب ومكبّر الراوي. جهّزوا كرت لكل شخص. شوف كرْتك لحالك وبعدها غمّض عيونك.','5–20 in one room. Only the host plays narration. Each player gets one private card.'],
+    ['افتح عيونك بس عند ندائك. اختار وأكّد قبل نهاية الوقت. آخر اختيار هو المعتمد. الانتظار ثابت حتى لو صاحب الدور طلع.','Only open your eyes on your call. Confirm before time expires. Every call keeps its length.'],
+    ['تعارف فقط يعني مافيا بلا هجوم. ليلة معلومات للتعارف والفحص. الكاملة تشمل الهجوم. نهار أول يبدأ بالتصويت بعد النقاش.','Meet, information only, full night, or discuss and vote first.'],
+    ['السجن قبل التعطيل والتزوير. الهجمات بالترتيب مافيا، قاتل وقنّاص. السجن والطبيب ودرع الناجي يصدّوا الكل، ثم الحارس لأول ضربة، ثم المدرّع. ما في تحويل مرتين.','Jail precedes blocking and forgery. Mafia, killer, sniper attack in order. Protection precedes interception and armor.'],
+    ['التحقيق بتأثر بالزعيم والتزوير، والصحفي بشوف الحقيقة. كل مستقل لحاله. المنفّذ أول كرسي صوّت للهدف الفائز. ما بنحسب المراقبة والتتبع كزيارة.','Boss and forgery affect detectives only. The first winning voter visits. Tracking and watching are not visits.'],
+    ['الإجماع بقدّم التصويت. ما بتصوّت لحالك. بدك صوتين على الأقل وتتفوّق على خيار ما نطلّع حدا. الأغلبية فوق نص الوزن. دفاع وإعادة واحدة ٢٠ ثانية إذا مفعّلة.','Unanimous readiness ends discussion. No self-votes. Minimum two votes and more than skip. Majority requires over half. One optional runoff.'],
+    ['العمدة بكشف حاله وصوته بصوتين. الصمت وجاهي. المنظف بخفي ضحية هجوم المافيا الناجح. بحسم الأحداث انتظروا قرار الصيّاد الخاص حتى لو هويته مخفيّة.','Mayor reveals voluntarily for double weight. Silence is face-to-face. Cleaner conceals a successful hit. Wait for private last actions.'],
+    ['الأولوية للمهرّج ثم الثأر بالتصويت، ثم القاتل إذا بقي لحاله. بغياب القاتل المافيا بتفوز بنص الأحياء أو أكثر والحارة إذا بقيت بلا مافيا. الناجي وصاحب الثأر المتحوّل بيشاركوا إذا عاشوا. الفناء أو ثلاث دورات بلا خروج تعادل.','Jester then avenger win by vote. Killer needs sole survival. Otherwise Mafia wins at parity, town by eliminating Mafia. Eligible survivors share. Three empty cycles or extinction draw.'],
+  ],
   CODENAMES:[
     ['كود نيمز','Codenames'],
     ['اختاروا قائد لكل فريق. القائد وحده بشوف ألوان البطاقات.','Pick a spymaster for each team. Only spymasters see the card colors.'],
@@ -16,13 +27,13 @@ const guides={
     ['سباق الصور','Picture Race'],
     ['لكل فريق ٤٥ ثانية. ساعة الفريق اللي عليه الدور بس هي اللي بتنقص.','Each team has 45 seconds. Only the active clock runs.'],
     ['اختاروا اسم الصورة. أول جواب من فريقكم بينحسب. الصح بينقل الدور والخطأ بخصم ٣ ثواني وبتضلوا تلعبوا.','Pick the image name. The first team answer counts. Correct passes the turn. A miss costs three seconds and you keep playing.'],
-    ['الفريق اللي بخلص وقته أول بخسر.','The first team to run out of time loses.'],
+    ['اللي بخلص وقته بخسر الجولة. نقطة للفائز والساعتين برجعوا من جديد. أول فريق يوصل ٣ بفوز.','When a clock expires the other team gets a point. Both clocks reset. First to 3 wins.'],
   ],
   DRAWING:[
     ['أُرسمها','Draw It!'],
     ['لما يجي دورك اختار كلمة وارسمها بدون حروف. بتقدر ترسل تلميحين جاهزين بكل دور.','Draw one of three words without letters. You can share two automatic hints each turn.'],
     ['اكتب تخمينك قبل ما يخلص الوقت. إذا ظهرت «قرّبت!» جرّب كتابة ثانية.','Guess before time runs out. If you see “So close!” try another spelling.'],
-    ['كل إجابة صحيحة بتعطي الرسّام ٢٥ نقطة. كل ما تحزر أسرع بتاخد نقاط أكثر. أعلى مجموع بيفوز.','Each correct guess gives the artist 25 points. Faster guesses earn more. Highest total wins.'],
+    ['التخمين الصح إله ١٠–١٥ نقطة حسب السرعة. الرسّام بياخد ٤ لكل واحد من أول ثلاثة بحزروا. بنكرّر الأدوار لحد ما حدا يوصل ١٠٠ ويفوز.','A correct guess earns 10–15 for speed. The artist gets 4 per correct guess for the first three. Keep rotating until someone reaches 100.'],
   ],
   WEREWOLF:[
     ['ليلة العقارب','Scorpion Night'],

@@ -1,0 +1,164 @@
+{
+  "preview": {
+    "voice": "Neno",
+    "model": "gemini-3.8-flash-tts",
+    "text": "يا أهل الحارة، سامعيني؟ يا مُحقّق، يا مُزوّر، يا سجّان، سكّروا عيونكم.",
+    "style": "Native Jordanian Arabic, Amman dialect. Warm deep male storyteller at a late-night table with friends. Slight smile, soft suspense. Crisp clear directions.",
+    "fingerprint": "a170835395c69eb718c3f1d5799fd329439bf5e2239bfdd02e7efaf9bc7af950",
+    "file": "voice-a170835395c69eb718c3f1d5.mp3",
+    "duration": 7346
+  },
+  "cards": {
+    "voice": "Neno",
+    "model": "gemini-3.8-flash-tts",
+    "text": "كل واحد يشوف كرته لحاله، ويخبّيه قبل ما نبدأ.",
+    "style": "Native Jordanian Arabic, Amman dialect. Warm deep male storyteller at a late-night table with friends. Slight smile, soft suspense. Crisp clear directions.",
+    "fingerprint": "d0b9f9ff6cb2a130724238be75e081b19c5d05d2285cb298330fdb7d3cc7ddcd",
+    "file": "voice-d0b9f9ff6cb2a130724238be.mp3",
+    "duration": 3510
+  },
+  "1.intro": {
+    "voice": "Neno",
+    "model": "gemini-3.8-flash-tts",
+    "text": "الساعة وحدة إلا ربع، دخل قطار الشمال عَ المحطة بموعده بالزبط. عم محمود حضّر إبريق الشاي ونادى عَ الركّاب، بس ما نزل حدا. فتح أوّل عربة، لقى عشرين كاسة دافية، وشباك واحد عليه بصمة بخار من جوّا. وين راحوا الناس؟",
+    "style": "Native Jordanian Arabic, Amman dialect. Warm deep male storyteller at a late-night table with friends. Slight smile, soft suspense. Unhurried with measured pauses.",
+    "fingerprint": "b9a9d65dccbdc1f671d22ebdc59a1f160656c4bf26d56af65245ad9ba7c73764",
+    "file": "voice-b9a9d65dccbdc1f671d22ebd.mp3",
+    "duration": 23230
+  },
+  "night": {
+    "voice": "Neno",
+    "model": "gemini-3.8-flash-tts",
+    "text": "يا أهل الحارة، غمّضوا عيونكم. ما حدا يفتح إلّا لما يسمع دوره.",
+    "style": "Native Jordanian Arabic, Amman dialect. Warm deep male storyteller at a late-night table with friends. Slight smile, soft suspense. Crisp clear directions.",
+    "fingerprint": "0d42515d050e02c1e3bf7d92f52ecd3d3137d8300bb4514b79de82fb09ba3be9",
+    "file": "voice-0d42515d050e02c1e3bf7d92.mp3",
+    "duration": 6310
+  },
+  "open.meet": {
+    "voice": "Neno",
+    "model": "gemini-3.8-flash-tts",
+    "text": "يا مافيا، افتحوا عيونكم. احفظوا وجوه بعض منيح. الليلة تعارف بس، ما في اغتيال.",
+    "style": "Native Jordanian Arabic, Amman dialect. Warm deep male storyteller at a late-night table with friends. Slight smile, soft suspense. Crisp clear directions.",
+    "fingerprint": "85e360069a4d88b5ff4780fe4a3ed406f405f283edfc3b587bac33872311ce85",
+    "file": "voice-85e360069a4d88b5ff4780fe.mp3",
+    "duration": 8700
+  },
+  "close.mob": {
+    "voice": "Neno",
+    "model": "gemini-3.8-flash-tts",
+    "text": "يا مافيا، سكّروا عيونكم.",
+    "style": "Native Jordanian Arabic, Amman dialect. Warm deep male storyteller at a late-night table with friends. Slight smile, soft suspense. Crisp clear directions.",
+    "fingerprint": "f1acdb1deb9a05a0e37167ca4a732a19e4641b524806276ee86d10b50369ce14",
+    "file": "voice-f1acdb1deb9a05a0e37167ca.mp3",
+    "duration": 2970
+  },
+  "1.d0": {
+    "voice": "Neno",
+    "model": "gemini-3.8-flash-tts",
+    "text": "صفّر القطار، افتحوا عيونكم. عدّينا بعض وكلنا هون.",
+    "style": "Native Jordanian Arabic, Amman dialect. Warm deep male storyteller at a late-night table with friends. Slight smile, soft suspense. Crisp clear directions.",
+    "fingerprint": "116ecf3650ffcd2820a493ddd5e12966192cb34c59824504df17cb42642fb023",
+    "file": "voice-116ecf3650ffcd2820a493dd.mp3",
+    "duration": 5040
+  },
+  "2.d0": {
+    "voice": "Neno",
+    "model": "gemini-3.8-flash-tts",
+    "text": "صفّر القطار، افتحوا عيونكم. عدّينا بعض وكلنا هون.",
+    "style": "Native Jordanian Arabic, Amman dialect. Warm deep male storyteller at a late-night table with friends. Slight smile, soft suspense. Crisp clear directions.",
+    "fingerprint": "116ecf3650ffcd2820a493ddd5e12966192cb34c59824504df17cb42642fb023",
+    "file": "voice-116ecf3650ffcd2820a493dd.mp3",
+    "duration": 5040
+  },
+  "3.d0": {
+    "voice": "Neno",
+    "model": "gemini-3.8-flash-tts",
+    "text": "صفّر القطار، افتحوا عيونكم. عدّينا بعض وكلنا هون.",
+    "style": "Native Jordanian Arabic, Amman dialect. Warm deep male storyteller at a late-night table with friends. Slight smile, soft suspense. Crisp clear directions.",
+    "fingerprint": "116ecf3650ffcd2820a493ddd5e12966192cb34c59824504df17cb42642fb023",
+    "file": "voice-116ecf3650ffcd2820a493dd.mp3",
+    "duration": 5040
+  },
+  "4.d0": {
+    "voice": "Neno",
+    "model": "gemini-3.8-flash-tts",
+    "text": "صفّر القطار، افتحوا عيونكم. عدّينا بعض وكلنا هون.",
+    "style": "Native Jordanian Arabic, Amman dialect. Warm deep male storyteller at a late-night table with friends. Slight smile, soft suspense. Crisp clear directions.",
+    "fingerprint": "116ecf3650ffcd2820a493ddd5e12966192cb34c59824504df17cb42642fb023",
+    "file": "voice-116ecf3650ffcd2820a493dd.mp3",
+    "duration": 5040
+  },
+  "5.d0": {
+    "voice": "Neno",
+    "model": "gemini-3.8-flash-tts",
+    "text": "صفّر القطار، افتحوا عيونكم. عدّينا بعض وكلنا هون.",
+    "style": "Native Jordanian Arabic, Amman dialect. Warm deep male storyteller at a late-night table with friends. Slight smile, soft suspense. Crisp clear directions.",
+    "fingerprint": "116ecf3650ffcd2820a493ddd5e12966192cb34c59824504df17cb42642fb023",
+    "file": "voice-116ecf3650ffcd2820a493dd.mp3",
+    "duration": 5040
+  },
+  "1.talk": {
+    "voice": "Neno",
+    "model": "gemini-3.8-flash-tts",
+    "text": "خلّينا نجمع الحكي عالسكّة، شو رأيكم بحكاية آخر رحلة؟",
+    "style": "Native Jordanian Arabic, Amman dialect. Warm deep male storyteller at a late-night table with friends. Slight smile, soft suspense. Crisp clear directions.",
+    "fingerprint": "9fe0332f6198139792f1f015b5ab2b33bbf458fb8253ca14ba2eda2ba19e9c63",
+    "file": "voice-9fe0332f6198139792f1f015.mp3",
+    "duration": 5180
+  },
+  "1.vote": {
+    "voice": "Neno",
+    "model": "gemini-3.8-flash-tts",
+    "text": "وقت القرار عند شبّاك التذاكر، كل واحد يصوّت من تلفونه.",
+    "style": "Native Jordanian Arabic, Amman dialect. Warm deep male storyteller at a late-night table with friends. Slight smile, soft suspense. Crisp clear directions.",
+    "fingerprint": "59722f09fa2eb1dbee9ba57042931a1896b43f28c3844dfa3728856f054559ea",
+    "file": "voice-59722f09fa2eb1dbee9ba570.mp3",
+    "duration": 4860
+  },
+  "2.vote": {
+    "voice": "Neno",
+    "model": "gemini-3.8-flash-tts",
+    "text": "وقت القرار عند شبّاك التذاكر، كل واحد يصوّت من تلفونه.",
+    "style": "Native Jordanian Arabic, Amman dialect. Warm deep male storyteller at a late-night table with friends. Slight smile, soft suspense. Crisp clear directions.",
+    "fingerprint": "59722f09fa2eb1dbee9ba57042931a1896b43f28c3844dfa3728856f054559ea",
+    "file": "voice-59722f09fa2eb1dbee9ba570.mp3",
+    "duration": 4860
+  },
+  "3.vote": {
+    "voice": "Neno",
+    "model": "gemini-3.8-flash-tts",
+    "text": "وقت القرار عند شبّاك التذاكر، كل واحد يصوّت من تلفونه.",
+    "style": "Native Jordanian Arabic, Amman dialect. Warm deep male storyteller at a late-night table with friends. Slight smile, soft suspense. Crisp clear directions.",
+    "fingerprint": "59722f09fa2eb1dbee9ba57042931a1896b43f28c3844dfa3728856f054559ea",
+    "file": "voice-59722f09fa2eb1dbee9ba570.mp3",
+    "duration": 4860
+  },
+  "4.vote": {
+    "voice": "Neno",
+    "model": "gemini-3.8-flash-tts",
+    "text": "وقت القرار عند شبّاك التذاكر، كل واحد يصوّت من تلفونه.",
+    "style": "Native Jordanian Arabic, Amman dialect. Warm deep male storyteller at a late-night table with friends. Slight smile, soft suspense. Crisp clear directions.",
+    "fingerprint": "59722f09fa2eb1dbee9ba57042931a1896b43f28c3844dfa3728856f054559ea",
+    "file": "voice-59722f09fa2eb1dbee9ba570.mp3",
+    "duration": 4860
+  },
+  "5.vote": {
+    "voice": "Neno",
+    "model": "gemini-3.8-flash-tts",
+    "text": "وقت القرار عند شبّاك التذاكر، كل واحد يصوّت من تلفونه.",
+    "style": "Native Jordanian Arabic, Amman dialect. Warm deep male storyteller at a late-night table with friends. Slight smile, soft suspense. Crisp clear directions.",
+    "fingerprint": "59722f09fa2eb1dbee9ba57042931a1896b43f28c3844dfa3728856f054559ea",
+    "file": "voice-59722f09fa2eb1dbee9ba570.mp3",
+    "duration": 4860
+  },
+  "open.mob": {
+    "voice": "Neno",
+    "model": "gemini-3.8-flash-tts",
+    "text": "يا مافيا، افتحوا عيونكم واختاروا هدف واحد.",
+    "style": "Native Jordanian Arabic, Amman dialect. Warm deep male storyteller at a late-night table with friends. Slight smile, soft suspense. Crisp clear directions.",
+    "fingerprint": "f8f1d6b9311e21126e600d58ce70f4411529cc12983be5e4cae80b6da2ae8dbc",
+    "file": "voice-f8f1d6b9311e21126e600d58.mp3",
+    "duration": 5480
+  }
+}

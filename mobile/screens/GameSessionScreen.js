@@ -12,7 +12,8 @@ import { colors } from '../theme/colors';
 import { STATUS } from '../constants/game';
 
 // Games own their UI; the shell owns room and navigation.
-const GAME_SCREENS = { RACE:RaceScreen, CODENAMES: CodenamesScreen, WEREWOLF: WerewolfScreen, DRAWING: DrawingScreen, MEN_WARAHA: MysteryScreen };
+import {MafiaScreen} from '../mafia/MafiaScreen';
+const GAME_SCREENS = { MAFIA:MafiaScreen, RACE:RaceScreen, CODENAMES: CodenamesScreen, WEREWOLF: WerewolfScreen, DRAWING: DrawingScreen, MEN_WARAHA: MysteryScreen };
 export function GameSessionScreen(props) {
   const { gameState, session } = useGame();
   const { navigation } = props;

@@ -19,6 +19,7 @@ class RoomManager {
     this.drawingTimers = new Map();
     this.mysteryTimers = new Map();
     this.werewolfTimers = new Map();
+    this.mafiaTimers = new Map();
     this.random = random;
     this.reconnectWindowMs = reconnectWindowMs;
     this.mysteryTimeoutMs = mysteryTimeoutMs;
@@ -60,6 +61,16 @@ class RoomManager {
     const cleanName = this.validateName(name);
 
     if (room.status !== STATUS.LOBBY) throw new GameError('ROOM_STARTED');
+    // Re-entering the same lobby from the name form keeps the existing seat.
+    const seated=room.players.find(p=>p.connected&&p.socketId===socketId);
+    if(seated){
+      if(room.players.some(p=>p!==seated&&normalizeArabic(p.name)===normalizeArabic(cleanName)))
+        throw new GameError('DUPLICATE_NAME');
+      seated.name=cleanName;
+      if(Number.isInteger(avatar)&&avatar>=0&&avatar<6)seated.avatar=avatar;
+      this.touch(room);
+      return this.sessionResult(room,seated);
+    }
     if (room.players.length >= 20) throw new GameError('ROOM_FULL');
     if (room.players.some((player) => normalizeArabic(player.name) === normalizeArabic(cleanName))) {
       throw new GameError('DUPLICATE_NAME');
@@ -238,7 +249,8 @@ class RoomManager {
     return room;
   }
 
-  startGame(socketId) {
+  startGame(socketId, payload={}) {
+    if(Object.keys(payload).length&&this.requireSocketPlayer(socketId).room.selectedGameId==='MAFIA')throw new GameError('INVALID_GAME_ACTION');
     const { room, player } = this.requireSocketPlayer(socketId);
     this.assertHost(room, player);
     if (room.status !== STATUS.LOBBY) throw new GameError('LOBBY_ONLY');
@@ -271,6 +283,24 @@ class RoomManager {
     this.armMysteryTimeout(room);
     this.armWerewolfTimeout(room);
     this.armDrawingTimeout(room);
+  }
+
+  armMafiaTimeout(room) {
+    const id=room.roomId,s=room.gameSession;
+    clearTimeout(this.mafiaTimers.get(id));
+    this.mafiaTimers.delete(id);
+    if(room.selectedGameId!=='MAFIA'||!s?.deadline||room.status!==STATUS.ACTIVE)return;
+    const timer=setTimeout(()=>{
+      if(this.rooms.get(id)?.gameSession!==s)return;
+      if(getGame('MAFIA').tick(s)){
+        room.status=s.status;
+        this.touch(room);
+        this.onAsyncChange(id);
+      }
+      this.armMafiaTimeout(room);
+    },Math.max(1,s.deadline-Date.now()));
+    timer.unref?.();
+    this.mafiaTimers.set(id,timer);
   }
 
   armDrawingTimeout(room) {
@@ -409,7 +439,7 @@ class RoomManager {
       hostId: room.hostId,
       selectedGameId: room.selectedGameId,
       availableGames: listGames(),
-      gameCatalogVersion: 7,
+      gameCatalogVersion: 8,
       players: room.players.map(player => ({
         id: player.id,
         name: player.name, avatar: player.avatar,
@@ -437,7 +467,11 @@ class RoomManager {
     const {room,player}=this.requireSocketPlayer(socketId);
     const game=getGame(room.selectedGameId);
     if(!game||room.status!==STATUS.ACTIVE)throw new GameError('GAME_NOT_ACTIVE');
-    if(room.selectedGameId==='WEREWOLF'){
+    if(room.selectedGameId==='MAFIA'){
+      game.act(room.gameSession,player,payload,room);
+      if(['choose','shot','vote'].includes(payload.action))return room;
+      this.armMafiaTimeout(room);
+    }else if(room.selectedGameId==='WEREWOLF'){
       if(room.gameSession.phase==='SETUP'){
         this.assertHost(room,player);
         if(payload.action==='toggle-card')game.toggleSetupCard(room.gameSession,player,payload.cardKey);
@@ -586,7 +620,7 @@ class RoomManager {
   }
 
   stopTimers(id) {
-    for (const timers of [this.emptyTimers, this.drawingTimers, this.mysteryTimers, this.werewolfTimers]) {
+    for (const timers of [this.emptyTimers, this.drawingTimers, this.mysteryTimers, this.mafiaTimers, this.werewolfTimers]) {
       clearTimeout(timers.get(id));
       timers.delete(id);
     }

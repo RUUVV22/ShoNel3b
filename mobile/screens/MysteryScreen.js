@@ -251,7 +251,7 @@ export function MysteryScreen({navigation,viewport}){
   {isHost?<><PrimaryButton title={t('جولة جديدة','Play again')} onPress={actions.restartGame}/><PrimaryButton title={t('نرجع للّمة','Return to room')} variant="ghost" onPress={actions.returnToLobby}/></>:null}
  </View>;
  const tools=[
-   ['arrow-forward','العودة',navigation.goBack],
+   [t('arrow-forward','arrow-back'),t('العودة','Back'),navigation.goBack],
    ['albums-outline',t('بطاقاتي','Cards'),()=>setCardsOpen(true)],
    ['book-outline',t('دفتري','Notes'),()=>setNotesOpen(true)],
    ['list-outline','أحداث الحارة',()=>setEvents(true)],

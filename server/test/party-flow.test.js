@@ -17,8 +17,8 @@ function party(t,gameId,n=4) {
   return {m,room,joins,s:room.gameSession,view:i=>m.serializeFor(roomCode,joins[i].playerId)};
 }
 
-test('catalog lists the five playable titles and blocks retired games', t=>{
-  assert.deepEqual(listGames().map(g=>g.title),['كود نيمز','ليلة العقارب','مين وراها','أُرسمها','سباق الصور']);
+test('catalog lists the six playable titles and blocks retired games', t=>{
+  assert.deepEqual(listGames().map(g=>g.title),['كود نيمز','ليلة العقارب','مين وراها','أُرسمها','سباق الصور','مافيا']);
   const {m}=party(t,'CODENAMES');
   m.returnToLobby('s0');
   for(const gameId of ['BOMB','KHASERNY'])assert.throws(()=>m.selectGame({socketId:'s0',gameId}),{code:'INVALID_GAME'});
@@ -111,7 +111,7 @@ test('guesses are scored once, diacritics accepted and the reveal is synchronize
   m.gameAction('s2',guess);
   assert.equal(view(2).drawing.answer,s.answer);
   assert.equal(s.phase,'REVEAL');
-  assert.equal(s.scores[s.drawer],50);
+  assert.equal(s.scores[s.drawer],8);
   drawing.tick(s,s.deadline);
   assert.equal(s.drawer,s.players[1]);
   assert.throws(()=>m.gameAction('s1',{...scope,action:'pick',word:s.choices[0]}));
@@ -130,8 +130,17 @@ test('drawing deadlines cover every player once, including missed picks and disc
     assert.equal(s.phase,'REVEAL');
     drawing.tick(s,s.deadline);
   }
-  assert.equal(s.status,'FINISHED');
+  assert.equal(s.status,'ACTIVE');
+  assert.equal(s.turn,20);
+  assert.equal(s.drawer,s.players[0]);
   assert.equal(seen.size,60);
+  s.scores[s.players[1]]=95;
+  drawing.tick(s,s.deadline);
+  drawing.act(s,{id:s.players[1]},{round:s.round,turn:s.turn,action:'guess',word:s.answer});
+  assert.equal(s.winner,s.players[1]);
+  assert.equal(s.phase,'REVEAL');
+  drawing.tick(s,s.deadline);
+  assert.equal(s.status,'FINISHED');
   room.status=s.status;
   m.restartGame('s0');
   assert.equal(room.gameSession.round,2);
@@ -214,4 +223,39 @@ test('selected portraits are public and survive reconnect, invalid indexes are i
   assert.deepEqual(view.players.map(p=>p.avatar),[5,2,undefined]);
   const restored=manager.reconnect({roomCode,sessionToken:guest.sessionToken,socketId:'d'});
   assert.equal(restored.state.players.find(p=>p.id===guest.playerId).avatar,2);
+});
+
+test('same lobby fresh name retains seat and rejects duplicates',t=>{
+ const {m,joins,room}=party(t,'DRAWING',2);
+ m.returnToLobby('s0');
+ const enter=name=>m.joinRoom({name,roomCode:room.roomId,socketId:'s1'});
+ assert.throws(()=>enter('Host'),{code:'DUPLICATE_NAME'});
+ assert.equal(enter('New guest').playerId,joins[1].playerId);
+ assert.equal(room.players.length,2);
+ assert.equal(room.players[1].name,'New guest');
+});
+
+test('drawing caps artist points and awards the first finisher',t=>{
+ const {s,view}=party(t,'DRAWING',6);
+ drawing.tick(s,s.deadline);
+ s.scores[s.players[4]]=99;
+ const guess=id=>drawing.act(s,{id},{round:s.round,turn:s.turn,action:'guess',word:s.answer},s.deadline-75000);
+ for(const id of s.players.slice(1,5))guess(id);
+ assert.equal(s.scores[s.drawer],12);
+ assert.equal(s.scores[s.players[1]],15);
+ assert.equal(s.scores[s.players[4]],100);
+ assert.equal(view(0).drawing.winner,s.players[4]);
+ assert.throws(()=>guess(s.players[5]));
+});
+
+test('artist can win, and cards refill on long sessions',t=>{
+ const {s}=party(t,'DRAWING',2);
+ s.deck=[];
+ for(let i=0;i<3;i++)drawing.tick(s,s.deadline);
+ assert.equal(s.choices.length,3);
+ drawing.tick(s,s.deadline);
+ s.scores[s.drawer]=98;
+ drawing.act(s,{id:s.players[0]},{round:s.round,turn:s.turn,action:'guess',word:s.answer},s.deadline-1);
+ assert.equal(s.winner,s.drawer);
+ assert.equal(s.scores[s.players[0]],10);
 });

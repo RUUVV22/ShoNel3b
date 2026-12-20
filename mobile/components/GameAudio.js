@@ -1,5 +1,6 @@
-import React, { useEffect } from 'react';
-import { setAudioModeAsync, useAudioPlayer } from 'expo-audio';
+import {effectPlayer} from '../services/effectPlayer';
+import { useEffect } from 'react';
+import { setAudioModeAsync } from 'expo-audio';
 import { soundService } from '../services/sounds';
 
 const sources = {
@@ -27,37 +28,19 @@ const sources = {
 };
 
 export function GameAudio() {
-  const woodA = useAudioPlayer(sources.woodA);
-  const woodB = useAudioPlayer(sources.woodB);
-  const woodLand = useAudioPlayer(sources.woodLand);
-  const investigation = useAudioPlayer(sources.investigation);
-  const caseOpen = useAudioPlayer(sources.caseOpen);
-  const menuPress = useAudioPlayer(sources.menuPress);
-  const menuCard = useAudioPlayer(sources.menuCard);
-  const tap = useAudioPlayer(sources.tap);
-  const send = useAudioPlayer(sources.send);
-  const close = useAudioPlayer(sources.close);
-  const dice = useAudioPlayer(sources.dice);
-  const select = useAudioPlayer(sources.select);
-  const turn = useAudioPlayer(sources.turn);
-  const clue = useAudioPlayer(sources.clue);
-  const correct = useAudioPlayer(sources.correct);
-  const wrong = useAudioPlayer(sources.wrong);
-  const assassin = useAudioPlayer(sources.assassin);
-  const victory = useAudioPlayer(sources.victory);
-  const defeat = useAudioPlayer(sources.defeat);
-  const join = useAudioPlayer(sources.join);
-  const leave = useAudioPlayer(sources.leave);
-
-  useEffect(() => {
-    setAudioModeAsync({ playsInSilentMode: true, shouldPlayInBackground: false }).catch(() => {});
-  }, []);
-
-  useEffect(() => {
-    const players = { menuCard, menuPress, caseOpen, investigation, woodLand, woodB, woodA, tap, send, close, dice, select, turn, clue, correct, wrong, assassin, victory, defeat, join, leave };
-    Object.entries(players).forEach(([name, player]) => soundService.register(name, player));
-    return () => Object.entries(players).forEach(([name, player]) => soundService.unregister(name, player));
-  }, [menuCard, menuPress, woodA, woodB, woodLand, caseOpen, investigation, tap, send, close, dice, assassin, clue, correct, defeat, join, leave, select, turn, victory, wrong]);
-
+  useEffect(()=>{
+    setAudioModeAsync({playsInSilentMode:false,shouldPlayInBackground:false,interruptionMode:'mixWithOthers'}).catch(()=>{});
+    const effects=[];
+    for(const [name,source] of Object.entries(sources)){
+      try{
+        const player=effectPlayer(source);
+        soundService.register(name,player);
+        effects.push([name,player]);
+      }catch{/* Audio is optional on browsers without Web Audio. */}
+    }
+    return ()=>effects.forEach(([name,player])=>{
+      soundService.unregister(name,player);player.release?.();
+    });
+  },[]);
   return null;
 }

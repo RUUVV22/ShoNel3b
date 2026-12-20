@@ -1,3 +1,4 @@
+import {useLanguage} from '../context/LanguageContext';
 import {soundService} from '../services/sounds';
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -7,11 +8,12 @@ import { colors } from '../theme/colors';
 import { radius, spacing } from '../theme/layout';
 
 export function GameHeader({ layout,title, subtitle, onBack, rightIcon, rightLabel, onRightPress }) {
+  const {t}=useLanguage();
   return (
-    <View style={[styles.header,layout?.compact&&{padding:4,marginBottom:6,borderRadius:12,borderBottomWidth:2}]}>
+    <View style={[styles.header,{direction:t('rtl','ltr')},layout?.compact&&{padding:4,marginBottom:6,borderRadius:12,borderBottomWidth:2}]}>
       {onBack ? (
-        <Pressable accessibilityRole="button" accessibilityLabel="العودة" onPress={()=>{soundService.play('tap');onBack();}} style={styles.iconButton} hitSlop={2}>
-          <Ionicons name="arrow-forward" size={22} color={colors.cream} />
+        <Pressable accessibilityRole="button" accessibilityLabel={t('العودة','Back')} onPress={()=>{soundService.play('tap');onBack();}} style={styles.iconButton} hitSlop={2}>
+          <Ionicons name={t('arrow-forward','arrow-back')} size={22} color={colors.cream} />
         </Pressable>
       ) : <View style={styles.placeholder} />}
       <View style={styles.copy}>
@@ -28,7 +30,7 @@ export function GameHeader({ layout,title, subtitle, onBack, rightIcon, rightLab
 }
 const styles = StyleSheet.create({
   header: {
-    flexDirection: 'row-reverse', alignItems: 'center', gap: 5, marginBottom: 10,
+    flexDirection: 'row', alignItems: 'center', gap: 5, marginBottom: 10,
     backgroundColor:'transparent',
     borderBottomWidth: 0, borderRadius: radius.lg, padding: spacing.sm,
   },

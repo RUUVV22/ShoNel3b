@@ -11,7 +11,7 @@ const families = {
 
 export function ArabicText({ weight = 'regular', style, children, ...props }) {
   return (
-    <Text {...props} style={[styles.base, { fontFamily: families[weight] || families.regular }, style]}>
+    <Text dir="auto" {...props} style={[styles.base, { fontFamily: families[weight] || families.regular }, style]}>
       {children}
     </Text>
   );

@@ -22,6 +22,6 @@ export function PrimaryButton({title,accessibilityLabel,icon,variant='gold',load
  </Pressable>
 }
 const styles=StyleSheet.create({
- button:{minHeight:48,borderWidth:2,borderRadius:23,marginBottom:4,overflow:'hidden',flexDirection:'row-reverse',alignItems:'center',justifyContent:'center',gap:7,paddingHorizontal:12,paddingVertical:6,backgroundColor:'#091624'},
+ button:{minHeight:48,borderWidth:2,borderRadius:23,marginBottom:7,overflow:'hidden',flexDirection:'row-reverse',alignItems:'center',justifyContent:'center',gap:7,paddingHorizontal:12,paddingVertical:6,backgroundColor:'#091624'},
  small:{minHeight:42,paddingHorizontal:10,borderRadius:21}
 });

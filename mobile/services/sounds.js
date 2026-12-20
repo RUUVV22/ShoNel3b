@@ -9,6 +9,7 @@ class SoundService {
 
   setMuted(value) {
     this.muted = Boolean(value);
+    if(this.muted)for(const player of this.players.values())player.pause?.();
   }
 
   register(name, player) {
@@ -20,20 +21,20 @@ class SoundService {
   }
 
   async play(name) {
-    if (this.muted) return;
+    if (this.muted || this.mafia) return;
     const player = this.players.get(name);
     if (player) {
       try {
         player.volume=preferences().volume;
         // A redundant seek before the first play can stall short WAVs on WebKit.
         if (player.currentTime !== 0) await player.seekTo?.(0);
-        if (!this.muted) await player.play?.();
+        if (!this.muted && !this.mafia) await player.play?.();
       } catch {
         // Audio may be blocked until the first browser interaction; haptics still run on native.
       }
     }
 
-    if (!preferences().haptics || name === 'tap' || name === 'menuPress' || name === 'menuCard') return;
+    if (this.mafia || !preferences().haptics || name === 'tap' || name === 'menuPress' || name === 'menuCard') return;
     const feedback = ['victory', 'correct'].includes(name)
       ? Haptics.NotificationFeedbackType.Success
       : ['defeat', 'assassin', 'wrong'].includes(name)

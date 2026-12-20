@@ -27,14 +27,29 @@ function createSession(round,random,room){
   const start=Date.now()+3000;
   const s={round,turn:0,status:STATUS.ACTIVE,team:random()<.5?'RED':'BLUE',
     start,deadline:start+45000,remaining:{RED:45000,BLUE:45000},scores:{RED:0,BLUE:0},deck:[],last:null};
+  s.target=3;
+  s.heat=1;
+  s.opener=s.team;
+  s.hits={RED:0,BLUE:0};
   next(s,random);
   return s;
 }
 function tick(s,now){
   if(s.status!==STATUS.ACTIVE||now<s.deadline)return false;
-  s.status=STATUS.FINISHED;
   s.remaining[s.team]=0;
-  s.winner=other(s.team);
+  s.lastWinner=other(s.team);
+  if(++s.scores[s.lastWinner]===s.target){
+    s.status=STATUS.FINISHED;
+    s.winner=s.lastWinner;
+    return true;
+  }
+  s.heat++;
+  s.team=s.opener=other(s.opener);
+  s.last=null;
+  s.remaining={RED:45000,BLUE:45000};
+  s.start=now+4000;
+  s.deadline=s.start+45000;
+  next(s,Math.random);
   return true;
 }
 function act(s,p,{action,round,turn,index},random=Math.random,now=Date.now()){
@@ -44,14 +59,14 @@ function act(s,p,{action,round,turn,index},random=Math.random,now=Date.now()){
   const correct=s.options[index]===s.id;
   s.last={playerId:p.id,correct};
   s.remaining[p.team]=Math.max(0,s.deadline-now-(correct?0:3000));
-  if(correct){s.scores[p.team]++;s.team=other(p.team);}
+  if(correct){s.hits[p.team]++;s.team=other(p.team);}
   s.start=now;
   s.deadline=now+s.remaining[s.team];
   if(!tick(s,now))next(s,random);
 }
 function serialize(s){
   const {round,turn,team,start,deadline,remaining,scores,last,winner,id}=s;
-  return {race:{round,turn,team,start,deadline,remaining,scores,last,winner,id,
+  return {race:{target:s.target,heat:s.heat,lastWinner:s.lastWinner,hits:s.hits,round,turn,team,start,deadline,remaining,scores,last,winner,id,
     choices:s.options.map(i=>({ar:arabic[i].replaceAll('_',' '),en:english[i]}))}};
 }
 module.exports={metadata,createSession,canStart,tick,act,serialize};

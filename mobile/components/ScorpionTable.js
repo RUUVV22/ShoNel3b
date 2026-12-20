@@ -13,7 +13,7 @@ export const Chair=memo(function Chair({x,y,size,angle}){
  </View>;
 });
 
-export function Deal({size,count,position,width,center,gap}){
+export function Deal({size,count,position,width,center,gap,middleCount=3,back}){
  const progress=useRef(new Animated.Value(0)).current;
  useEffect(()=>{
    const flight=Animated.timing(progress,{toValue:1,duration:1430,easing:Easing.linear,useNativeDriver:true});
@@ -22,7 +22,7 @@ export function Deal({size,count,position,width,center,gap}){
  },[progress]);
  const {width:w,height:h}=size;
  return <View testID="deal" pointerEvents="none" style={[StyleSheet.absoluteFill,{zIndex:18}]}>
-  {Array.from({length:count+3},(_,i)=>{
+  {Array.from({length:count+middleCount},(_,i)=>{
     const middle=i>=count;
     const cw=middle?center:width;
     const [x,y]=middle?[.5,.5]:position(i,count);
@@ -33,7 +33,7 @@ export function Deal({size,count,position,width,center,gap}){
     return <Animated.View key={i} style={{position:'absolute',left:(w-cw)/2,top:h*.5-cw*ratio/2,
       transform:[{translateX:tween(i%4,dx*.8,dx)},{translateY:tween(-i%5,dy*.8-h*.055,dy)},
        {rotate:tween((i%3-1)*7+'deg',(dx>0?18:-18)+'deg','0deg')},{scale:tween(center/cw,1.08,1)}]}}>
-      <ScorpionPokerCard width={cw} instant/>
+      {back?<Image source={back} style={{width:cw,height:cw*ratio}}/>:<ScorpionPokerCard width={cw} instant/>}
     </Animated.View>;
   }).reverse()}
  </View>;

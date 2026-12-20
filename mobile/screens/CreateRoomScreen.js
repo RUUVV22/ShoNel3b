@@ -18,10 +18,10 @@ import { radius, spacing } from '../theme/layout';
 export function CreateRoomScreen({ navigation,route }) {
   const [avatar,setAvatar]=useState(()=>Math.floor(Math.random()*6));
   const layout=useLayoutChoice('CreateRoom');
-  const { actions, busyAction, lastName } = useGame();
+  const { actions, busyAction } = useGame();
   const { t } = useLanguage();
   const [name, setName] = useState('');
-  useFocusEffect(useCallback(() => { setName(lastName); }, [lastName]));
+  useFocusEffect(useCallback(() => { setName(''); }, []));
   const submit = async () => {
     if (busyAction || name.trim().length < 2) return;
     const response = await actions.createRoom(name,avatar);

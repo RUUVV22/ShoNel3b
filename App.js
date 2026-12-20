@@ -13,6 +13,7 @@ import { GameProvider } from './mobile/context/GameContext';
 import { LanguageProvider } from './mobile/context/LanguageContext';
 import { AppNavigator } from './mobile/navigation/AppNavigator';
 import { GlobalNotice } from './mobile/components/GlobalNotice';
+import { Narrator } from './mobile/mafia/Narrator';
 import { GameAudio } from './mobile/components/GameAudio';
 import { colors } from './mobile/theme/colors';
 
@@ -41,6 +42,7 @@ export default function App() {
       <LanguageProvider>
       <GameProvider>
         <GameAudio />
+        <Narrator />
         <StatusBar style="light" />
         <AppNavigator />
         <GlobalNotice />

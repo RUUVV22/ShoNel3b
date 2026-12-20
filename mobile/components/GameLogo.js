@@ -9,12 +9,13 @@ export const library=[
  ['MEN_WARAHA','مين وراها','Who did it?','3 – 6',require('../../assets/midnight/cover2.jpg')],
  ['CODENAMES','كود نيمز','Codenames','4 – 20',require('../../assets/midnight/cover1.jpg')],
  ['DRAWING','أُرسمها','Draw It!','2 – 20',require('../../assets/midnight/cover0.jpg')],
+ ['MAFIA','مافيا','Mafia','5 – 20',require('../../assets/mafia/cover.png')],
  ['RACE','سباق الصور','Picture Race','2 – 20',require('../../assets/midnight/race3.jpg')],
 ];
 export function GameLogo({id,size=80,compact=false,fluid=false,style,poster=false,banner=false,shortLabel=false,font=18}){
  const {t}=useLanguage();
  const [,ar,en,count,source]=library.find(g=>g[0]===id)||library[0];
- const genre={WEREWOLF:['خداع','Bluff'],MEN_WARAHA:['تحقيق','Mystery'],CODENAMES:['كلمات','Words'],DRAWING:['رسم','Drawing'],RACE:['سرعة','Speed']}[id];
+ const genre={MAFIA:['استنتاج','Deduction'],WEREWOLF:['خداع','Bluff'],MEN_WARAHA:['تحقيق','Mystery'],CODENAMES:['كلمات','Words'],DRAWING:['رسم','Drawing'],RACE:['سرعة','Speed']}[id];
  const arabicCount=count.replace(/[0-9]/g,n=>'٠١٢٣٤٥٦٧٨٩'[n]);
  const range=t(arabicCount.replace(' – ',' إلى ')+' لاعبين',count+' players');
  const details=<ArabicText weight="bold" testID="game-range" numberOfLines={1} adjustsFontSizeToFit
@@ -22,10 +23,10 @@ export function GameLogo({id,size=80,compact=false,fluid=false,style,poster=fals
    {shortLabel?t(arabicCount+' لاعبين',range):t(...(genre||['','']))+' · '+range}
  </ArabicText>;
  return <View style={[styles.frame,fluid?{width:'100%',aspectRatio:poster?.72:1.5}:{width:size*1.48,height:size},style]}>
-   {banner?<View style={{flex:1,flexDirection:'row-reverse'}}>
+   {banner?<View style={{flex:1,direction:'ltr',flexDirection:'row'}}>
      <Image accessibilityLabel={ar} source={source} resizeMode="cover" style={{height:'100%',width:'53%'}}/>
      <LinearGradient start={{x:0,y:0}} end={{x:1,y:0}} colors={['transparent','#112c45']} style={{position:'absolute',left:'14%',width:'40%',height:'100%'}}/>
-     <View style={{width:'51%',position:'absolute',right:13,height:'100%',alignItems:t('flex-start','flex-end'),justifyContent:'center',gap:6}}>
+     <View style={{width:'51%',position:'absolute',right:13,height:'100%',alignItems:t('flex-end','flex-start'),justifyContent:'center',gap:6}}>
        <ArabicText dir={t('rtl','ltr')} weight="extraBold" numberOfLines={1} adjustsFontSizeToFit style={[styles.name,{fontSize:t(font,font*(en.length>11?.75:.9))}]}>{t(ar,en)}</ArabicText>
        {details}
      </View>

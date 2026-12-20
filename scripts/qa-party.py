@@ -10,6 +10,15 @@ OUT = Path('output/playwright/party') if 'webkit' not in sys.argv else Path('.qa
 OUT.mkdir(parents=True, exist_ok=True)
 BASE = 'http://127.0.0.1:3197'
 errors = []
+audio_probe='''window.played=[];
+const play=HTMLMediaElement.prototype.play;
+HTMLMediaElement.prototype.play=function(){return play.call(this).then(()=>played.push(this.currentSrc))};
+if(window.AudioContext){
+ const labels=new WeakMap(),read=Response.prototype.arrayBuffer,decode=AudioContext.prototype.decodeAudioData,start=AudioBufferSourceNode.prototype.start;
+ Response.prototype.arrayBuffer=async function(){const bytes=await read.call(this);labels.set(bytes,this.url);return bytes};
+ AudioContext.prototype.decodeAudioData=async function(bytes){const audio=await decode.call(this,bytes);labels.set(audio,labels.get(bytes));return audio};
+ AudioBufferSourceNode.prototype.start=function(...args){start.apply(this,args);played.push(labels.get(this.buffer)||'buffer')};
+}'''
 
 
 def button(p, title):
@@ -80,7 +89,7 @@ def create(browser, n):
     track_errors(p)
     p.on('dialog', lambda dialog: dialog.accept())
     p.on('console',lambda msg: print(msg.text[:250]) if msg.type=='error' else None)
-    p.add_init_script("window.played=[];const play=HTMLMediaElement.prototype.play;HTMLMediaElement.prototype.play=function(){return play.call(this).then(()=>played.push(this.currentSrc))}")
+    p.add_init_script(audio_probe)
     p.goto(BASE)
     button(p,'أنشئ غرفة للّمة').wait_for()
     if n==20:
@@ -93,7 +102,7 @@ def create(browser, n):
         compare(p,'join')
         click(p,'العودة')
         p.set_viewport_size({'width':320,'height':568})
-        for item in ['كود نيمز','ليلة العقارب','أُرسمها','مين وراها','سباق الصور']:
+        for item in ['كود نيمز','ليلة العقارب','أُرسمها','مين وراها','سباق الصور','مافيا']:
             image=p.get_by_role('img',name=item,exact=True).first
             if image.count():
                 bounds=image.bounding_box()
@@ -126,7 +135,10 @@ def community(p,code):
     click(p,'العودة')
     click(p,'الإعدادات')
     shot(p,'settings')
-    click(p,'مستوى الصوت 60%')
+    slider=p.get_by_test_id('volume-slider')
+    box=slider.bounding_box()
+    slider.click(position={'x':12+.6*(box['width']-24),'y':22})
+    expect(slider).to_have_attribute('aria-valuenow','60')
     p.get_by_role('switch',name='تقليل الحركة').click()
     expect(p.get_by_role('switch',name='تقليل الحركة')).to_be_checked()
     click(p,'فريق العمل')
@@ -281,10 +293,7 @@ def teams(p,code):
 
 def mystery(p,code):
     click(p,'WHO DID IT?')
-    click(p,'اتجاه شاشتي • أفقي')
-    button(p,'اتجاه شاشتي • تلقائي').wait_for()
-    click(p,'اتجاه شاشتي • تلقائي')
-    button(p,'اتجاه شاشتي • أفقي').wait_for()
+    assert not p.get_by_text(re.compile('اتجاه شاشتي')).count()
     p.get_by_text('سالم',exact=True).first.click()
     click(p,'يلا نلعب!')
     board=p.locator('canvas[data-board=manor]')
@@ -409,7 +418,7 @@ def draw(p,code):
     guest=p.context.browser.new_page(viewport={'width':360,'height':780},has_touch=True,is_mobile=True)
     guest.set_default_timeout(6500)
     track_errors(guest)
-    guest.add_init_script("window.played=[];const play=HTMLMediaElement.prototype.play;HTMLMediaElement.prototype.play=function(){return play.call(this).then(()=>played.push(this.currentSrc))}")
+    guest.add_init_script(audio_probe)
     guest.goto(BASE+'/?room='+code)
     guest.get_by_placeholder('مثال: سارة').fill('ليلى')
     click(guest,'يلا فوت!')

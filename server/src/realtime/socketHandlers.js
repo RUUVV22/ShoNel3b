@@ -55,7 +55,14 @@ function registerSocketHandlers(io, roomManager,stats) {
     });
 
     handle('room:reconnect', ({ roomCode, sessionToken }) => {
+      const active=roomManager.rooms.get(String(roomCode).trim().toUpperCase());
+      const previous=active?.selectedGameId==='MAFIA'&&active.players.find(p=>p.sessionToken===sessionToken)?.socketId;
       const result = roomManager.reconnect({ roomCode, sessionToken, socketId: socket.id });
+      if(previous&&previous!==socket.id){
+        const old=io.sockets.sockets.get(previous);
+        old?.leave(result.roomCode);
+        old?.emit('mafia:replaced');
+      }
       return enter(result);
     });
 
@@ -116,6 +123,17 @@ function registerSocketHandlers(io, roomManager,stats) {
 
     handle('game:action', payload => {
       const room=roomManager.gameAction(socket.id,payload);
+      // Do not broadcast timing or even a version change for a secret choice.
+      if(room.selectedGameId==='MAFIA'&&['choose','shot','vote'].includes(payload.action)){
+        const s=room.gameSession;
+        for(const p of room.players){
+          if(!p.connected)continue;
+          const view=roomManager.serializeFor(room.roomId,p.id);
+          if(p.socketId===socket.id||payload.action==='choose'&&s.role==='mob'&&view.mafia.mine?.allies)
+            io.to(p.socketId).emit('state:update',view);
+        }
+        return {};
+      }
       emitRoom(room.roomId);
       return {};
     });
@@ -125,8 +143,8 @@ function registerSocketHandlers(io, roomManager,stats) {
       emitRoom(room.roomId);return {};
     });
 
-    handle('game:start', () => {
-      const room = roomManager.startGame(socket.id);
+    handle('game:start', payload => {
+      const room = roomManager.startGame(socket.id,payload);
       emitRoom(room.roomId);
       return {};
     });

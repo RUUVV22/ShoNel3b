@@ -10,6 +10,7 @@ function createGameServer(options = {}) {
   const app = express();
   app.disable('x-powered-by');
   app.use(cors({ origin: options.corsOrigin || '*' }));
+  app.use('/mafia-audio',express.static(require('node:path').join(__dirname,'../mafia-audio'),{index:false}));
   app.use(express.json({ limit: '32kb' }));
 
   const httpServer = http.createServer(app);
@@ -30,7 +31,7 @@ function createGameServer(options = {}) {
       service: 'arabic-codenames-server',
       rooms: roomManager.rooms.size,
       games: listGames().map(({ id }) => id),
-      gameCatalogVersion: 7,
+      gameCatalogVersion: 8,
       uptime: process.uptime(),
     });
   });
