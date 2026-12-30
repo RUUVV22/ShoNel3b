@@ -2,7 +2,7 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const M=require('../src/games/mafia');
 const R=require('../src/games/mafia/rules');
-const {roles,preset,check,defaults}=require('../../shared/mafia/roles');
+const {roles,preset,check,defaults}=require('../src/games/mafia/roles');
 const {stories,lines}=require('../src/games/mafia/stories');
 const {RoomManager}=require('../src/game/RoomManager');
 const fs=require('node:fs'),path=require('node:path');

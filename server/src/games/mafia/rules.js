@@ -1,4 +1,4 @@
-const {roles}=require('../../../../shared/mafia/roles');
+const {roles}=require('./roles');
 const living=s=>s.ids.filter(id=>!s.dead[id]);
 const team=(s,id)=>roles[s.cards[id]].team;
 const members=(s,k)=>living(s).filter(id=>s.cards[id]===k);

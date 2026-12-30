@@ -10,6 +10,8 @@ COPY package.json package-lock.json ./
 RUN npm ci --omit=dev && npm cache clean --force
 
 COPY src ./src
+COPY mafia-audio ./mafia-audio
+RUN node -e "require('./src/createServer')"
 
 USER node
 

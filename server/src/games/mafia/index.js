@@ -1,7 +1,7 @@
 const {GameError}=require('../../game/errors');
 const {STATUS}=require('../../game/constants');
 const {randomInt}=require('node:crypto');
-const {roles,settings,defaults,order,info,preset,check}=require('../../../../shared/mafia/roles');
+const {roles,settings,defaults,order,info,preset,check}=require('./roles');
 const {stories,lines,late}=require('./stories');
 const audio=require('../../../mafia-audio/index.json');
 const R=require('./rules');

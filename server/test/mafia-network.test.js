@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const {io}=require('socket.io-client');
 const {createGameServer}=require('../src/createServer');
 const M=require('../src/games/mafia');
-const {roles}=require('../../shared/mafia/roles');
+const {roles}=require('../src/games/mafia/roles');
 const {once}=require('node:events');
 const {setTimeout:wait}=require('node:timers/promises');
 
